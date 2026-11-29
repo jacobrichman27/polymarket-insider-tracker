@@ -475,12 +475,18 @@ class Pipeline:
             self._settings.polymarket.trades_url,
             self._settings.polymarket.trades_coverage.value,
         )
+        from polymarket_insider_tracker.ingestor.archive.receipt_decode import (
+            build_http_receipt_fetcher,
+        )
+
+        receipt_fetcher = build_http_receipt_fetcher(str(self._settings.polygon.rpc_url))
         self._archive_workers = start_archive_workers(
             self._db_manager,
             source_id=source,
             archive=self._settings.archive,
             warm=self._archive_workers.warm,
             repair_health=self._outcome_repair_health,
+            receipt_fetcher=receipt_fetcher,
         )
 
     def _record_processing_error(self, message: str) -> None:

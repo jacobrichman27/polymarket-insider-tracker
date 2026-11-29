@@ -1,0 +1,30 @@
+{
+  "backlog": [
+    "A-003",
+    "A-004",
+    "A-005",
+    "A-006"
+  ],
+  "database_host_hint": "localhost",
+  "generated_at": "2026-11-29T01:43:18.324344+00:00",
+  "report": {
+    "disagreement_counts": {
+      "agree": 2446,
+      "unavailable": 1646
+    },
+    "multi_maker_tx_token_groups": 416,
+    "notes": [],
+    "receipt_status_counts": {
+      "failed": 77,
+      "not_attempted": 1569,
+      "ok": 1824,
+      "partial": 622
+    },
+    "row_count": 4092,
+    "strong_fingerprint_rows": 2446,
+    "weak_collision_key_count": 3824,
+    "weak_collision_suspect_keys": 20,
+    "weak_fingerprint_rows": 1646
+  },
+  "task": "T060"
+}

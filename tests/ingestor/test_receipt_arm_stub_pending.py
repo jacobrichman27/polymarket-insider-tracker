@@ -1,4 +1,4 @@
-"""Receipt stub must not claim ok without locators / onchain_direction."""
+"""Without a receipt fetcher the arm stays pending (no false ok)."""
 
 from __future__ import annotations
 

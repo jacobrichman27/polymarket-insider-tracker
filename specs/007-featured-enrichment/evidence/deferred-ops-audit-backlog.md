@@ -6,23 +6,27 @@
 
 **Prerequisite**: Real receipt decode with a closed `onchain_direction` vocabulary and disposable (non-burn-in) tape/enrichment cohort. Until then, any partial audit must label `receipt_incomplete`.
 
+**Code prerequisite (2026-11-27)**: T059/T060 implementation landed — closed vocab + OrderFilled/CTF decode + audit export script. See [`t059-t060-code-landing.md`](./t059-t060-code-landing.md). Unit tests do **not** satisfy A-001–A-017.
+
+**Live cohort (2026-11-28)**: Disposable forensics + reuse fix recorded in [`forensics-20261128.md`](./forensics-20261128.md). Mint/merge still unobserved; gap close remains T062.
+
 **Method sketch** (when run): stratified cohort export → automated rates → sampled forensic review → append-only evidence under this directory → only then publish KPI / consider gap close. Details discussed in session; execute on scratch Postgres only.
 
 ## Backlog (must audit later)
 
 | ID | Topic | What to verify | Related |
 | --- | --- | --- | --- |
-| A-001 | Receipt decode ground truth | Closed vocabulary for `onchain_direction` (`buy`/`sell`/`mint`/`merge`/…); `log_index` / `block_number`; maker–taker when exposed; `receipt_status` honesty vs stub/`pending` | G-047; FR-004; Data.md receipts |
+| A-001 | Receipt decode ground truth | Closed vocabulary for `onchain_direction` (`buy`/`sell`/`mint`/`merge`/…); `log_index` / `block_number`; maker–taker when exposed; `receipt_status` honesty vs stub/`pending` | G-047; FR-004; Data.md receipts — **2026-11-28**: V2 decode + reuse fix + Polygonscan samples pass ([forensics-20261128.md](./forensics-20261128.md)); mint/merge still unobserved |
 | A-002 | Weak fingerprint canonicalization | Fixed-scale price/size aliases collide; tx lowercasing; fail-closed without price/size; no `side`/`proxy_wallet` in key (`b.v2+`) | G-049; `fingerprint.py`; contract §fingerprint-and-order |
 | A-003 | Weak fingerprint collisions | Rate of keys with `assess_weak_collision` (observation_count > 2 or same_side_max > 1); sample multi-maker same price/size txs; under-merge from fee/rounding | G-049; Data.md “Measure once collecting” |
 | A-004 | Strong vs weak rematerialize | When locators arrive, strong FP / `fully_enriched` rematerialize; frozen `live_as_of` not overwritten; no silent strong+weak mix in one primary slice | G-049; FR-009–FR-010 |
 | A-005 | Multi-maker sweep grain | One taker × N makers → N slice fingerprints (distinct price/size); API legs pair per slice; `fills_in_tx` / same-tx counterparties | Data.md `fills_in_tx`; fingerprint contract |
-| A-006 | Signed-flow disagreement KPI | Histogram `agree` / `complement` / `mint_merge` / `true_mismatch` / `unavailable` on ~1k `receipt_status∈{ok,partial}`; publish before λ/imbalance Core overweight | G-050; FR-011; `DisagreementClass` |
+| A-006 | Signed-flow disagreement KPI | Histogram `agree` / `complement` / `mint_merge` / `true_mismatch` / `unavailable` on ~1k `receipt_status∈{ok,partial}`; publish before λ/imbalance Core overweight | G-050; FR-011; `DisagreementClass` — **2026-11-28**: ~5k classifiable; histogram agree-only (wallet-side); forensics pass; **not** full aggressor-gate publish yet ([forensics-20261128.md](./forensics-20261128.md); [cohort-audit-20261129T032842Z.json](./cohort-audit-20261129T032842Z.json)) |
 | A-007 | Mint/merge labeling | Decoder marks CTF split/combine; string/`mint`/`merge` heuristic matches chain reality; sampled Polygonscan review | G-050; Data.md signed-flow gate |
 | A-008 | True mismatch residual | Sample `true_mismatch` for decoder bugs vs real anomalies; version ceilings before gate pass | G-050 |
 | A-009 | Convention ≠ aggressor | Market λ/imbalance still use API `side` on fingerprint-deduped canonical leg; never arrival-order-as-aggressor; convention-leg vs receipt aggressor when available | G-050; contract §signed-flow-kpi |
 | A-010 | Featuring / arm statuses | Per-arm statuses explain nulls; degrade-from-bottom; markets never skipped; budget skip honesty on live cohort | G-047; FR-004–FR-006 |
-| A-011 | FR-017 hybrid reuse | Receipt once per tx/fingerprint; funding/hydrate once per proxy; tape pair-assist for unfeatured opposite legs | FR-017 |
+| A-011 | FR-017 hybrid reuse | Receipt once per tx/fingerprint; funding/hydrate once per proxy; tape pair-assist for unfeatured opposite legs | FR-017 — **code fix 2026-11-27**: no status-only receipt stamp; RPC cached per tx + per-leg decode ([receipt-reuse-honesty-20261127.md](./receipt-reuse-honesty-20261127.md)); live requeue/re-export still required |
 | A-012 | Regime-upgrade hot backfill | Insert-time `unknown` → later `private_edge_possible` enqueues only while still hot; no trades knowability rewrite; left-hot / no_private_edge exclusions | G-048; FR-007–FR-008 |
 | A-013 | Wallet-history dualism | `wallet_hydrate_status` stratification; no silent lifetime↔archive hybrid; `lifetime_is_first_trade` null-unless-complete-empty; full Data-API hydrate walk | G-051; FR-012 |
 | A-014 | Funding miss/top-up | Transfer-log path (no per-fill Dune); rematerialize `known_at` ≤ `trade_ts`; Dune bulk lag vs Transfer hit rate | FR-014; Data.md measure-once |

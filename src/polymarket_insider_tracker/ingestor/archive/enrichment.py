@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from polymarket_insider_tracker.config import ArchiveSettings
 from polymarket_insider_tracker.storage.models import EnrichmentWorkItemModel, TradeModel
 from polymarket_insider_tracker.storage.repos import FeaturingEnrichmentRepository
+
+ReceiptFetcher = Callable[[str], Awaitable[Mapping[str, object] | None]]
 
 __all__ = [
     "ARM_ORDER",
@@ -80,6 +82,7 @@ class ArmContext:
     trade: TradeModel
     archive: ArchiveSettings
     ledger: BudgetLedger
+    fetch_receipt: ReceiptFetcher | None = None
 
 
 @dataclass(frozen=True)
@@ -115,6 +118,7 @@ async def enrich_work_item(
     *,
     archive: ArchiveSettings,
     runners: dict[str, ArmRunner],
+    fetch_receipt: ReceiptFetcher | None = None,
 ) -> EnrichmentAttemptResult:
     """Claimed work: run arms in order and persist per-arm statuses."""
     from polymarket_insider_tracker.ingestor.archive.shared_arms import (
@@ -130,7 +134,13 @@ async def enrich_work_item(
             trade_missing=True,
         )
     ledger = BudgetLedger.from_settings(archive)
-    context = ArmContext(session=session, trade=trade, archive=archive, ledger=ledger)
+    context = ArmContext(
+        session=session,
+        trade=trade,
+        archive=archive,
+        ledger=ledger,
+        fetch_receipt=fetch_receipt,
+    )
     reuse = await load_shared_arm_reuse(session, trade)
     statuses = await _execute_arms(context, runners, reuse=reuse)
     await apply_tape_pair_assist(session, trade)

@@ -40,6 +40,6 @@ Null enriched fields are allowed only when status explains them (`not_attempted`
 ## FR-017 hybrid reuse
 
 - Featuring eligibility: per observation.
-- Receipt arm: once per transaction / fingerprint grain; both featured legs share result.
+- Receipt arm: **RPC once per `transaction_hash`** (cached); **decode per observation** (wallet/token → `onchain_direction` / locators). Do **not** status-stamp sibling `ok`/`partial` onto other legs without per-leg fields (live cohort finding 2026-11-27; fix + forensics 2026-11-28).
 - Funding / hydrate: once per proxy/wallet grain.
 - Unfeatured opposite/small legs: counterparties via tape fingerprint pair-assist without requiring featuring.

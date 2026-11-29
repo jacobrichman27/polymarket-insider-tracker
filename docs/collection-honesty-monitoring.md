@@ -78,7 +78,7 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | Enrichment loop errors | RPC/API/DB faults | `featured_enrichment` degraded; `enrichment_loop_errors_total` | Investigate; tape ready holds |
 | Featuring enqueue failures | Insert path fire-and-forget miss | `featuring_enqueue_total{result=error}` | Hot fills never enriched |
 | Arm `failed` / chronic `skipped_budget` | Budget too tight / arm bugs | `enrichment_arm_status_total{arm,status}` | Raise budget version or fix arm; do not claim Core fields |
-| Receipt stuck `pending` / fake vocabulary | Stub decode | Arm counters + deferred audit A-001 | No signed-flow Core overweight |
+| Receipt stuck `pending` / fake `ok` without locators | RPC miss, V1-only decode, or status-only tx reuse | Arm counters; A-001; [`forensics-20261128.md`](../specs/007-featured-enrichment/evidence/forensics-20261128.md) | No signed-flow Core overweight; never treat status alone as field presence |
 | Hydrate `ok` with empty lifetime facts | Dishonest stub | Arm status + A-013 audit | Treat as dualism breach; fix before B.1 Core |
 | Funding `miss` / inexact first fund clustered | Dune lag + window Transfer | `funding_lookup_status` / `first_funding_exact` (row + future gauges) | No strong cluster on inexact |
 | Signed-flow KPI unpublished | Cohort not audited | `signed_flow_kpi_published`; disagreement counters | λ / imbalance Useful only (`lambda_core_allowed`) |

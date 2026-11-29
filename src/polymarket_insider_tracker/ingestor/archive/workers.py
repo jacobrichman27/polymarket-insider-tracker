@@ -436,12 +436,13 @@ def start_archive_workers(
     archive: ArchiveSettings,
     warm: MarketWarmCoordinator | None = None,
     repair_health: OutcomeRepairHealthSignals | None = None,
+    receipt_fetcher: Callable[[str], Awaitable[Any]] | None = None,
 ) -> ArchiveWorkerHandles:
     coord = warm if warm is not None else build_warm_coordinator(archive)
     handles = ArchiveWorkerHandles(stop_event=asyncio.Event(), warm=coord)
     assert handles.stop_event is not None
     _maybe_start_repair(handles, db_manager, source_id, archive, repair_health)
-    _maybe_start_enrichment(handles, db_manager, archive)
+    _maybe_start_enrichment(handles, db_manager, archive, receipt_fetcher=receipt_fetcher)
     return handles
 
 
@@ -471,6 +472,8 @@ def _maybe_start_enrichment(
     handles: ArchiveWorkerHandles,
     db_manager: SessionFactory,
     archive: ArchiveSettings,
+    *,
+    receipt_fetcher: Callable[[str], Awaitable[Any]] | None = None,
 ) -> None:
     from polymarket_insider_tracker.ingestor.archive.featuring import should_run_featuring_workers
 
@@ -478,7 +481,12 @@ def _maybe_start_enrichment(
         return
     assert handles.stop_event is not None
     handles.enrichment_task = asyncio.create_task(
-        enrichment_loop(db_manager, archive=archive, stop_event=handles.stop_event)
+        enrichment_loop(
+            db_manager,
+            archive=archive,
+            stop_event=handles.stop_event,
+            receipt_fetcher=receipt_fetcher,
+        )
     )
 
 
@@ -488,6 +496,7 @@ async def enrichment_loop(
     archive: ArchiveSettings,
     stop_event: asyncio.Event,
     interval_seconds: float = 2.0,
+    receipt_fetcher: Callable[[str], Awaitable[Any]] | None = None,
 ) -> None:
     from polymarket_insider_tracker.ingestor.archive.enrichment_arms import default_arm_runners
     from polymarket_insider_tracker.ingestor.archive.enrichment_health import enrichment_health
@@ -496,7 +505,12 @@ async def enrichment_loop(
     health = enrichment_health()
     while not stop_event.is_set():
         try:
-            await _enrichment_pass(db_manager, archive=archive, runners=runners)
+            await _enrichment_pass(
+                db_manager,
+                archive=archive,
+                runners=runners,
+                receipt_fetcher=receipt_fetcher,
+            )
         except Exception as exc:
             health.record_loop_error()
             logger.warning("enrichment loop error: %s", redact_exception_message(exc))
@@ -511,6 +525,7 @@ async def _enrichment_pass(
     *,
     archive: ArchiveSettings,
     runners: dict[str, Any],
+    receipt_fetcher: Callable[[str], Awaitable[Any]] | None = None,
 ) -> None:
     from datetime import UTC, datetime
 
@@ -524,7 +539,13 @@ async def _enrichment_pass(
         work = await repo.claim_next_pending(now=datetime.now(UTC))
         if work is None:
             return
-        result = await enrich_work_item(session, work, archive=archive, runners=typed_runners)
+        result = await enrich_work_item(
+            session,
+            work,
+            archive=archive,
+            runners=typed_runners,
+            fetch_receipt=receipt_fetcher,
+        )
         enrichment_health().record_attempt(result.statuses)
         finished = datetime.now(UTC)
         if result.trade_missing:

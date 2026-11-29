@@ -1,74 +1,125 @@
-"""Shared-arm reuse by tx (receipt) and proxy (funding/hydrate)."""
+"""Shared-arm reuse: funding/hydrate by proxy; receipt RPC cached per tx."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
+from eth_abi import encode as abi_encode
 
 from polymarket_insider_tracker.config import ArchiveSettings
-from polymarket_insider_tracker.ingestor.archive.enrichment import enrich_work_item
-from polymarket_insider_tracker.ingestor.archive.enrichment_arms import default_arm_runners
+from polymarket_insider_tracker.ingestor.archive.enrichment import (
+    ArmContext,
+    BudgetLedger,
+    enrich_work_item,
+)
+from polymarket_insider_tracker.ingestor.archive.enrichment_arms import (
+    default_arm_runners,
+    run_receipt_arm,
+)
+from polymarket_insider_tracker.ingestor.archive.receipt_decode import (
+    ORDER_FILLED_V2_TOPIC0,
+    caching_receipt_fetcher,
+)
 from polymarket_insider_tracker.storage.models import EnrichmentWorkItemModel, TradeModel
-from tests.ingestor.featured_enrichment_harness import market_row, memory_factory, stamp, trade_row
+from tests.ingestor.featured_enrichment_harness import memory_factory, stamp, trade_row
+
+_TOKEN = 4242
+_WALLET_A = "0xabc0000000000000000000000000000000000001"
+_WALLET_B = "0xdef0000000000000000000000000000000000002"
+
+
+def _pad_addr(addr: str) -> str:
+    return "0x" + addr.lower().replace("0x", "").rjust(64, "0")
+
+
+def _v2_log(*, maker: str, taker: str, side: int, log_index: int) -> dict[str, object]:
+    data = abi_encode(
+        ["uint8", "uint256", "uint256", "uint256", "uint256", "bytes32", "bytes32"],
+        [side, _TOKEN, 100, 50, 0, b"\x00" * 32, b"\x00" * 32],
+    )
+    return {
+        "topics": [
+            ORDER_FILLED_V2_TOPIC0,
+            "0x" + "11" * 32,
+            _pad_addr(maker),
+            _pad_addr(taker),
+        ],
+        "data": "0x" + data.hex(),
+        "logIndex": log_index,
+        "blockNumber": 99,
+    }
+
+
+def _shared_tx_receipt() -> dict[str, object]:
+    # One fill per wallet/token (avoid multi-match → partial).
+    exchange = "0xe111180000d2663c0091e4f400237545b87b996b"
+    return {
+        "blockNumber": 99,
+        "logs": [
+            _v2_log(maker=_WALLET_A, taker=exchange, side=0, log_index=1),
+            _v2_log(maker=_WALLET_B, taker=exchange, side=1, log_index=2),
+        ],
+    }
 
 
 @pytest.mark.asyncio
-async def test_second_leg_reuses_receipt_without_second_rpc() -> None:
+async def test_second_leg_decodes_from_cached_receipt_without_second_rpc() -> None:
     engine, factory, _ = await memory_factory()
     ts = stamp()
+    calls = {"n": 0}
+
+    async def inner(_tx: str) -> Mapping[str, object]:
+        calls["n"] += 1
+        return _shared_tx_receipt()
+
+    fetcher = caching_receipt_fetcher(inner)
+    archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
     async with factory() as session:
-        session.add(market_row(condition_id="cond-1", known_at=ts - timedelta(hours=1)))
-        session.add(trade_row(observation_id="obs-a", trade_ts=ts, wallet="0xw1", price="0.4"))
-        session.add(
-            trade_row(
-                observation_id="obs-b",
-                trade_ts=ts,
-                wallet="0xw2",
-                price="0.6",
-                size="5000",
-            )
-        )
-        await session.flush()
-        archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
-        work_a = EnrichmentWorkItemModel(
+        trade_a = trade_row(
             observation_id="obs-a",
             trade_ts=ts,
-            enrichment_budget_version="b.v1",
-            status="claimed",
-            trigger="insert_time",
-            enqueued_at=ts,
+            wallet=_WALLET_A,
+            token_id=str(_TOKEN),
+            price="0.4",
         )
-        session.add(work_a)
-        await session.flush()
-        first = await enrich_work_item(
-            session, work_a, archive=archive, runners=default_arm_runners()
-        )
-        assert first.statuses["receipt"] == "pending"
-        work_b = EnrichmentWorkItemModel(
+        trade_b = trade_row(
             observation_id="obs-b",
             trade_ts=ts,
-            enrichment_budget_version="b.v1",
-            status="claimed",
-            trigger="insert_time",
-            enqueued_at=ts,
+            wallet=_WALLET_B,
+            token_id=str(_TOKEN),
+            price="0.6",
+            size="5000",
         )
-        session.add(work_b)
+        session.add(trade_a)
+        session.add(trade_b)
         await session.flush()
-        # Force RPC empty: reuse must still return pending without needing spend.
-        archive_tight = ArchiveSettings(
-            ARCHIVE_ENABLED=True,
-            ARCHIVE_FEATURING_ENABLED=True,
-            ARCHIVE_ENRICHMENT_RPC_CAP=0,
+        ctx_a = ArmContext(
+            session=session,
+            trade=trade_a,
+            archive=archive,
+            ledger=BudgetLedger.from_settings(archive),
+            fetch_receipt=fetcher,
         )
-        second = await enrich_work_item(
-            session, work_b, archive=archive_tight, runners=default_arm_runners()
+        ctx_b = ArmContext(
+            session=session,
+            trade=trade_b,
+            archive=archive,
+            ledger=BudgetLedger.from_settings(archive),
+            fetch_receipt=fetcher,
         )
-        assert second.statuses["receipt"] == "pending"
-        assert second.statuses["markets"] in {"partial", "failed"}
-        trade_b = await session.get(TradeModel, {"trade_ts": ts, "observation_id": "obs-b"})
-        assert trade_b is not None
-        assert trade_b.fill_fingerprint is not None
+        assert await run_receipt_arm(ctx_a) == "ok"
+        assert trade_a.onchain_direction == "buy"
+        assert trade_a.log_index == 1
+        assert ctx_a.ledger.rpc_used == 1
+        assert await run_receipt_arm(ctx_b) == "ok"
+        assert trade_b.onchain_direction == "sell"
+        assert trade_b.log_index == 2
+        assert ctx_b.ledger.rpc_used == 0
+        assert calls["n"] == 1
+        assert fetcher.rpc_fetches == 1
     await engine.dispose()
 
 
@@ -78,6 +129,8 @@ async def test_same_proxy_reuses_funding_and_hydrate_status() -> None:
     ts = stamp()
     later = ts + timedelta(minutes=1)
     async with factory() as session:
+        from tests.ingestor.featured_enrichment_harness import market_row
+
         session.add(market_row(condition_id="cond-1", known_at=ts - timedelta(hours=1)))
         session.add(trade_row(observation_id="obs-p1", trade_ts=ts, wallet="0xsame"))
         session.add(
@@ -106,4 +159,57 @@ async def test_same_proxy_reuses_funding_and_hydrate_status() -> None:
             )
             assert result.statuses["funding"] == "pending"
             assert result.statuses["hydrate"] == "pending"
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_status_only_tx_reuse_no_longer_claims_ok_without_direction() -> None:
+    """Regression: sibling ok must not stamp this leg ok with null locators."""
+    engine, factory, _ = await memory_factory()
+    ts = stamp()
+    async with factory() as session:
+        from tests.ingestor.featured_enrichment_harness import market_row
+
+        session.add(market_row(condition_id="cond-1", known_at=ts - timedelta(hours=1)))
+        first = trade_row(
+            observation_id="obs-a",
+            trade_ts=ts,
+            wallet=_WALLET_A,
+            token_id=str(_TOKEN),
+            receipt_status="ok",
+        )
+        first.onchain_direction = "buy"
+        first.log_index = 1
+        first.block_number = 99
+        first.fee_usdc = Decimal("0")
+        second = trade_row(
+            observation_id="obs-b",
+            trade_ts=ts,
+            wallet=_WALLET_B,
+            token_id=str(_TOKEN),
+            price="0.6",
+        )
+        session.add(first)
+        session.add(second)
+        await session.flush()
+        archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
+        work = EnrichmentWorkItemModel(
+            observation_id="obs-b",
+            trade_ts=ts,
+            enrichment_budget_version="b.v1",
+            status="claimed",
+            trigger="insert_time",
+            enqueued_at=ts,
+        )
+        session.add(work)
+        await session.flush()
+        result = await enrich_work_item(
+            session, work, archive=archive, runners=default_arm_runners()
+        )
+        # No fetcher → pending for this leg; must not inherit sibling ok.
+        assert result.statuses["receipt"] == "pending"
+        await session.refresh(second)
+        assert second.receipt_status == "pending"
+        assert second.onchain_direction is None
+        assert second.log_index is None
     await engine.dispose()

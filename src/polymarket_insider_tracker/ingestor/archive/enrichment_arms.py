@@ -5,6 +5,10 @@ from __future__ import annotations
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, ArmRunner
 from polymarket_insider_tracker.ingestor.archive.fingerprint import compute_fill_fingerprint
 from polymarket_insider_tracker.ingestor.archive.funding_sync import run_funding_arm
+from polymarket_insider_tracker.ingestor.archive.receipt_decode import (
+    apply_decoded_fill,
+    decode_receipt_for_trade,
+)
 from polymarket_insider_tracker.ingestor.archive.trade_features import materialize_live_as_of
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import run_hydrate_arm
 from polymarket_insider_tracker.storage.repos import MarketsRepository
@@ -34,14 +38,35 @@ async def run_markets_arm(context: ArmContext) -> str:
 
 
 async def run_receipt_arm(context: ArmContext) -> str:
-    """Receipt decode arm; charges one RPC when attempting."""
-    if not context.ledger.can_spend_rpc():
-        return "skipped_budget"
-    context.ledger.spend_rpc(1)
-    if context.trade.transaction_hash:
+    """Decode this leg; charge RPC only on a tx cache miss (FR-017)."""
+    tx_hash = context.trade.transaction_hash
+    if not tx_hash:
+        context.trade.receipt_status = "failed"
+        return "failed"
+    if context.fetch_receipt is None:
         context.trade.receipt_status = "pending"
         return "pending"
-    return "failed"
+    if _receipt_cache_miss(context.fetch_receipt, tx_hash):
+        if not context.ledger.can_spend_rpc():
+            return "skipped_budget"
+        context.ledger.spend_rpc(1)
+    receipt = await context.fetch_receipt(tx_hash)
+    if receipt is None:
+        context.trade.receipt_status = "failed"
+        return "failed"
+    fill = decode_receipt_for_trade(
+        receipt,
+        proxy_wallet=context.trade.proxy_wallet,
+        token_id=context.trade.token_id,
+    )
+    return apply_decoded_fill(context.trade, fill)
+
+
+def _receipt_cache_miss(fetcher: object, tx_hash: str) -> bool:
+    has = getattr(fetcher, "has", None)
+    if callable(has):
+        return not bool(has(tx_hash))
+    return True
 
 
 async def apply_observation_fingerprint(context: ArmContext, *, receipt_status: str) -> None:
