@@ -1385,14 +1385,61 @@ class FeaturingEnrichmentRepository:
         payload: object,
         materialized_at: datetime,
     ) -> TradeFeaturesModel | None:
-        existing = await self._feature_row(observation_id, trade_ts, feature_version, "live_as_of")
+        return await self._insert_features(
+            observation_id=observation_id,
+            trade_ts=trade_ts,
+            feature_version=feature_version,
+            order_as_of_contract="live_as_of",
+            enrichment_budget_version=enrichment_budget_version,
+            fingerprint_version=fingerprint_version,
+            payload=payload,
+            materialized_at=materialized_at,
+        )
+
+    async def insert_fully_enriched_features(
+        self,
+        *,
+        observation_id: str,
+        trade_ts: datetime,
+        feature_version: str,
+        enrichment_budget_version: str,
+        fingerprint_version: str,
+        payload: object,
+        materialized_at: datetime,
+    ) -> TradeFeaturesModel | None:
+        return await self._insert_features(
+            observation_id=observation_id,
+            trade_ts=trade_ts,
+            feature_version=feature_version,
+            order_as_of_contract="fully_enriched",
+            enrichment_budget_version=enrichment_budget_version,
+            fingerprint_version=fingerprint_version,
+            payload=payload,
+            materialized_at=materialized_at,
+        )
+
+    async def _insert_features(
+        self,
+        *,
+        observation_id: str,
+        trade_ts: datetime,
+        feature_version: str,
+        order_as_of_contract: str,
+        enrichment_budget_version: str,
+        fingerprint_version: str,
+        payload: object,
+        materialized_at: datetime,
+    ) -> TradeFeaturesModel | None:
+        existing = await self._feature_row(
+            observation_id, trade_ts, feature_version, order_as_of_contract
+        )
         if existing is not None:
             return None
         model = TradeFeaturesModel(
             observation_id=observation_id,
             trade_ts=trade_ts,
             feature_version=feature_version,
-            order_as_of_contract="live_as_of",
+            order_as_of_contract=order_as_of_contract,
             enrichment_budget_version=enrichment_budget_version,
             fingerprint_version=fingerprint_version,
             payload=payload,

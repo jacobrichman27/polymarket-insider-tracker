@@ -70,10 +70,10 @@ async def test_ok_receipt_live_as_of_immutable() -> None:
         ).scalar_one()
         assert first.order_as_of_contract == "live_as_of"
         assert isinstance(first.payload, dict)
-        assert "strength" in first.payload
+        assert first.payload.get("strength") == "weak"
         trade.log_index = 1
         await apply_observation_fingerprint(context, receipt_status="ok")
-        live = (
+        rows = (
             (
                 await session.execute(
                     select(TradeFeaturesModel).where(TradeFeaturesModel.observation_id == "obs-ok")
@@ -82,6 +82,44 @@ async def test_ok_receipt_live_as_of_immutable() -> None:
             .scalars()
             .all()
         )
-        assert len(live) == 1
-        assert live[0].payload == first.payload
+        by_contract = {row.order_as_of_contract: row for row in rows}
+        assert by_contract["live_as_of"].payload == first.payload
+        assert by_contract["fully_enriched"].payload == {"strength": "strong"}
+        assert trade.fill_fingerprint is not None
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_post_locator_retry_fully_enriched_idempotent() -> None:
+    engine, factory, _ = await memory_factory()
+    ts = stamp()
+    async with factory() as session:
+        trade = trade_row(observation_id="obs-retry", trade_ts=ts)
+        session.add(trade)
+        await session.flush()
+        archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
+        context = ArmContext(
+            session=session,
+            trade=trade,
+            archive=archive,
+            ledger=BudgetLedger.from_settings(archive),
+        )
+        await apply_observation_fingerprint(context, receipt_status="ok")
+        trade.log_index = 9
+        await apply_observation_fingerprint(context, receipt_status="ok")
+        await apply_observation_fingerprint(context, receipt_status="ok")
+        rows = (
+            (
+                await session.execute(
+                    select(TradeFeaturesModel).where(
+                        TradeFeaturesModel.observation_id == "obs-retry"
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert len(rows) == 2
+        contracts = {row.order_as_of_contract for row in rows}
+        assert contracts == {"live_as_of", "fully_enriched"}
     await engine.dispose()

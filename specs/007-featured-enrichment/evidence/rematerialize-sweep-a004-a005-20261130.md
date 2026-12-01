@@ -20,7 +20,11 @@
 
 1. **Trades rematerialize honestly.** After receipt locators, `trades.fill_fingerprint` is strong and recomputes cleanly — no silent weak FP left on the fact row.
 2. **FR-010 immutability holds.** Honesty `retry` work (1308 completed) updated trades but did **not** overwrite frozen `live_as_of` feature rows (`feature_version=b.v1`, payload stayed `weak`). That is correct refuse-in-place behavior.
-3. **Gap (not a close):** `materialize_fully_enriched` exists but is **not** wired on the retry/requeue path, so there is no post-receipt `fully_enriched` snapshot yet. Order-dependent Core payloads that need post-locator order must not read stale `live_as_of.strength` as truth — use `trades.fill_fingerprint` / locators, or land `fully_enriched` rematerialize before claiming feature-row readiness.
+3. **Gap (not a close at sample time):** `materialize_fully_enriched` existed but was **not** wired on the retry/requeue path (0 `fully_enriched` rows in this cohort).
+
+### Follow-on (2026-12-01)
+
+Code now writes idempotent `fully_enriched` when `live_as_of` is already frozen and a later ok/partial pass has `strength=strong` (`apply_observation_fingerprint`). Pre-existing completed retries on scratch still need a re-pass to populate rows; new post-locator retries get it automatically.
 
 ## A-005 — Multi-maker sweep grain
 
@@ -54,7 +58,7 @@ Example pattern (583 cases): two API observations (BUY wallet + SELL wallet) dec
 | Item | Status |
 | --- | --- |
 | A-004 trades strong rematerialize | **Evidence landed** — pass on disposable cohort |
-| A-004 `fully_enriched` feature rematerialize | **Open follow-on** — wire helper on retry / post-locator path before feature-row KPI close |
+| A-004 `fully_enriched` feature rematerialize | **Code landed 2026-12-01** — path wired; scratch backfill of already-completed retries optional |
 | A-005 sweep grain | **Evidence landed** — pass; note strong shared-log maker/taker dedupe |
-| G-049 | Remains **Open** until A-002/A-017 + `fully_enriched` path + T062 |
-| Next audit pressure | A-007 mint/merge still unobserved; A-006 aggressor-gate publish still deferred |
+| A-007 mint/merge | **Deferred / not blocking** (long run unobserved) |
+| G-049 | Remains **Open** until A-002/A-017 + T062; A-003–A-005 evidence + fully_enriched wiring support progress |

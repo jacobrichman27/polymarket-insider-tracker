@@ -49,9 +49,21 @@ async def test_live_as_of_not_overwritten_in_place() -> None:
             fingerprint_version="b.v1",
             payload={"rank": 2},
         )
+        again = await materialize_fully_enriched(
+            session,
+            observation_id="obs",
+            trade_ts=trade_ts,
+            feature_version="b.v1",
+            enrichment_budget_version="b.v1",
+            fingerprint_version="b.v1",
+            payload={"rank": 99},
+        )
         await session.commit()
         assert first is not None
         assert second is None
+        assert enriched is not None
         assert enriched.order_as_of_contract == "fully_enriched"
+        assert enriched.payload == {"rank": 2}
+        assert again is None
         assert first.payload == {"rank": 1}
     await engine.dispose()

@@ -43,18 +43,14 @@ async def materialize_fully_enriched(
     enrichment_budget_version: str,
     fingerprint_version: str,
     payload: object,
-) -> TradeFeaturesModel:
-    """Always write a new fully_enriched row (never mutates live_as_of)."""
-    model = TradeFeaturesModel(
+) -> TradeFeaturesModel | None:
+    """Insert fully_enriched row; refuse in-place overwrite if one already exists."""
+    return await FeaturingEnrichmentRepository(session).insert_fully_enriched_features(
         observation_id=observation_id,
         trade_ts=trade_ts,
         feature_version=feature_version,
-        order_as_of_contract="fully_enriched",
         enrichment_budget_version=enrichment_budget_version,
         fingerprint_version=fingerprint_version,
         payload=payload,
         materialized_at=datetime.now(UTC),
     )
-    session.add(model)
-    await session.flush()
-    return model

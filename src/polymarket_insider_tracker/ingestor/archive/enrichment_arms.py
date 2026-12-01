@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, ArmRunner
-from polymarket_insider_tracker.ingestor.archive.fingerprint import compute_fill_fingerprint
+from polymarket_insider_tracker.ingestor.archive.fingerprint import (
+    FingerprintResult,
+    compute_fill_fingerprint,
+)
 from polymarket_insider_tracker.ingestor.archive.funding_sync import run_funding_arm
 from polymarket_insider_tracker.ingestor.archive.receipt_decode import (
     apply_decoded_fill,
     decode_receipt_for_trade,
 )
-from polymarket_insider_tracker.ingestor.archive.trade_features import materialize_live_as_of
+from polymarket_insider_tracker.ingestor.archive.trade_features import (
+    materialize_fully_enriched,
+    materialize_live_as_of,
+)
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import run_hydrate_arm
 from polymarket_insider_tracker.storage.repos import MarketsRepository
 
@@ -70,7 +76,7 @@ def _receipt_cache_miss(fetcher: object, tx_hash: str) -> bool:
 
 
 async def apply_observation_fingerprint(context: ArmContext, *, receipt_status: str) -> None:
-    """Per-observation fingerprint; live_as_of only after receipt ok/partial."""
+    """Per-observation fingerprint; order-as-of snapshots after receipt ok/partial."""
     result = compute_fill_fingerprint(
         transaction_hash=context.trade.transaction_hash,
         token_id=context.trade.token_id,
@@ -83,14 +89,31 @@ async def apply_observation_fingerprint(context: ArmContext, *, receipt_status: 
     context.trade.fingerprint_version = result.fingerprint_version
     if receipt_status not in _LIVE_AS_OF_RECEIPT:
         return
-    await materialize_live_as_of(
+    await _materialize_order_as_of(context, result)
+
+
+async def _materialize_order_as_of(context: ArmContext, result: FingerprintResult) -> None:
+    """Freeze live_as_of once; rematerialize fully_enriched when locators arrive later."""
+    payload = {"strength": result.strength}
+    live = await materialize_live_as_of(
         context.session,
         observation_id=context.trade.observation_id,
         trade_ts=context.trade.trade_ts,
         feature_version=context.archive.feature_version,
         enrichment_budget_version=context.archive.enrichment_budget_version,
         fingerprint_version=result.fingerprint_version,
-        payload={"strength": result.strength},
+        payload=payload,
+    )
+    if live is not None or result.strength != "strong":
+        return
+    await materialize_fully_enriched(
+        context.session,
+        observation_id=context.trade.observation_id,
+        trade_ts=context.trade.trade_ts,
+        feature_version=context.archive.feature_version,
+        enrichment_budget_version=context.archive.enrichment_budget_version,
+        fingerprint_version=result.fingerprint_version,
+        payload=payload,
     )
 
 
