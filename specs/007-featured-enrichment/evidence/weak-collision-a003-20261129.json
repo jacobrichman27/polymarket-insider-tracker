@@ -1,0 +1,1809 @@
+{
+  "all_suspects": [
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        481,
+        483,
+        485,
+        487,
+        489
+      ],
+      "distinct_strong_fps": 5,
+      "distinct_strong_per_obs": true,
+      "kind": "distinct_strong_same_weak",
+      "observation_count": 5,
+      "observation_ids": [
+        "42b971ecce93ec5282d2925c7ad7b29097f3178974a3c22331a23af38e7ab1e0",
+        "1980bd6e88e68abbb5ff46c89bb701d27e96f9e62b9adf999611ea504f4beac4",
+        "6755ac2bb45251ab1071431928ec938994c29e5aeea45b7ef773f85515aa7207",
+        "9446af1f13766c7f034eef91739abae3fff9f62421f8ce15956212aafeef9a10",
+        "990f4bbac66da05ed3cfca22c7f6aee7ad3d06fa4d3ee3d941535f41eb921517"
+      ],
+      "onchain_direction_counts": {
+        "sell": 5
+      },
+      "price_aliases": [
+        "0.9590000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 5
+      },
+      "same_side_max": 5,
+      "side_counts": {
+        "sell": 5
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0x6811f6262a470f044b592c33ef8a240c64acb88d12725f7363e4c550c70eb106",
+      "tx_count": 1,
+      "wallet_count": 5,
+      "wallets_prefix": [
+        "0x27ecc8aa\u2026",
+        "0x2f5ad2d3\u2026",
+        "0x5197de93\u2026",
+        "0xc75643ac\u2026",
+        "0xeaba88fd\u2026"
+      ],
+      "weak_key": "a00637e17019f02af4e6cf3d06a9756fa46436febfef2bb67529a9f0d5b60e4a"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        192,
+        194,
+        196,
+        202
+      ],
+      "distinct_strong_fps": 4,
+      "distinct_strong_per_obs": true,
+      "kind": "distinct_strong_same_weak",
+      "observation_count": 4,
+      "observation_ids": [
+        "b21a5742420e947914dfaab304dfd00dd048536a1f6eca5fbe5767f2e3851386",
+        "3ccddb94ae587ce08d839fce19e1f88268230a24c33d09892e312efa450937b3",
+        "ce6c35ef226ee6b24bfc657cb6617dca044ba8002b1ab98f3e27697be47b5db7",
+        "622461bd73839afacafd8629ca3515fb0cede70cf36106efb840ead9171dbb9f"
+      ],
+      "onchain_direction_counts": {
+        "buy": 4
+      },
+      "price_aliases": [
+        "0.9770000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 4
+      },
+      "same_side_max": 4,
+      "side_counts": {
+        "buy": 4
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0x3951a5609e7f443a4fbbf2f26f2173b15c6ca9967aa97c559281022d2deab4bc",
+      "tx_count": 1,
+      "wallet_count": 4,
+      "wallets_prefix": [
+        "0x01396c8b\u2026",
+        "0x27ecc8aa\u2026",
+        "0x2f5ad2d3\u2026",
+        "0x5197de93\u2026"
+      ],
+      "weak_key": "70a8f7e52c56794734a8bff9994fafeef563c18ea0ac39f0ef2b3a274639aee5"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        731,
+        733,
+        735,
+        737
+      ],
+      "distinct_strong_fps": 4,
+      "distinct_strong_per_obs": true,
+      "kind": "distinct_strong_same_weak",
+      "observation_count": 4,
+      "observation_ids": [
+        "b51b08d1e2fda4120281a168b1844e71c756b5a2d8a38e82d6bc5913de2bbe3b",
+        "d871e1bdc0950affbd6f71caa111bb9bb56a0615a3659ebd4392b4f3a0269879",
+        "b009fbe65dec90405e237c22dafaa396f456ab2c6109b6a3a7ef48f8a78965e3",
+        "87ae6519cee1b28abb9fa14dbd34d466350474ad80eddbac8d54be4aec889d4d"
+      ],
+      "onchain_direction_counts": {
+        "buy": 4
+      },
+      "price_aliases": [
+        "0.9920000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 4
+      },
+      "same_side_max": 4,
+      "side_counts": {
+        "buy": 4
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0xcd797a253ab55be2992c7951bd7818633acef65ed3c3469e57ca93143b1b8f8d",
+      "tx_count": 1,
+      "wallet_count": 4,
+      "wallets_prefix": [
+        "0x27ecc8aa\u2026",
+        "0x5197de93\u2026",
+        "0xc75643ac\u2026",
+        "0xeaba88fd\u2026"
+      ],
+      "weak_key": "1e8a682a0b7322d61b2776111d63fd4c01ac5e547f1d83bd23971a3ac738e143"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        352,
+        354,
+        358,
+        360
+      ],
+      "distinct_strong_fps": 4,
+      "distinct_strong_per_obs": true,
+      "kind": "distinct_strong_same_weak",
+      "observation_count": 4,
+      "observation_ids": [
+        "616f469a456560c18844a1da1897e2f312f006b8126b377b52667c594671a365",
+        "fd0217bfbab02344b887203d574b29ca096a0d6aa9769abc32f98c3d2377cfaf",
+        "f59e4cbebb61009d587a4a9dea489c22b398c6424f870b7ccd64136d3826101e",
+        "dd5f6276ba6a731c47489132cd768b74c6745632899b35c6a8bce3220f5387f8"
+      ],
+      "onchain_direction_counts": {
+        "sell": 4
+      },
+      "price_aliases": [
+        "0.9610000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 4
+      },
+      "same_side_max": 4,
+      "side_counts": {
+        "sell": 4
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0x2c997dcdb818bec7b6b31929fd0d7dd0239eccc77007a3bb2f1532a90e3bf8aa",
+      "tx_count": 1,
+      "wallet_count": 4,
+      "wallets_prefix": [
+        "0x27ecc8aa\u2026",
+        "0x2f5ad2d3\u2026",
+        "0x5197de93\u2026",
+        "0xeaba88fd\u2026"
+      ],
+      "weak_key": "760f852ea1304cf9a55a295e50e1c5cce7ac74af0602828a54b5896a6a5c8812"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        475,
+        481,
+        501
+      ],
+      "distinct_strong_fps": 3,
+      "distinct_strong_per_obs": true,
+      "kind": "distinct_strong_same_weak",
+      "observation_count": 3,
+      "observation_ids": [
+        "2abdfa826605f8b47a2ef9e1fcf221ae882e1afbe08fbf45b9ab47591bc0e88e",
+        "3943a34059e8a122f825aca59dfa7b973d6ddfa0724f471d898e49ae82fa81f4",
+        "2613d749c3162c5d8c907adf260b9a59283d3c39541a2f4a35ab09ac32ab0eef"
+      ],
+      "onchain_direction_counts": {
+        "buy": 3
+      },
+      "price_aliases": [
+        "0.7600000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 3
+      },
+      "same_side_max": 3,
+      "side_counts": {
+        "buy": 3
+      },
+      "size_aliases": [
+        "100.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "1087211846590436\u2026",
+      "transaction_hash": "0x68e55ae8f82138de0d596b8307d52ecf0a95538bfddae020238e2a2ce990a27f",
+      "tx_count": 1,
+      "wallet_count": 3,
+      "wallets_prefix": [
+        "0x0ac250c1\u2026",
+        "0x7fb88c72\u2026",
+        "0x9e8ad9ab\u2026"
+      ],
+      "weak_key": "2ede46ff2fc3034607a4697c1c1e2b41140d8ab620ca51600c943ca2e2c985d3"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        611,
+        614
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "4ed867c1d7179823125cddd982c52af58374956cf5c5db59fba5793e7837e1d8",
+        "74b85af680f423d7d4f152255159f1c08116c7cf8e1255ffe549c4055c0c9ec4"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.8320000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0xb94b7d69308efdd5f70901b6cd76788eb0af2db80773d8718ed0f1d76c1bc83d",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x2f5ad2d3\u2026",
+        "0x5197de93\u2026"
+      ],
+      "weak_key": "271fd8022397dec8d391c47d43968f6a99652a1e0e6b6d3687075661b94aae9b"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        689,
+        691
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "b2b0f8fb982d9927bbf8c4b99412b23a1e0e7de7dfbf4e4b4a9b6269470c1245",
+        "fcf9c086d79dcac0aab484c6ce52579356dbbeb3e8462b188b1c9b8ef837386a"
+      ],
+      "onchain_direction_counts": {
+        "sell": 2
+      },
+      "price_aliases": [
+        "0.8390000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "sell": 2
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0xbd86d3d333a477bf5482ce1d448e462c88bb5363670633e10a17a5d161c891d9",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x2f5ad2d3\u2026",
+        "0x5197de93\u2026"
+      ],
+      "weak_key": "ef53e4cb4b16b631edfe672af9140e901da34357f9912440d4a4d261a52eded6"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        36,
+        40
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "a459f2d5eac2af1c166effa98190a07379eecd32bcc847883582b557af538135",
+        "c9666ace8adfbb3edf4dcbf413a0cc6a75741ee1bfc17ac16e3fdd7ba9313ff4"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.3300000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "300.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "8032819409191310\u2026",
+      "transaction_hash": "0x423dd843b0cd5d893f4957ad87cd49f5f89f482f8e45834a7da936b32b9d1406",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x1524177e\u2026",
+        "0x350bd043\u2026"
+      ],
+      "weak_key": "6e0b3b2bf46bee580ddbe29501dc678081f56c7943e742cf1ae15dfd32de06f7"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        381,
+        407
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "344dd7d6d89b10e4f21c57ac845f5a6d7b023da7823941ffe62dab799b9f086a",
+        "60814444af8a49d10b6ce3a365738e7ba899101525b09860f6be57f1b72a2289"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.9300000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 1,
+        "partial": 1
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "300.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0x5168f97559f10277cfc54c5bf2db746159d0a880f2bf4514404b575aea2baa3e",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x7d9a514f\u2026",
+        "0x824978ad\u2026"
+      ],
+      "weak_key": "facc8e4bd8098715a6cfe543cf8e013e61bce2148034a2fdf0f914dbade891a9"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        401,
+        403
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "f6cd6fd7730b4306b793178dac1ef6f4a68ccad4e96df44e3480a564ad0ff0dc",
+        "1d11263f3107ecccd7ffb84d82696d8afa61a5f0b1ad93d867be8a9158d46bdc"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.9530000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0xad6b7de5a9179629eaa7db629a5d1fb436c3d7dd59a29d6a76b09e32d3f7f8f0",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x01396c8b\u2026",
+        "0x2f5ad2d3\u2026"
+      ],
+      "weak_key": "bee499a7573dc4345397fc079b34a14212d70c8f0251fe1d3c00ed59f31a732e"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        454,
+        456
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "c7503d44f1ce5d0f0bdb37643fcde4344a832df5ac9b5de736301cafee61f16b",
+        "c2cb8dd7272e530eb28df092da986b2107a95a115377bbe343bc75e1fdfe6bf7"
+      ],
+      "onchain_direction_counts": {
+        "sell": 2
+      },
+      "price_aliases": [
+        "0.9790000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "sell": 2
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0xc06b087c59a911266dcbd1bc162a62fad8c658e654017aa9da08b1971448b1cc",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x01396c8b\u2026",
+        "0x5197de93\u2026"
+      ],
+      "weak_key": "71a89b68a070cf76441e1b311087d733cd490abe39295d3e6bfa73b504ba74a0"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        36,
+        42
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "14ee5c5f133cfdae48a7239cfe617c69336bdd30483e91074922639ded9539df",
+        "e9088e5a5c910af2197a500041fa6dfb28875a2e56214486278fd2ec6f1373ad"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.8700000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "200.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "6987617354132620\u2026",
+      "transaction_hash": "0x145027e3b7a44c9da04855bbbf25ee172c04103193651ffb1cef28f55b7f6227",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x0d2d845a\u2026",
+        "0xd9e0aaca\u2026"
+      ],
+      "weak_key": "100c6997ae725349c3e74fcdaa0aa597df4b1e40ce1309f0700f41651696b961"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        388,
+        390
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "3a69bc1ebb4f276e8b0335253f75e4220836454c60bbe3d9d74ef7c377063ea2",
+        "ca6b45a0f7afb61251f66131bda7750e94cb74d686bf49c787ddf112165b7a8b"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.9770000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0x0524e5bd9c2a7bf36ac9eeba671de35cbafc8095aba3703007ad84e6f5af8a83",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x27ecc8aa\u2026",
+        "0xeaba88fd\u2026"
+      ],
+      "weak_key": "97429f06ae33c4fae86e51d0aec1712660ad5f6b109f6dc99e0063128a08353b"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        678,
+        682
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "fc5584674194fbe03514da329b60132e0b2929accb5e36d62faea11e565e1875",
+        "85ec2a10ff43bd6be6c3fff78b778ebd939982b05287b91e30214c173b149c36"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.4200000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "300.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "6421639086171800\u2026",
+      "transaction_hash": "0xd75d983afe521584ab70466f391c4559f2a1e645cb0164dc9ae4efa149646830",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x350bd043\u2026",
+        "0x7d9a514f\u2026"
+      ],
+      "weak_key": "1810152a68c07d81edab44392a5e40989906183fbce71809c704b6f732fdbf39"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        995,
+        1001
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "baed05f794f5241aa8c36f0664f674044b6c92ff62eac5157092959499c732a7",
+        "0508c9fd7e0228a89cebe732b6938b9257a5cddc3734e026ca5dd7ea6a6e6153"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.7500000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "100.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "1087211846590436\u2026",
+      "transaction_hash": "0xd2407ed62822f3ae602b2f77a52d6b80126bfa424cac6d092564762a326e83f8",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x0ac250c1\u2026",
+        "0x7fb88c72\u2026"
+      ],
+      "weak_key": "dec48253de439d1d86572581cb579ef5b24e5375c1f924a06f21447301fc519d"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        774,
+        778
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "9e3983b4df0bfe721ea129f2545ff1d10809da00c856b936d56abc3f69df64cc",
+        "9b63adc4d8f73e14fd432e9d3fcdc1dc8d81ebdb2eaec1cbaf4c11b0de010a4c"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.9300000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "100.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "6894093076769726\u2026",
+      "transaction_hash": "0x002a18b575faa7a7e56b2f0ae702be798a2d3eb9ddd95d3e9eccf9a525f1c4eb",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x0ab606c8\u2026",
+        "0xd426adbc\u2026"
+      ],
+      "weak_key": "d391b4ba175d898512835621bcfadbd8f51dca1e4f99a1d3989ba85fd3eb4464"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        592,
+        598
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "ae603c74e59ac87488d94d23b6031bf565226d386388383cf82f1f45d6d6c8b3",
+        "ccdb4d80806f1c13500223d7bf4ca07051ba79261d8c1cb5cb518e9393530772"
+      ],
+      "onchain_direction_counts": {
+        "sell": 2
+      },
+      "price_aliases": [
+        "0.4300000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "sell": 2
+      },
+      "size_aliases": [
+        "200.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "6421639086171800\u2026",
+      "transaction_hash": "0x2d268d04c34c95ae0dd7061b53bb275b4814d005c97025d9d173073fd329e5a1",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x6d499f7b\u2026",
+        "0xf1f2b3c6\u2026"
+      ],
+      "weak_key": "5936f8b8e5c8e638b7b5e55e1b2c23be5a61ebeef4538783147363872e15faa1"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        363,
+        365
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "78fe14a88de087aafd6038b556b479eafe1fd1c5ee4124b898ef815eb27b90fa",
+        "442f52103777b52ca6b72097eed380345a13f3ee6628405425f1f2ca4d2d5a8f"
+      ],
+      "onchain_direction_counts": {
+        "sell": 2
+      },
+      "price_aliases": [
+        "0.9530000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "sell": 2
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0xf8bff91b5a0a8464a2001c3eef58061e40582328c3fd5a1e044771e7f9c7e7ef",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x27ecc8aa\u2026",
+        "0x5197de93\u2026"
+      ],
+      "weak_key": "7201ce4fb78b03e9da94430df5053edc89e7e9d6bd7e8c4a300f9b15bfb91b38"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        476,
+        478
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "92e86664c0a8a8435b24df5ea4c44d3195f40beaadca43f8271c7f606591b65b",
+        "0c8f118ff0c88ac35da8eb677e88e9428dbdcab9f3430a87adee64f1ffcb679f"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.3600000000"
+      ],
+      "receipt_status_counts": {
+        "partial": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "300.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "6421639086171800\u2026",
+      "transaction_hash": "0xd35b4a45a611c684f84c141d99cefa25828a80d875a9e07e9ba5cc1deea7ffe2",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x1524177e\u2026",
+        "0x350bd043\u2026"
+      ],
+      "weak_key": "60bec7cce6f012209cc2aabbcc8956be78dbb45db39bf9294fdce7c555a1a145"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        386,
+        389
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "8eb060dd253b72a5253b47ecaad7b1e916cd5432128736ebc1c0d2a955ae78bc",
+        "d39d0cbf5036d4eebf17884c01b6a5ae38bbbd1f14fa7b43eb1fc6b2a572eea4"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.9510000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0x4b63f259922f6137a4864b2eaf834589f9a88dac496cf91aa40b49564508c00b",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x27ecc8aa\u2026",
+        "0x5197de93\u2026"
+      ],
+      "weak_key": "ce53de268f4eeb227ac6e9a04c54ad077a31423ddbf0f2aa53363092944a7bd6"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        97,
+        99
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "521c25fb89fbb06729aad20b350c08da0e92708fb1d1107636d898b5018934ee",
+        "b0d966868a21dddcaa0299d9a9f5628aca0d268daf93c209ac1bb87aaa7ddb4d"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.6000000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 1,
+        "partial": 1
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "200.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "2492330281303256\u2026",
+      "transaction_hash": "0x27396d4f1d27332335b3e93d8860c6a69694c6c4591f96c1f66ac1359d0fd64a",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0xc3cd1d61\u2026",
+        "0xd218e474\u2026"
+      ],
+      "weak_key": "a75a64cc1774c13b8b8566f5ca2694f7345842c301b1b1fd46aa365e0460d93a"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        110,
+        113
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "960bf272a75e94bf2e4101432fbf149d143ce0f7df4b05db5121ea07d047868e",
+        "2132fa6d7f3497acd36abaed13840aedcf43350bc33ec8b27d97b7be589f2d85"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.9630000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "100.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "4508142284938343\u2026",
+      "transaction_hash": "0xe79576d7b565f3aaa267df5ac8213824f6cd0a7061c7f9e2fd8da4954368e522",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x68915897\u2026",
+        "0x758dac51\u2026"
+      ],
+      "weak_key": "c85bf57d6064f425e8c2b0813dec309eefc209e751364f494ecb03f3b18b9e12"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        271,
+        273
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "4c67cbaa5f07f24e7533bda7bd207cc2ad28ea1a02f1c3f6032a3deee44cd8e4",
+        "e33ccb1a7b695c61377fdb901144d598ce10bd2bd1dc580cd789601322b49fc4"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.8000000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "200.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "7467960742538522\u2026",
+      "transaction_hash": "0xd8524b268bf1bb113ad246d46834a8e213d7ac1df56792a9697ff4d7f7570579",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x12ce1645\u2026",
+        "0xdf273e0f\u2026"
+      ],
+      "weak_key": "be1bc9dc396d189622ced577cac1d4190aea450a05ccde10a146c3ef383b956e"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        108,
+        117
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "c68841f4dd3704b5f6433e09e7f9f4924d09e819570726e6b61ffdeb1b4715ad",
+        "6c616b5c19fdba8d45c0ad3435bc0347f8e136863df0610d9e438f588d22bda5"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.7300000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "100.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "6283800136121651\u2026",
+      "transaction_hash": "0x134f81b9dcee61910d3ab392cad56cbb84e9e2323b072de99a48b49fda06bb54",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x9e8ad9ab\u2026",
+        "0xa42715de\u2026"
+      ],
+      "weak_key": "b76a8cc2250324e5731fc3b43b2358d756fdaa362376c3f5c2b3e342929fc5e0"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        270,
+        278
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "7a669a5bdffbbd8089b516f9d75e0c42519afae5ff993a91d3bf086ea60b4a3f",
+        "96ea2929d0912a657cbd14d813e85776fe18c6aebbe11c95d1e114b7bcffad6e"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.7400000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "100.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "6653603171968286\u2026",
+      "transaction_hash": "0xe3c49953b33d2010a5f2e4cc5981d3a8d7184c1cc6bb5e9ea163b7c020343079",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x571fc6fa\u2026",
+        "0x9e8ad9ab\u2026"
+      ],
+      "weak_key": "8343e6407dce98160312ccafd3b4ab7490a8bc1ceebc6594d178916cc3c60acf"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        801,
+        804
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "9c97f0c03de682078cec6c6700745e82ac6a4c157c5f070811d96bb5077c6eb6",
+        "3461c9a77664873ac21b9f9a65e952f90d88840e17a5f3378d40644c2fa888f1"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.7400000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 1,
+        "partial": 1
+      },
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "100.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "6653603171968286\u2026",
+      "transaction_hash": "0x87ad3f258e3199da6e5881df9a503a00cabf3dbbd499876f525058827a8395bf",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x571fc6fa\u2026",
+        "0x9e8ad9ab\u2026"
+      ],
+      "weak_key": "419f9ea4aa1874389a4ba50a9e184237565b20eec01d80075225438b08b21379"
+    }
+  ],
+  "backlog": "A-003",
+  "cohort_limit": 5000,
+  "database": "featuring_audit_scratch",
+  "deep_samples": [
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        481,
+        483,
+        485,
+        487,
+        489
+      ],
+      "distinct_strong_fps": 5,
+      "distinct_strong_per_obs": true,
+      "kind": "distinct_strong_same_weak",
+      "observation_count": 5,
+      "observation_ids": [
+        "42b971ecce93ec5282d2925c7ad7b29097f3178974a3c22331a23af38e7ab1e0",
+        "1980bd6e88e68abbb5ff46c89bb701d27e96f9e62b9adf999611ea504f4beac4",
+        "6755ac2bb45251ab1071431928ec938994c29e5aeea45b7ef773f85515aa7207",
+        "9446af1f13766c7f034eef91739abae3fff9f62421f8ce15956212aafeef9a10",
+        "990f4bbac66da05ed3cfca22c7f6aee7ad3d06fa4d3ee3d941535f41eb921517"
+      ],
+      "onchain_direction_counts": {
+        "sell": 5
+      },
+      "price_aliases": [
+        "0.9590000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 5
+      },
+      "rows": [
+        {
+          "block_number": 98140266,
+          "fill_fingerprint": "fcdec3d21a87bfb69f6dd2b3e5bc1a1a0a11d5bd9a3bd4b4403ed74dee76c517",
+          "log_index": 483,
+          "observation_id": "42b971ecce93ec5282d2925c7ad7b29097f3178974a3c22331a23af38e7ab1e0",
+          "onchain_direction": "sell",
+          "price": "0.9590000000",
+          "proxy_wallet": "0xeaba88fd5051cf3b39546d07c1ea0ccd24bca214",
+          "receipt_status": "ok",
+          "side": "SELL",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140266,
+          "fill_fingerprint": "d65e091e03ff466c1d83ca0b0bd834907edb03c4730d84764231b1fe45eee303",
+          "log_index": 487,
+          "observation_id": "1980bd6e88e68abbb5ff46c89bb701d27e96f9e62b9adf999611ea504f4beac4",
+          "onchain_direction": "sell",
+          "price": "0.9590000000",
+          "proxy_wallet": "0x27ecc8aa342af8138023f51feb982997ef70e521",
+          "receipt_status": "ok",
+          "side": "SELL",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140266,
+          "fill_fingerprint": "1da86ddd102ec38bf519e86f04bd3415279a1497daccb2800f43dddce2cfe4b1",
+          "log_index": 481,
+          "observation_id": "6755ac2bb45251ab1071431928ec938994c29e5aeea45b7ef773f85515aa7207",
+          "onchain_direction": "sell",
+          "price": "0.9590000000",
+          "proxy_wallet": "0x5197de9390e0f610bd57dba29b500979d3556e04",
+          "receipt_status": "ok",
+          "side": "SELL",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140266,
+          "fill_fingerprint": "d3afa62bf4221da234c6bf0eeb208203ba5f92a83d9fbcdf86c43de6a1f36b91",
+          "log_index": 489,
+          "observation_id": "9446af1f13766c7f034eef91739abae3fff9f62421f8ce15956212aafeef9a10",
+          "onchain_direction": "sell",
+          "price": "0.9590000000",
+          "proxy_wallet": "0xc75643ac59644ace01878e982e0c655852500724",
+          "receipt_status": "ok",
+          "side": "SELL",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140266,
+          "fill_fingerprint": "7a8ab8b72655891dd6fee76f4322993fe9fd237882d9c4453a1ec873a293c49c",
+          "log_index": 485,
+          "observation_id": "990f4bbac66da05ed3cfca22c7f6aee7ad3d06fa4d3ee3d941535f41eb921517",
+          "onchain_direction": "sell",
+          "price": "0.9590000000",
+          "proxy_wallet": "0x2f5ad2d3a64d9387c29c6926c241fb78cf895005",
+          "receipt_status": "ok",
+          "side": "SELL",
+          "size_shares": "80.0000000000"
+        }
+      ],
+      "same_side_max": 5,
+      "side_counts": {
+        "sell": 5
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0x6811f6262a470f044b592c33ef8a240c64acb88d12725f7363e4c550c70eb106",
+      "tx_count": 1,
+      "wallet_count": 5,
+      "wallets_prefix": [
+        "0x27ecc8aa\u2026",
+        "0x2f5ad2d3\u2026",
+        "0x5197de93\u2026",
+        "0xc75643ac\u2026",
+        "0xeaba88fd\u2026"
+      ],
+      "weak_key": "a00637e17019f02af4e6cf3d06a9756fa46436febfef2bb67529a9f0d5b60e4a"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        192,
+        194,
+        196,
+        202
+      ],
+      "distinct_strong_fps": 4,
+      "distinct_strong_per_obs": true,
+      "kind": "distinct_strong_same_weak",
+      "observation_count": 4,
+      "observation_ids": [
+        "b21a5742420e947914dfaab304dfd00dd048536a1f6eca5fbe5767f2e3851386",
+        "3ccddb94ae587ce08d839fce19e1f88268230a24c33d09892e312efa450937b3",
+        "ce6c35ef226ee6b24bfc657cb6617dca044ba8002b1ab98f3e27697be47b5db7",
+        "622461bd73839afacafd8629ca3515fb0cede70cf36106efb840ead9171dbb9f"
+      ],
+      "onchain_direction_counts": {
+        "buy": 4
+      },
+      "price_aliases": [
+        "0.9770000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 4
+      },
+      "rows": [
+        {
+          "block_number": 98140229,
+          "fill_fingerprint": "ada2e744ec96fc7fa4fd7fd95422223434343328b879f794bb9a2081ca125c3e",
+          "log_index": 196,
+          "observation_id": "b21a5742420e947914dfaab304dfd00dd048536a1f6eca5fbe5767f2e3851386",
+          "onchain_direction": "buy",
+          "price": "0.9770000000",
+          "proxy_wallet": "0x27ecc8aa342af8138023f51feb982997ef70e521",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140229,
+          "fill_fingerprint": "ab4b464ff8cc9166164a63f329c700d7ff93f4a9ecc8928a8475bed5b79c4b1b",
+          "log_index": 202,
+          "observation_id": "3ccddb94ae587ce08d839fce19e1f88268230a24c33d09892e312efa450937b3",
+          "onchain_direction": "buy",
+          "price": "0.9770000000",
+          "proxy_wallet": "0x2f5ad2d3a64d9387c29c6926c241fb78cf895005",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140229,
+          "fill_fingerprint": "9a4d549fe9f41a9e438894b244035d364188c3e66d404fd39d666a3c71afba4d",
+          "log_index": 194,
+          "observation_id": "ce6c35ef226ee6b24bfc657cb6617dca044ba8002b1ab98f3e27697be47b5db7",
+          "onchain_direction": "buy",
+          "price": "0.9770000000",
+          "proxy_wallet": "0x01396c8b39e75c2e6829923573d9b01bf0bdecb1",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140229,
+          "fill_fingerprint": "c694f87c7f376c75b3c61dd86e57aa25d9b2329a9161ce3f3bd6b605c57a853a",
+          "log_index": 192,
+          "observation_id": "622461bd73839afacafd8629ca3515fb0cede70cf36106efb840ead9171dbb9f",
+          "onchain_direction": "buy",
+          "price": "0.9770000000",
+          "proxy_wallet": "0x5197de9390e0f610bd57dba29b500979d3556e04",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "80.0000000000"
+        }
+      ],
+      "same_side_max": 4,
+      "side_counts": {
+        "buy": 4
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0x3951a5609e7f443a4fbbf2f26f2173b15c6ca9967aa97c559281022d2deab4bc",
+      "tx_count": 1,
+      "wallet_count": 4,
+      "wallets_prefix": [
+        "0x01396c8b\u2026",
+        "0x27ecc8aa\u2026",
+        "0x2f5ad2d3\u2026",
+        "0x5197de93\u2026"
+      ],
+      "weak_key": "70a8f7e52c56794734a8bff9994fafeef563c18ea0ac39f0ef2b3a274639aee5"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        731,
+        733,
+        735,
+        737
+      ],
+      "distinct_strong_fps": 4,
+      "distinct_strong_per_obs": true,
+      "kind": "distinct_strong_same_weak",
+      "observation_count": 4,
+      "observation_ids": [
+        "b51b08d1e2fda4120281a168b1844e71c756b5a2d8a38e82d6bc5913de2bbe3b",
+        "d871e1bdc0950affbd6f71caa111bb9bb56a0615a3659ebd4392b4f3a0269879",
+        "b009fbe65dec90405e237c22dafaa396f456ab2c6109b6a3a7ef48f8a78965e3",
+        "87ae6519cee1b28abb9fa14dbd34d466350474ad80eddbac8d54be4aec889d4d"
+      ],
+      "onchain_direction_counts": {
+        "buy": 4
+      },
+      "price_aliases": [
+        "0.9920000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 4
+      },
+      "rows": [
+        {
+          "block_number": 98140094,
+          "fill_fingerprint": "b61ed82a54317a826c8dfe3b8e51b926e5751cccbba6a084dd3dc9033fb6878f",
+          "log_index": 731,
+          "observation_id": "b51b08d1e2fda4120281a168b1844e71c756b5a2d8a38e82d6bc5913de2bbe3b",
+          "onchain_direction": "buy",
+          "price": "0.9920000000",
+          "proxy_wallet": "0xeaba88fd5051cf3b39546d07c1ea0ccd24bca214",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140094,
+          "fill_fingerprint": "efb2e1e9782fef89ddc39d28a5dfe5d92c08bc3e8849aa3dc6ac34eefdb2107a",
+          "log_index": 735,
+          "observation_id": "d871e1bdc0950affbd6f71caa111bb9bb56a0615a3659ebd4392b4f3a0269879",
+          "onchain_direction": "buy",
+          "price": "0.9920000000",
+          "proxy_wallet": "0x27ecc8aa342af8138023f51feb982997ef70e521",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140094,
+          "fill_fingerprint": "5e144b98deb9af004ffd2b76e44bfaf96ccc7436dfa33a3d68c4c52dee094f49",
+          "log_index": 737,
+          "observation_id": "b009fbe65dec90405e237c22dafaa396f456ab2c6109b6a3a7ef48f8a78965e3",
+          "onchain_direction": "buy",
+          "price": "0.9920000000",
+          "proxy_wallet": "0xc75643ac59644ace01878e982e0c655852500724",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140094,
+          "fill_fingerprint": "8e6a623ab17453e71d56f031b4b023a98650bef846b8aa4bdeed114e17f8c14f",
+          "log_index": 733,
+          "observation_id": "87ae6519cee1b28abb9fa14dbd34d466350474ad80eddbac8d54be4aec889d4d",
+          "onchain_direction": "buy",
+          "price": "0.9920000000",
+          "proxy_wallet": "0x5197de9390e0f610bd57dba29b500979d3556e04",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "80.0000000000"
+        }
+      ],
+      "same_side_max": 4,
+      "side_counts": {
+        "buy": 4
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0xcd797a253ab55be2992c7951bd7818633acef65ed3c3469e57ca93143b1b8f8d",
+      "tx_count": 1,
+      "wallet_count": 4,
+      "wallets_prefix": [
+        "0x27ecc8aa\u2026",
+        "0x5197de93\u2026",
+        "0xc75643ac\u2026",
+        "0xeaba88fd\u2026"
+      ],
+      "weak_key": "1e8a682a0b7322d61b2776111d63fd4c01ac5e547f1d83bd23971a3ac738e143"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        352,
+        354,
+        358,
+        360
+      ],
+      "distinct_strong_fps": 4,
+      "distinct_strong_per_obs": true,
+      "kind": "distinct_strong_same_weak",
+      "observation_count": 4,
+      "observation_ids": [
+        "616f469a456560c18844a1da1897e2f312f006b8126b377b52667c594671a365",
+        "fd0217bfbab02344b887203d574b29ca096a0d6aa9769abc32f98c3d2377cfaf",
+        "f59e4cbebb61009d587a4a9dea489c22b398c6424f870b7ccd64136d3826101e",
+        "dd5f6276ba6a731c47489132cd768b74c6745632899b35c6a8bce3220f5387f8"
+      ],
+      "onchain_direction_counts": {
+        "sell": 4
+      },
+      "price_aliases": [
+        "0.9610000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 4
+      },
+      "rows": [
+        {
+          "block_number": 98140002,
+          "fill_fingerprint": "d23a53ab56629263bb296eb0521c4ffcb567b2d21da50965385c625824c418ec",
+          "log_index": 352,
+          "observation_id": "616f469a456560c18844a1da1897e2f312f006b8126b377b52667c594671a365",
+          "onchain_direction": "sell",
+          "price": "0.9610000000",
+          "proxy_wallet": "0xeaba88fd5051cf3b39546d07c1ea0ccd24bca214",
+          "receipt_status": "ok",
+          "side": "SELL",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140002,
+          "fill_fingerprint": "bd33c8d44aa328fb70e02e4c4dc61ce333b99e552553758fedcb65ffb8f0b848",
+          "log_index": 360,
+          "observation_id": "fd0217bfbab02344b887203d574b29ca096a0d6aa9769abc32f98c3d2377cfaf",
+          "onchain_direction": "sell",
+          "price": "0.9610000000",
+          "proxy_wallet": "0x27ecc8aa342af8138023f51feb982997ef70e521",
+          "receipt_status": "ok",
+          "side": "SELL",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140002,
+          "fill_fingerprint": "7f0d2979fd86fd8f8ecfbac32b2b1e52724bfa71a21cec3ee60968c6523e85d8",
+          "log_index": 358,
+          "observation_id": "f59e4cbebb61009d587a4a9dea489c22b398c6424f870b7ccd64136d3826101e",
+          "onchain_direction": "sell",
+          "price": "0.9610000000",
+          "proxy_wallet": "0x5197de9390e0f610bd57dba29b500979d3556e04",
+          "receipt_status": "ok",
+          "side": "SELL",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140002,
+          "fill_fingerprint": "70e796d21507393f28ed6b4d6021c4aad7ac7ade1ea42bf83125958b9cfff5be",
+          "log_index": 354,
+          "observation_id": "dd5f6276ba6a731c47489132cd768b74c6745632899b35c6a8bce3220f5387f8",
+          "onchain_direction": "sell",
+          "price": "0.9610000000",
+          "proxy_wallet": "0x2f5ad2d3a64d9387c29c6926c241fb78cf895005",
+          "receipt_status": "ok",
+          "side": "SELL",
+          "size_shares": "80.0000000000"
+        }
+      ],
+      "same_side_max": 4,
+      "side_counts": {
+        "sell": 4
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0x2c997dcdb818bec7b6b31929fd0d7dd0239eccc77007a3bb2f1532a90e3bf8aa",
+      "tx_count": 1,
+      "wallet_count": 4,
+      "wallets_prefix": [
+        "0x27ecc8aa\u2026",
+        "0x2f5ad2d3\u2026",
+        "0x5197de93\u2026",
+        "0xeaba88fd\u2026"
+      ],
+      "weak_key": "760f852ea1304cf9a55a295e50e1c5cce7ac74af0602828a54b5896a6a5c8812"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        475,
+        481,
+        501
+      ],
+      "distinct_strong_fps": 3,
+      "distinct_strong_per_obs": true,
+      "kind": "distinct_strong_same_weak",
+      "observation_count": 3,
+      "observation_ids": [
+        "2abdfa826605f8b47a2ef9e1fcf221ae882e1afbe08fbf45b9ab47591bc0e88e",
+        "3943a34059e8a122f825aca59dfa7b973d6ddfa0724f471d898e49ae82fa81f4",
+        "2613d749c3162c5d8c907adf260b9a59283d3c39541a2f4a35ab09ac32ab0eef"
+      ],
+      "onchain_direction_counts": {
+        "buy": 3
+      },
+      "price_aliases": [
+        "0.7600000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 3
+      },
+      "rows": [
+        {
+          "block_number": 98140026,
+          "fill_fingerprint": "ae2d6b63459fdd1d4e01aa08396a0443208873c8dbf1665af462a311e4fc9f57",
+          "log_index": 481,
+          "observation_id": "2abdfa826605f8b47a2ef9e1fcf221ae882e1afbe08fbf45b9ab47591bc0e88e",
+          "onchain_direction": "buy",
+          "price": "0.7600000000",
+          "proxy_wallet": "0x0ac250c18d021fd60a84c325b26d201e3690eddf",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "100.0000000000"
+        },
+        {
+          "block_number": 98140026,
+          "fill_fingerprint": "c7a1d41c048010778ad8fdb5f53e82a97ebc84ba0a4661ac789235b6b630ef41",
+          "log_index": 475,
+          "observation_id": "3943a34059e8a122f825aca59dfa7b973d6ddfa0724f471d898e49ae82fa81f4",
+          "onchain_direction": "buy",
+          "price": "0.7600000000",
+          "proxy_wallet": "0x9e8ad9ab29693f94fc6dd73e5d6a3dabd3d12ca0",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "100.0000000000"
+        },
+        {
+          "block_number": 98140026,
+          "fill_fingerprint": "8214c55fbd9251d030ad48e2b92a633ef41023874460f4f89184087469118b0c",
+          "log_index": 501,
+          "observation_id": "2613d749c3162c5d8c907adf260b9a59283d3c39541a2f4a35ab09ac32ab0eef",
+          "onchain_direction": "buy",
+          "price": "0.7600000000",
+          "proxy_wallet": "0x7fb88c725907620aa8cd8732a7ac95fd9365d906",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "100.0000000000"
+        }
+      ],
+      "same_side_max": 3,
+      "side_counts": {
+        "buy": 3
+      },
+      "size_aliases": [
+        "100.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "1087211846590436\u2026",
+      "transaction_hash": "0x68e55ae8f82138de0d596b8307d52ecf0a95538bfddae020238e2a2ce990a27f",
+      "tx_count": 1,
+      "wallet_count": 3,
+      "wallets_prefix": [
+        "0x0ac250c1\u2026",
+        "0x7fb88c72\u2026",
+        "0x9e8ad9ab\u2026"
+      ],
+      "weak_key": "2ede46ff2fc3034607a4697c1c1e2b41140d8ab620ca51600c943ca2e2c985d3"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        611,
+        614
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "4ed867c1d7179823125cddd982c52af58374956cf5c5db59fba5793e7837e1d8",
+        "74b85af680f423d7d4f152255159f1c08116c7cf8e1255ffe549c4055c0c9ec4"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.8320000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "rows": [
+        {
+          "block_number": 98140462,
+          "fill_fingerprint": "2dceee0e1e4ebb01cf5f25d08535fe2fed8c5b875daae1a5280f4e2161dde755",
+          "log_index": 614,
+          "observation_id": "4ed867c1d7179823125cddd982c52af58374956cf5c5db59fba5793e7837e1d8",
+          "onchain_direction": "buy",
+          "price": "0.8320000000",
+          "proxy_wallet": "0x2f5ad2d3a64d9387c29c6926c241fb78cf895005",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140462,
+          "fill_fingerprint": "5cde554ffcb55d010d2888483c2ca38f8c44da5c49b7aff6049d1d34e3c53043",
+          "log_index": 611,
+          "observation_id": "74b85af680f423d7d4f152255159f1c08116c7cf8e1255ffe549c4055c0c9ec4",
+          "onchain_direction": "buy",
+          "price": "0.8320000000",
+          "proxy_wallet": "0x5197de9390e0f610bd57dba29b500979d3556e04",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "80.0000000000"
+        }
+      ],
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0xb94b7d69308efdd5f70901b6cd76788eb0af2db80773d8718ed0f1d76c1bc83d",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x2f5ad2d3\u2026",
+        "0x5197de93\u2026"
+      ],
+      "weak_key": "271fd8022397dec8d391c47d43968f6a99652a1e0e6b6d3687075661b94aae9b"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        689,
+        691
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "b2b0f8fb982d9927bbf8c4b99412b23a1e0e7de7dfbf4e4b4a9b6269470c1245",
+        "fcf9c086d79dcac0aab484c6ce52579356dbbeb3e8462b188b1c9b8ef837386a"
+      ],
+      "onchain_direction_counts": {
+        "sell": 2
+      },
+      "price_aliases": [
+        "0.8390000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "rows": [
+        {
+          "block_number": 98140462,
+          "fill_fingerprint": "40fb6da3f187f02beb0255ea448dd8a3775f36e56216674a64dbd99c915af3eb",
+          "log_index": 689,
+          "observation_id": "b2b0f8fb982d9927bbf8c4b99412b23a1e0e7de7dfbf4e4b4a9b6269470c1245",
+          "onchain_direction": "sell",
+          "price": "0.8390000000",
+          "proxy_wallet": "0x5197de9390e0f610bd57dba29b500979d3556e04",
+          "receipt_status": "ok",
+          "side": "SELL",
+          "size_shares": "80.0000000000"
+        },
+        {
+          "block_number": 98140462,
+          "fill_fingerprint": "31439dd8d733cdf429ca18a7f9fc53aa1ef11ac32e5b805ec50844010c3b6f92",
+          "log_index": 691,
+          "observation_id": "fcf9c086d79dcac0aab484c6ce52579356dbbeb3e8462b188b1c9b8ef837386a",
+          "onchain_direction": "sell",
+          "price": "0.8390000000",
+          "proxy_wallet": "0x2f5ad2d3a64d9387c29c6926c241fb78cf895005",
+          "receipt_status": "ok",
+          "side": "SELL",
+          "size_shares": "80.0000000000"
+        }
+      ],
+      "same_side_max": 2,
+      "side_counts": {
+        "sell": 2
+      },
+      "size_aliases": [
+        "80.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "5596790522863625\u2026",
+      "transaction_hash": "0xbd86d3d333a477bf5482ce1d448e462c88bb5363670633e10a17a5d161c891d9",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x2f5ad2d3\u2026",
+        "0x5197de93\u2026"
+      ],
+      "weak_key": "ef53e4cb4b16b631edfe672af9140e901da34357f9912440d4a4d261a52eded6"
+    },
+    {
+      "all_have_log_index": true,
+      "distinct_log_indexes": [
+        36,
+        40
+      ],
+      "distinct_strong_fps": 2,
+      "distinct_strong_per_obs": true,
+      "kind": "same_side_two_wallets",
+      "observation_count": 2,
+      "observation_ids": [
+        "a459f2d5eac2af1c166effa98190a07379eecd32bcc847883582b557af538135",
+        "c9666ace8adfbb3edf4dcbf413a0cc6a75741ee1bfc17ac16e3fdd7ba9313ff4"
+      ],
+      "onchain_direction_counts": {
+        "buy": 2
+      },
+      "price_aliases": [
+        "0.3300000000"
+      ],
+      "receipt_status_counts": {
+        "ok": 2
+      },
+      "rows": [
+        {
+          "block_number": 98140448,
+          "fill_fingerprint": "846911e62dd71fd872863a6f0c4f4f2a836ce397064a0a808157d39ef12bd4ab",
+          "log_index": 36,
+          "observation_id": "a459f2d5eac2af1c166effa98190a07379eecd32bcc847883582b557af538135",
+          "onchain_direction": "buy",
+          "price": "0.3300000000",
+          "proxy_wallet": "0x1524177ecf66c7102c78d02df860fe8b9f2a61e1",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "300.0000000000"
+        },
+        {
+          "block_number": 98140448,
+          "fill_fingerprint": "be83993641dec8dcdbed64b4b7987bf6d6984360b8361333c5cb8f480eab163f",
+          "log_index": 40,
+          "observation_id": "c9666ace8adfbb3edf4dcbf413a0cc6a75741ee1bfc17ac16e3fdd7ba9313ff4",
+          "onchain_direction": "buy",
+          "price": "0.3300000000",
+          "proxy_wallet": "0x350bd0431fdf0df5474a910b1627bc08b23bdf3b",
+          "receipt_status": "ok",
+          "side": "BUY",
+          "size_shares": "300.0000000000"
+        }
+      ],
+      "same_side_max": 2,
+      "side_counts": {
+        "buy": 2
+      },
+      "size_aliases": [
+        "300.0000000000"
+      ],
+      "token_count": 1,
+      "token_id_prefix": "8032819409191310\u2026",
+      "transaction_hash": "0x423dd843b0cd5d893f4957ad87cd49f5f89f482f8e45834a7da936b32b9d1406",
+      "tx_count": 1,
+      "wallet_count": 2,
+      "wallets_prefix": [
+        "0x1524177e\u2026",
+        "0x350bd043\u2026"
+      ],
+      "weak_key": "6e0b3b2bf46bee580ddbe29501dc678081f56c7943e742cf1ae15dfd32de06f7"
+    }
+  ],
+  "export_ref": "cohort-audit-20261129T032842Z.json",
+  "fingerprint_version": "b.v2",
+  "generated_at": "2026-11-29T03:52:12.612639+00:00",
+  "summary": {
+    "kind_counts": {
+      "distinct_strong_same_weak": 5,
+      "same_side_two_wallets": 21
+    },
+    "max_observation_count": 5,
+    "suspect_key_count": 26,
+    "suspect_rate": 0.005535,
+    "suspects_distinct_strong_per_obs": 26,
+    "suspects_with_all_log_index": 26,
+    "weak_key_count": 4697
+  }
+}

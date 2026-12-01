@@ -42,7 +42,7 @@ Operator confirmation (2026-11-28): sampled `ok` and `partial` rows validate on 
 | Item | Suggested |
 | --- | --- |
 | A-001 (vocab + decode honesty) | Strong progress; reuse fix + forensics support |
-| A-003 / A-005 | Rates look fine; keep monitoring |
+| A-003 / A-005 | A-003 sampled 2026-11-29 ([weak-collision-a003-20261129.md](./weak-collision-a003-20261129.md)); A-005 keep monitoring |
 | A-006 signed-flow histogram | Sample floor met; class mix is agree-only — document as wallet-side agreement, not full aggressor gate close |
 | A-007 mint/merge | Still open (unobserved) |
 | G-047–G-051 | Do **not** close solely on this; append evidence, close only when backlog criteria + main-verified agree (T062) |
