@@ -33,6 +33,8 @@ PK unchanged: `(observation_id, trade_ts, feature_version, order_as_of_contract)
 
 **Validation:** Do not mutate an existing `live_as_of` row. Post-locator Core order fields appear under `fully_enriched` or a new `feature_version`.
 
+**Schema note (T029):** §2 single-trade Core fields are **payload-only** under `trade_features.payload["core"]`. No Alembic revision in US3 — existing PK/columns suffice.
+
 ### TradeModel / MarketVersionModel / wallets / proxy_funding
 
 No identity-key redesign. 010 may add columns only when the matrix proves a Core fact cannot live in `trade_features` payload or existing warm columns—prefer payload/extension over new tables.

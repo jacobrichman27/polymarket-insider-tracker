@@ -41,6 +41,9 @@ async def test_enrich_work_item_persists_stub_arm_statuses() -> None:
         assert result.statuses["receipt"] == "pending"
         assert result.statuses["funding"] == "pending"
         assert result.statuses["hydrate"] == "pending"
+        assert result.core_honesty is not None
+        assert result.core_honesty.receipt_core.values == {}
+        assert result.core_honesty.wallet_funding.ready is False
         trade = await session.get(TradeModel, {"trade_ts": ts, "observation_id": "obs-1"})
         assert trade is not None
         assert trade.receipt_status == "pending"

@@ -1,0 +1,136 @@
+"""Data.md §2 single-trade Core producers."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+from statistics import median
+from typing import Any
+
+from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
+
+__all__ = [
+    "SingleTradeCoreInputs",
+    "compare_core_fields",
+    "match_once_notionals",
+    "produce_single_trade_core",
+    "stringify_core_fields",
+]
+
+
+@dataclass(frozen=True)
+class SingleTradeCoreInputs:
+    price: Decimal
+    size_shares: Decimal
+    notional_usdc: Decimal
+    exposure_increases: bool
+    trade_ts: datetime
+    end_date: datetime | None
+    market_notionals_fp_once: Sequence[Decimal]
+    market_volume_fp_once: Decimal | None
+    wash_cleaned_denominator: bool = False
+
+
+def match_once_notionals(rows: Sequence[tuple[str, Decimal]]) -> list[Decimal]:
+    """One notional per fill_fingerprint (maker+taker share a key → once)."""
+    seen: set[str] = set()
+    values: list[Decimal] = []
+    for fingerprint, notional in rows:
+        if fingerprint in seen:
+            continue
+        seen.add(fingerprint)
+        values.append(notional)
+    return values
+
+
+def stringify_core_fields(values: Mapping[str, Any]) -> dict[str, str | None]:
+    """Normalize Core field values the same way trade_features JSON stores them."""
+    out: dict[str, str | None] = {}
+    for key, value in values.items():
+        if value is None:
+            out[key] = None
+        elif isinstance(value, Decimal):
+            out[key] = str(value)
+        else:
+            out[key] = str(value)
+    return out
+
+
+def compare_core_fields(
+    expected: Mapping[str, Any],
+    observed: Mapping[str, Any],
+) -> list[str]:
+    """Return field names that differ after string normalization."""
+    left = stringify_core_fields(expected)
+    right = stringify_core_fields(observed)
+    keys = sorted(set(left) | set(right))
+    return [key for key in keys if left.get(key) != right.get(key)]
+
+
+def produce_single_trade_core(inputs: SingleTradeCoreInputs) -> ProducerResult:
+    """Materialize §2 single-trade Core fields; reject wash-cleaned volume (FR-011)."""
+    if inputs.wash_cleaned_denominator:
+        return ProducerResult(status="rejected_wash_denominator", values=_empty_fields())
+    bet_prob = _bet_prob(inputs)
+    values: dict[str, Decimal | float | None] = {
+        "bet_outcome_prob": bet_prob,
+        "payoff_multiple": _payoff(bet_prob),
+        "max_profit_usdc": _max_profit(inputs, bet_prob),
+        "size_vs_market_median_24h": _size_vs_median(inputs),
+        "size_vs_volume_24h": _size_vs_volume(inputs),
+        "secs_to_deadline": _secs_to_deadline(inputs),
+    }
+    return ProducerResult(status="ok", values=values)
+
+
+def _empty_fields() -> dict[str, None]:
+    return {
+        "bet_outcome_prob": None,
+        "payoff_multiple": None,
+        "max_profit_usdc": None,
+        "size_vs_market_median_24h": None,
+        "size_vs_volume_24h": None,
+        "secs_to_deadline": None,
+    }
+
+
+def _bet_prob(inputs: SingleTradeCoreInputs) -> Decimal | None:
+    if not inputs.exposure_increases:
+        return None
+    return inputs.price
+
+
+def _payoff(prob: Decimal | None) -> Decimal | None:
+    if prob is None or prob <= 0:
+        return None
+    return (Decimal(1) / prob).quantize(Decimal("0.000001"))
+
+
+def _max_profit(inputs: SingleTradeCoreInputs, prob: Decimal | None) -> Decimal | None:
+    if prob is None:
+        return None
+    return (inputs.size_shares * (Decimal(1) - inputs.price)).quantize(Decimal("0.000001"))
+
+
+def _size_vs_median(inputs: SingleTradeCoreInputs) -> Decimal | None:
+    if not inputs.market_notionals_fp_once:
+        return None
+    med = Decimal(str(median(inputs.market_notionals_fp_once)))
+    if med <= 0:
+        return None
+    return (inputs.notional_usdc / med).quantize(Decimal("0.000001"))
+
+
+def _size_vs_volume(inputs: SingleTradeCoreInputs) -> Decimal | None:
+    volume = inputs.market_volume_fp_once
+    if volume is None or volume <= 0:
+        return None
+    return (inputs.notional_usdc / volume).quantize(Decimal("0.000001"))
+
+
+def _secs_to_deadline(inputs: SingleTradeCoreInputs) -> float | None:
+    if inputs.end_date is None:
+        return None
+    return (inputs.end_date - inputs.trade_ts).total_seconds()

@@ -7,7 +7,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
-from eth_abi import encode as abi_encode
+from eth_abi.abi import encode as abi_encode
 
 from polymarket_insider_tracker.config import ArchiveSettings
 from polymarket_insider_tracker.ingestor.archive.enrichment import (
@@ -23,7 +23,7 @@ from polymarket_insider_tracker.ingestor.archive.receipt_decode import (
     ORDER_FILLED_V2_TOPIC0,
     caching_receipt_fetcher,
 )
-from polymarket_insider_tracker.storage.models import EnrichmentWorkItemModel, TradeModel
+from polymarket_insider_tracker.storage.models import EnrichmentWorkItemModel
 from tests.ingestor.featured_enrichment_harness import memory_factory, stamp, trade_row
 
 _TOKEN = 4242

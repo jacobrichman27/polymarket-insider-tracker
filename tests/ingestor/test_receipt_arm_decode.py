@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 
 import pytest
-from eth_abi import encode as abi_encode
+from eth_abi.abi import encode as abi_encode
 
 from polymarket_insider_tracker.config import ArchiveSettings
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, BudgetLedger

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
-from eth_abi import decode as abi_decode
+from eth_abi.abi import decode as abi_decode
 
 from polymarket_insider_tracker.storage.models import TradeModel
 
@@ -139,8 +139,10 @@ def build_http_receipt_fetcher(rpc_url: str) -> CachingReceiptFetcher:
     w3 = AsyncWeb3(AsyncWeb3.AsyncHTTPProvider(rpc_url))
 
     async def fetch(tx_hash: str) -> Mapping[str, object] | None:
+        from eth_typing import HexStr
+
         try:
-            raw = await w3.eth.get_transaction_receipt(tx_hash)
+            raw = await w3.eth.get_transaction_receipt(HexStr(tx_hash))
         except Exception:
             return None
         if raw is None:

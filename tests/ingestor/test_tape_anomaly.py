@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any, cast
 
 from polymarket_insider_tracker.ingestor.archive.tape_anomaly import (
     anomaly_counts,
@@ -32,7 +33,7 @@ def test_thin_and_price_and_side_anomalies() -> None:
         outcome="",
         outcome_index=999,
         price=Decimal("1.5"),
-        side="HOLD",
+        side=cast(Any, "HOLD"),
     )
     weird = replace(obs, event=weird_event, raw_row=None)
     observe_tape_observation(weird, raw_retention=False)

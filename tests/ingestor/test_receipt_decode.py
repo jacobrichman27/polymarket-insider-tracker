@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from eth_abi import encode as abi_encode
+from eth_abi.abi import encode as abi_encode
 
 from polymarket_insider_tracker.ingestor.archive.receipt_decode import (
     ONCHAIN_DIRECTIONS,

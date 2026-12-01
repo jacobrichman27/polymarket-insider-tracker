@@ -2,14 +2,42 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
+from decimal import Decimal
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from polymarket_insider_tracker.storage.models import TradeFeaturesModel
 from polymarket_insider_tracker.storage.repos import FeaturingEnrichmentRepository
 
-__all__ = ["materialize_live_as_of", "materialize_fully_enriched"]
+__all__ = [
+    "materialize_live_as_of",
+    "materialize_fully_enriched",
+    "merge_core_payload",
+]
+
+
+def merge_core_payload(
+    base: Mapping[str, Any] | None,
+    *,
+    core_values: Mapping[str, Any],
+    core_status: str,
+) -> dict[str, Any]:
+    """Merge Core wave payload under ``core`` without dropping fingerprint strength."""
+    payload: dict[str, Any] = dict(base) if base is not None else {}
+    payload["core"] = {
+        "status": core_status,
+        "fields": {key: _jsonable(value) for key, value in core_values.items()},
+    }
+    return payload
+
+
+def _jsonable(value: Any) -> Any:
+    if isinstance(value, Decimal):
+        return str(value)
+    return value
 
 
 async def materialize_live_as_of(

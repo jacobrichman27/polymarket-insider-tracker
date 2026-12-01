@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
+
+from polymarket_insider_tracker.ingestor.archive.fingerprint import dedupe_by_strong_fingerprint
 
 __all__ = [
     "DEFAULT_PUBLISH_MIN_SAMPLE",
     "DisagreementClass",
     "SignedFlowKpi",
     "classify_disagreement",
+    "convention_canonical_legs",
     "convention_signed_side",
     "lambda_core_allowed",
 ]
@@ -101,6 +105,23 @@ def convention_signed_side(*, api_side: str, canonical_leg: bool) -> str | None:
     if not canonical_leg:
         return None
     return api_side
+
+
+def convention_canonical_legs(
+    rows: Sequence[tuple[str, str, str, str]],
+) -> list[tuple[str, str]]:
+    """Match-once legs with API ``side``; arrival order is not aggressor truth.
+
+    Each row is ``(observation_id, fill_fingerprint, strength, api_side)``.
+    """
+    keyed = [(obs, fingerprint, strength) for obs, fingerprint, strength, _side in rows]
+    side_by_obs = {obs: side for obs, _fp, _strength, side in rows}
+    kept: list[tuple[str, str]] = []
+    for obs, _fp, _strength in dedupe_by_strong_fingerprint(keyed):
+        signed = convention_signed_side(api_side=side_by_obs[obs], canonical_leg=True)
+        if signed is not None:
+            kept.append((obs, signed))
+    return kept
 
 
 def lambda_core_allowed(*, kpi_published: bool) -> bool:

@@ -79,11 +79,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
-def _load_rows(engine: Engine, *, limit: int):
+def _load_rows(engine: Engine, *, limit: int) -> list[Any]:
     with engine.connect() as conn:
         result = conn.execute(_SELECT, {"limit_n": limit})
         mappings = [dict(row._mapping) for row in result]
-    return rows_from_mappings(mappings)
+    return list(rows_from_mappings(mappings))
 
 
 def _payload(report: dict[str, Any], *, database_url_host: str) -> dict[str, Any]:

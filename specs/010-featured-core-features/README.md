@@ -1,6 +1,6 @@
 # 010 — Featured Core Features (Phase B.1)
 
-**Status:** Clarified + planned + tasked 2026-11-30 (`spec.md`, `plan.md`, `tasks.md`); reviewer checklist open.
+**Status:** US1–US5 + polish T038–T040 done (2026-12-01). T041 partial (mypy/complexipy green; full-tree pyright debt remains). T042 human. G-052 Open (**19** staged `not_ready`).
 
 **Owns:** Data.md §§1–6 Priority=`Core` field delivery (coverage matrix, honest enrichment producers, Core `trade_features` materialization / rematerialize). Gap **G-052**.
 

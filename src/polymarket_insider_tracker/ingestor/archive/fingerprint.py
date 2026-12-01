@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
@@ -12,6 +13,7 @@ __all__ = [
     "WEAK_SIZE_PLACES",
     "assess_weak_collision",
     "compute_fill_fingerprint",
+    "dedupe_by_strong_fingerprint",
     "fingerprint_analysis_ready",
 ]
 
@@ -102,3 +104,24 @@ def fingerprint_analysis_ready(
     if strength == "strong":
         return True
     return sensitivity_only and strength == "weak"
+
+
+def dedupe_by_strong_fingerprint(
+    rows: Sequence[tuple[str, str, str]],
+) -> list[tuple[str, str, str]]:
+    """Match-once: keep one row per strong fill_fingerprint; leave weak rows untouched.
+
+    Each row is ``(observation_id, fill_fingerprint, strength)``. Maker+taker legs that
+    share a strong fingerprint contribute a single kept observation (first wins).
+    """
+    seen_strong: set[str] = set()
+    kept: list[tuple[str, str, str]] = []
+    for observation_id, fill_fingerprint, strength in rows:
+        if strength != "strong":
+            kept.append((observation_id, fill_fingerprint, strength))
+            continue
+        if fill_fingerprint in seen_strong:
+            continue
+        seen_strong.add(fill_fingerprint)
+        kept.append((observation_id, fill_fingerprint, strength))
+    return kept

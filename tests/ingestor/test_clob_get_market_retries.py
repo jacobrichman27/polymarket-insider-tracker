@@ -29,17 +29,21 @@ def no_backoff_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_get_market_max_retries_zero_is_single_attempt(
-    fake_base_client: FakeBaseClobClient, no_backoff_sleep: None
+    fake_base_client: FakeBaseClobClient,
+    no_backoff_sleep: None,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _ = no_backoff_sleep
     calls = {"n": 0}
     original = fake_base_client.get_market
 
-    def counting(condition_id: str) -> object:
+    def counting(condition_id: str) -> dict[str, object]:
         calls["n"] += 1
-        return original(condition_id)
+        result = original(condition_id)
+        assert isinstance(result, dict)
+        return result
 
-    fake_base_client.get_market = counting  # type: ignore[method-assign]
+    monkeypatch.setattr(fake_base_client, "get_market", counting)
     fake_base_client.market_error = RuntimeError("gone")
     client = ClobClient()
     with pytest.raises(RetryError):

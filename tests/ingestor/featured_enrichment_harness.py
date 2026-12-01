@@ -6,7 +6,12 @@ from contextlib import AbstractAsyncContextManager
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
 from polymarket_insider_tracker.ingestor.archive.knowability import KNOWABILITY_POLICY_VERSION
 from polymarket_insider_tracker.storage.models import Base, MarketVersionModel, TradeModel
@@ -84,7 +89,9 @@ class MemorySessionFactory:
         return self._factory()
 
 
-async def memory_factory() -> tuple[object, async_sessionmaker[AsyncSession], MemorySessionFactory]:
+async def memory_factory() -> (
+    tuple[AsyncEngine, async_sessionmaker[AsyncSession], MemorySessionFactory]
+):
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

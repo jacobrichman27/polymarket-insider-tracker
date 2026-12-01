@@ -22,3 +22,12 @@
 ## Convention signed inputs
 
 Market-tape signed inputs that are not “overweight λ” still MUST use API `side` on the fingerprint-deduped convention canonical leg. Arrival-order-as-aggressor is rejected.
+
+## Wallet/funding honesty acceptance (equivalent path)
+
+Wallet/funding Core readiness stays **`gated_wallet_funding`** until honesty evidence lands. Accepted evidence:
+
+1. **007 disposable audits A-013 / A-014** (hydrate dualism + funding exactness) with receipts under `specs/007-featured-enrichment/evidence/`, **or**
+2. **010 equivalent**: fixtures + disposable spot-check proving (a) `wallet_hydrate_status` / funding status stratification on every primary cohort and (b) no silent lifetime↔archive hybrid.
+
+Draft producers MAY emit candidate values with status `draft`. They MUST NOT flip matrix readiness to `ready` or return `wallet_funding_dualism_ready(...).ready is True` without the honesty receipt hook above. Missing A-013/A-014 is not an excuse to invent Core-ready funding fields.

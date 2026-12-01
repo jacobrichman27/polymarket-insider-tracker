@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, ArmRunner
 from polymarket_insider_tracker.ingestor.archive.fingerprint import (
     FingerprintResult,
@@ -12,11 +18,18 @@ from polymarket_insider_tracker.ingestor.archive.receipt_decode import (
     apply_decoded_fill,
     decode_receipt_for_trade,
 )
+from polymarket_insider_tracker.ingestor.archive.single_trade_core import (
+    SingleTradeCoreInputs,
+    match_once_notionals,
+    produce_single_trade_core,
+)
 from polymarket_insider_tracker.ingestor.archive.trade_features import (
     materialize_fully_enriched,
     materialize_live_as_of,
+    merge_core_payload,
 )
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import run_hydrate_arm
+from polymarket_insider_tracker.storage.models import TradeModel
 from polymarket_insider_tracker.storage.repos import MarketsRepository
 
 __all__ = [
@@ -45,13 +58,12 @@ async def run_markets_arm(context: ArmContext) -> str:
 
 async def run_receipt_arm(context: ArmContext) -> str:
     """Decode this leg; charge RPC only on a tx cache miss (FR-017)."""
+    early = _receipt_early_status(context)
+    if early is not None:
+        return early
     tx_hash = context.trade.transaction_hash
-    if not tx_hash:
-        context.trade.receipt_status = "failed"
-        return "failed"
-    if context.fetch_receipt is None:
-        context.trade.receipt_status = "pending"
-        return "pending"
+    assert tx_hash is not None
+    assert context.fetch_receipt is not None
     if _receipt_cache_miss(context.fetch_receipt, tx_hash):
         if not context.ledger.can_spend_rpc():
             return "skipped_budget"
@@ -66,6 +78,16 @@ async def run_receipt_arm(context: ArmContext) -> str:
         token_id=context.trade.token_id,
     )
     return apply_decoded_fill(context.trade, fill)
+
+
+def _receipt_early_status(context: ArmContext) -> str | None:
+    if not context.trade.transaction_hash:
+        context.trade.receipt_status = "failed"
+        return "failed"
+    if context.fetch_receipt is None:
+        context.trade.receipt_status = "pending"
+        return "pending"
+    return None
 
 
 def _receipt_cache_miss(fetcher: object, tx_hash: str) -> bool:
@@ -94,7 +116,7 @@ async def apply_observation_fingerprint(context: ArmContext, *, receipt_status: 
 
 async def _materialize_order_as_of(context: ArmContext, result: FingerprintResult) -> None:
     """Freeze live_as_of once; rematerialize fully_enriched when locators arrive later."""
-    payload = {"strength": result.strength}
+    payload = await _core_snapshot_payload(context, result)
     live = await materialize_live_as_of(
         context.session,
         observation_id=context.trade.observation_id,
@@ -115,6 +137,44 @@ async def _materialize_order_as_of(context: ArmContext, result: FingerprintResul
         fingerprint_version=result.fingerprint_version,
         payload=payload,
     )
+
+
+async def _core_snapshot_payload(
+    context: ArmContext, result: FingerprintResult
+) -> dict[str, object]:
+    notionals = await _market_fp_notionals_24h(context.session, context.trade)
+    volume = sum(notionals, start=Decimal(0)) if notionals else None
+    core = produce_single_trade_core(
+        SingleTradeCoreInputs(
+            price=context.trade.price,
+            size_shares=context.trade.size_shares,
+            notional_usdc=context.trade.notional_usdc,
+            exposure_increases=context.trade.side.upper() == "BUY",
+            trade_ts=context.trade.trade_ts,
+            end_date=None,
+            market_notionals_fp_once=notionals,
+            market_volume_fp_once=volume,
+            wash_cleaned_denominator=False,
+        )
+    )
+    return merge_core_payload(
+        {"strength": result.strength},
+        core_values=core.values,
+        core_status=core.status,
+    )
+
+
+async def _market_fp_notionals_24h(session: AsyncSession, trade: TradeModel) -> list[Decimal]:
+    window_start = trade.trade_ts - timedelta(hours=24)
+    result = await session.execute(
+        select(TradeModel.fill_fingerprint, TradeModel.notional_usdc)
+        .where(TradeModel.condition_id == trade.condition_id)
+        .where(TradeModel.trade_ts >= window_start)
+        .where(TradeModel.trade_ts < trade.trade_ts)
+        .where(TradeModel.fill_fingerprint.is_not(None))
+    )
+    rows = [(str(fp), Decimal(n)) for fp, n in result.all() if fp is not None and n is not None]
+    return match_once_notionals(rows)
 
 
 async def _run_receipt_and_fingerprint(context: ArmContext) -> str:

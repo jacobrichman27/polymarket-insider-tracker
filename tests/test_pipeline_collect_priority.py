@@ -31,10 +31,14 @@ async def test_collect_priority_skips_size_anomaly_detector() -> None:
     assert settings.archive.collect_priority_effectively_enabled is True
     pipeline = Pipeline(settings, dry_run=True)
     installed = SimpleNamespace(current=SimpleNamespace(size_anomaly_detector=_BoomSizeDetector()))
+    from typing import Any, cast
+
+    from polymarket_insider_tracker.ingestor.models import TradeEvent
+
     result, error = await pipeline._detect_size_anomaly(  # noqa: SLF001
-        object(),  # unused when collect priority short-circuits
+        cast(TradeEvent, object()),  # unused when collect priority short-circuits
         datetime.now(UTC),
-        installed,  # type: ignore[arg-type]
+        cast(Any, installed),
     )
     assert result is None
     assert error is None

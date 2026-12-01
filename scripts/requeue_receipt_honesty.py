@@ -16,6 +16,7 @@ import os
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -63,12 +64,12 @@ async def _run(database_url: str, *, limit: int, dry_run: bool) -> int:
         await engine.dispose()
 
 
-async def _reset_rows(session: AsyncSession, rows: Sequence[object]) -> int:
+async def _reset_rows(session: AsyncSession, rows: Sequence[Any]) -> int:
     count = 0
-    for row in rows:
+    for observation_id, trade_ts in (_row_ids(row) for row in rows):
         trade = await session.get(
             TradeModel,
-            {"trade_ts": row.trade_ts, "observation_id": row.observation_id},
+            {"trade_ts": trade_ts, "observation_id": observation_id},
         )
         if trade is None:
             continue
@@ -82,21 +83,27 @@ async def _reset_rows(session: AsyncSession, rows: Sequence[object]) -> int:
     return count
 
 
-async def _enqueue(session: AsyncSession, rows: Sequence[object]) -> int:
+async def _enqueue(session: AsyncSession, rows: Sequence[Any]) -> int:
     archive = ArchiveSettings()
     repo = FeaturingEnrichmentRepository(session)
     now = datetime.now(UTC)
     queued = 0
-    for row in rows:
+    for observation_id, trade_ts in (_row_ids(row) for row in rows):
         created = await repo.enqueue_rematerialize(
-            observation_id=row.observation_id,
-            trade_ts=row.trade_ts,
+            observation_id=observation_id,
+            trade_ts=trade_ts,
             enrichment_budget_version=archive.enrichment_budget_version,
             enqueued_at=now,
         )
         if created is not None:
             queued += 1
     return queued
+
+
+def _row_ids(row: Any) -> tuple[str, datetime]:
+    observation_id = row[0] if isinstance(row, tuple) else row.observation_id
+    trade_ts = row[1] if isinstance(row, tuple) else row.trade_ts
+    return str(observation_id), trade_ts
 
 
 def _parser() -> argparse.ArgumentParser:

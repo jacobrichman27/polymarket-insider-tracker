@@ -15,9 +15,9 @@
 
 **Purpose**: Wire slice docs and activation hygiene for 010
 
-- [ ] T001 Confirm `SPECIFY_FEATURE_DIRECTORY=specs/010-featured-core-features` in [README.md](./README.md) and [specs/README.md](../README.md); point gap G-052 at plan/tasks
-- [ ] T002 [P] Ensure [evidence/](./evidence/) exists with a short README stating scratch-only disposable receipts (never burn-in)
-- [ ] T003 [P] Add matrix authoring stub section in [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md) (table header ready for inventory rows)
+- [x] T001 Confirm `SPECIFY_FEATURE_DIRECTORY=specs/010-featured-core-features` in [README.md](./README.md) and [specs/README.md](../README.md); point gap G-052 at plan/tasks
+- [x] T002 [P] Ensure [evidence/](./evidence/) exists with a short README stating scratch-only disposable receipts (never burn-in)
+- [x] T003 [P] Add matrix authoring stub section in [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md) (table header ready for inventory rows)
 
 ---
 
@@ -27,13 +27,13 @@
 
 **⚠️ CRITICAL**: No user-story producer work until the matrix scaffold and shared helpers exist
 
-- [ ] T004 Inventory every Data.md §§1–6 Priority=`Core` field into [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md) (exact cover; mark inherited a0/a1/007 vs todo)
-- [ ] T005 [P] Add failing matrix-cover check in `tests/ingestor/test_core_coverage_matrix.py` that diffs Data.md §§1–6 Core vs the matrix contract
-- [ ] T006 [P] Write failing fingerprint match-once dedupe tests in `tests/ingestor/test_fingerprint_match_once.py` (shared strong log → count once)
-- [ ] T007 Implement `dedupe_by_strong_fingerprint` (or equivalent) in `src/polymarket_insider_tracker/ingestor/archive/fingerprint.py`
-- [ ] T008 [P] Write failing readiness-gate tests in `tests/ingestor/test_core_readiness.py` for wallet/funding fail-closed, λ overweight fail-closed, and FR-006 weak-only match-once barred from primary readiness unless `sensitivity_only`
-- [ ] T009 Implement readiness helpers in `src/polymarket_insider_tracker/ingestor/archive/core_readiness.py` per [contracts/core-readiness.md](./contracts/core-readiness.md) (include weak-only sensitivity gate)
-- [ ] T010 Create `src/polymarket_insider_tracker/ingestor/archive/core_producers.py` skeleton exporting a staged producer registry (no fake-ok paths)
+- [x] T004 Inventory every Data.md §§1–6 Priority=`Core` field into [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md) (exact cover; mark inherited a0/a1/007 vs todo)
+- [x] T005 [P] Add failing matrix-cover check in `tests/ingestor/test_core_coverage_matrix.py` that diffs Data.md §§1–6 Core vs the matrix contract
+- [x] T006 [P] Write failing fingerprint match-once dedupe tests in `tests/ingestor/test_fingerprint_match_once.py` (shared strong log → count once)
+- [x] T007 Implement `dedupe_by_strong_fingerprint` (or equivalent) in `src/polymarket_insider_tracker/ingestor/archive/fingerprint.py`
+- [x] T008 [P] Write failing readiness-gate tests in `tests/ingestor/test_core_readiness.py` for wallet/funding fail-closed, λ overweight fail-closed, and FR-006 weak-only match-once barred from primary readiness unless `sensitivity_only`
+- [x] T009 Implement readiness helpers in `src/polymarket_insider_tracker/ingestor/archive/core_readiness.py` per [contracts/core-readiness.md](./contracts/core-readiness.md) (include weak-only sensitivity gate)
+- [x] T010 Create `src/polymarket_insider_tracker/ingestor/archive/core_producers.py` skeleton exporting a staged producer registry (no fake-ok paths)
 
 **Checkpoint**: Matrix inventory present; dedupe + readiness tests can fail-then-pass; producers registry exists empty/staged
 
@@ -46,14 +46,14 @@
 
 ### Tests
 
-- [ ] T011 [P] [US1] Extend `tests/ingestor/test_core_coverage_matrix.py` for close-rule assertions (`not_ready` forbidden at close except via locked gates)
-- [ ] T012 [P] [US1] Add fixture asserting Useful/Optional rows are absent from the matrix in `tests/ingestor/test_core_coverage_matrix.py`
+- [x] T011 [P] [US1] Extend `tests/ingestor/test_core_coverage_matrix.py` for close-rule assertions (`not_ready` forbidden at close except via locked gates)
+- [x] T012 [P] [US1] Add fixture asserting Useful/Optional rows are absent from the matrix in `tests/ingestor/test_core_coverage_matrix.py`
 
 ### Implementation
 
-- [ ] T013 [US1] Fill remaining matrix rows/evidence placeholders in [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md) until cover test passes
-- [ ] T014 [US1] Document G-052 close checklist pointer in [specs/audit/gap-register.md](../audit/gap-register.md) (remain Open; no false Closed)
-- [ ] T015 [US1] Add matrix validation helper used by tests in `src/polymarket_insider_tracker/ingestor/archive/core_matrix.py` (parse Data.md + matrix)
+- [x] T013 [US1] Fill remaining matrix rows/evidence placeholders in [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md) until cover test passes
+- [x] T014 [US1] Document G-052 close checklist pointer in [specs/audit/gap-register.md](../audit/gap-register.md) (remain Open; no false Closed)
+- [x] T015 [US1] Add matrix validation helper used by tests in `src/polymarket_insider_tracker/ingestor/archive/core_matrix.py` (parse Data.md + matrix)
 
 **Checkpoint**: US1 MVP — matrix owns §§1–6 Core inventory and close rules
 
@@ -66,14 +66,14 @@
 
 ### Tests
 
-- [ ] T016 [P] [US2] Write failing honest-status producer tests in `tests/ingestor/test_core_producer_honesty.py`
-- [ ] T017 [P] [US2] Write failing tests that hydrate/funding Core readiness stays gated without honesty receipt in `tests/ingestor/test_core_readiness.py`
+- [x] T016 [P] [US2] Write failing honest-status producer tests in `tests/ingestor/test_core_producer_honesty.py`
+- [x] T017 [P] [US2] Write failing tests that hydrate/funding Core readiness stays gated without honesty receipt in `tests/ingestor/test_core_readiness.py`
 
 ### Implementation
 
-- [ ] T018 [US2] Implement status-aware wrappers/hooks in `src/polymarket_insider_tracker/ingestor/archive/core_producers.py` for markets/receipt-dependent Core reads
-- [ ] T019 [US2] Wire producer honesty checks into enrichment completion path in `src/polymarket_insider_tracker/ingestor/archive/enrichment_arms.py` (or enrichment orchestration) without blocking insert
-- [ ] T020 [US2] Update matrix readiness/evidence for honesty-covered §1 status / locator Core rows in [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md)
+- [x] T018 [US2] Implement status-aware wrappers/hooks in `src/polymarket_insider_tracker/ingestor/archive/core_producers.py` for markets/receipt-dependent Core reads
+- [x] T019 [US2] Wire producer honesty checks into enrichment completion path in `src/polymarket_insider_tracker/ingestor/archive/enrichment_arms.py` (or enrichment orchestration) without blocking insert
+- [x] T020 [US2] Update matrix readiness/evidence for honesty-covered §1 status / locator Core rows in [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md)
 
 **Checkpoint**: Fake-ok paths rejected in fixtures; gated families remain fail-closed
 
@@ -86,18 +86,18 @@
 
 ### Tests
 
-- [ ] T021 [P] [US3] Write failing Core snapshot payload tests in `tests/ingestor/test_core_snapshots.py` (`live_as_of` immutable; `fully_enriched` gains Core content)
-- [ ] T022 [P] [US3] Write failing admitted-tape denominator tests in `tests/ingestor/test_core_snapshots.py` (no featured-only size-vs-market base; wash-cleaned volume must not appear as Core `size_vs_volume_24h` denominator — FR-011)
-- [ ] T023 [P] [US3] Add disposable spot-check harness test (dry latch) in `tests/ingestor/test_core_fp_spotcheck.py`
+- [x] T021 [P] [US3] Write failing Core snapshot payload tests in `tests/ingestor/test_core_snapshots.py` (`live_as_of` immutable; `fully_enriched` gains Core content)
+- [x] T022 [P] [US3] Write failing admitted-tape denominator tests in `tests/ingestor/test_core_snapshots.py` (no featured-only size-vs-market base; wash-cleaned volume must not appear as Core `size_vs_volume_24h` denominator — FR-011)
+- [x] T023 [P] [US3] Add disposable spot-check harness test (dry latch) in `tests/ingestor/test_core_fp_spotcheck.py`
 
 ### Implementation
 
-- [ ] T024 [US3] Extend `src/polymarket_insider_tracker/ingestor/archive/trade_features.py` to accept/merge Core payload sections under order-as-of rules
-- [ ] T025 [US3] Implement **wave-1** non-gated derived Core producers in `src/polymarket_insider_tracker/ingestor/archive/core_producers.py`: Data.md §2 `bet_outcome_prob`, `payoff_multiple`, `max_profit_usdc`, `size_vs_market_median_24h`, `size_vs_volume_24h` (admitted-tape FP-once, not wash), `secs_to_deadline` (trade-time markets end date). Remaining §§3–6 non-gated Core stay matrix-tracked for later waves / inherited `ready` where A0/A1/007 already prove them — do not silently omit
-- [ ] T026 [US3] Call Core materialize after fingerprint/`fully_enriched` path in `src/polymarket_insider_tracker/ingestor/archive/enrichment_arms.py`
-- [ ] T027 [US3] Add `scripts/core_fp_dedupe_spotcheck.py` with `--i-am-using-disposable-db` latch; write receipt under [evidence/](./evidence/)
-- [ ] T028 [US3] Update matrix rows for materialized derived Core to `ready` with fixture/spot-check evidence in [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md)
-- [ ] T029 [US3] Alembic revision only if matrix requires new columns — otherwise document “payload-only” in [data-model.md](./data-model.md) evidence note
+- [x] T024 [US3] Extend `src/polymarket_insider_tracker/ingestor/archive/trade_features.py` to accept/merge Core payload sections under order-as-of rules
+- [x] T025 [US3] Implement **wave-1** non-gated derived Core producers in `src/polymarket_insider_tracker/ingestor/archive/core_producers.py`: Data.md §2 `bet_outcome_prob`, `payoff_multiple`, `max_profit_usdc`, `size_vs_market_median_24h`, `size_vs_volume_24h` (admitted-tape FP-once, not wash), `secs_to_deadline` (trade-time markets end date). Remaining §§3–6 non-gated Core stay matrix-tracked for later waves / inherited `ready` where A0/A1/007 already prove them — do not silently omit
+- [x] T026 [US3] Call Core materialize after fingerprint/`fully_enriched` path in `src/polymarket_insider_tracker/ingestor/archive/enrichment_arms.py`
+- [x] T027 [US3] Add `scripts/core_fp_dedupe_spotcheck.py` with `--i-am-using-disposable-db` latch; write receipt under [evidence/](./evidence/)
+- [x] T028 [US3] Update matrix rows for materialized derived Core to `ready` with fixture/spot-check evidence in [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md)
+- [x] T029 [US3] Alembic revision only if matrix requires new columns — otherwise document “payload-only” in [data-model.md](./data-model.md) evidence note
 
 **Checkpoint**: Non-gated derived Core snapshots real; FP dedupe proven in fixtures (+ spot-check when scratch available)
 
@@ -110,13 +110,13 @@
 
 ### Tests
 
-- [ ] T030 [P] [US4] Write failing stratification tests in `tests/ingestor/test_core_wallet_funding_gates.py`
+- [x] T030 [P] [US4] Write failing stratification tests in `tests/ingestor/test_core_wallet_funding_gates.py`
 
 ### Implementation
 
-- [ ] T031 [US4] Mark all §4 / funding Core matrix rows `gated_wallet_funding` with evidence pointers in [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md)
-- [ ] T032 [P] [US4] Optional draft producer stubs in `src/polymarket_insider_tracker/ingestor/archive/core_producers.py` that cannot set readiness ready without honesty receipt hook
-- [ ] T033 [US4] Document equivalent-acceptance path for future A-013/A-014 receipts in [contracts/core-readiness.md](./contracts/core-readiness.md) (no false ready)
+- [x] T031 [US4] Mark all §4 / funding Core matrix rows `gated_wallet_funding` with evidence pointers in [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md)
+- [x] T032 [P] [US4] Optional draft producer stubs in `src/polymarket_insider_tracker/ingestor/archive/core_producers.py` that cannot set readiness ready without honesty receipt hook
+- [x] T033 [US4] Document equivalent-acceptance path for future A-013/A-014 receipts in [contracts/core-readiness.md](./contracts/core-readiness.md) (no false ready)
 
 **Checkpoint**: Wallet/funding Core cannot be claimed ready without honesty evidence
 
@@ -129,13 +129,13 @@
 
 ### Tests
 
-- [ ] T034 [P] [US5] Write failing λ-gate tests in `tests/ingestor/test_core_signed_flow_gates.py`
+- [x] T034 [P] [US5] Write failing λ-gate tests in `tests/ingestor/test_core_signed_flow_gates.py`
 
 ### Implementation
 
-- [ ] T035 [US5] Implement convention canonical-leg helper using fingerprint dedupe in `src/polymarket_insider_tracker/ingestor/archive/core_producers.py` (or `signed_flow_kpi.py` extension)
-- [ ] T036 [US5] Matrix-mark λ / signed-imbalance overweight rows `gated_lambda` in [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md)
-- [ ] T037 [US5] Ensure readiness API rejects overweight without KPI publish pointer in `src/polymarket_insider_tracker/ingestor/archive/core_readiness.py`
+- [x] T035 [US5] Implement convention canonical-leg helper using fingerprint dedupe in `src/polymarket_insider_tracker/ingestor/archive/core_producers.py` (or `signed_flow_kpi.py` extension)
+- [x] T036 [US5] Matrix-mark λ / signed-imbalance overweight rows `gated_lambda` in [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md)
+- [x] T037 [US5] Ensure readiness API rejects overweight without KPI publish pointer in `src/polymarket_insider_tracker/ingestor/archive/core_readiness.py`
 
 **Checkpoint**: λ overweight cannot be marked ready; convention inputs documented
 
@@ -143,10 +143,10 @@
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T038 [P] Run [quickstart.md](./quickstart.md) fixture scenarios; append notes under [evidence/](./evidence/)
-- [ ] T039 [P] Update [docs/research-archive-roadmap.md](../../docs/research-archive-roadmap.md) / [Data.md](../../Data.md) delivery pointers only if needed for honesty (no Priority rewrites)
-- [ ] T040 Update G-052 disposition with evidence pointers in [specs/audit/gap-register.md](../audit/gap-register.md) — remain Open until close criteria met
-- [ ] T041 Run `uv run python scripts/verify.py --profile static` and `uv run --locked --group dev python -m quality.verify`; fix without suppressions
+- [x] T038 [P] Run [quickstart.md](./quickstart.md) fixture scenarios; append notes under [evidence/](./evidence/)
+- [x] T039 [P] Update [docs/research-archive-roadmap.md](../../docs/research-archive-roadmap.md) / [Data.md](../../Data.md) delivery pointers only if needed for honesty (no Priority rewrites)
+- [x] T040 Update G-052 disposition with evidence pointers in [specs/audit/gap-register.md](../audit/gap-register.md) — remain Open until close criteria met
+- [x] T041 Run `uv run python scripts/verify.py --profile static` and `uv run --locked --group dev python -m quality.verify`; fix without suppressions — **partial**: mypy + complexipy + 010-src pyright green; full-tree pyright/`quality.verify` still blocked by pre-existing debt (see [`evidence/quickstart-fixtures-20261201.md`](./evidence/quickstart-fixtures-20261201.md))
 - [ ] T042 Human validation gate: requirements checklist [checklists/b1-core-features.md](./checklists/b1-core-features.md) already approved 2026-11-30 — before converge/G-052 close, re-confirm no regressions and that matrix close criteria (ready-or-two-gates) are met
 
 ---

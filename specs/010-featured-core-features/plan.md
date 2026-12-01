@@ -91,6 +91,41 @@ alembic/versions/             # only if schema changes required
 
 **Structure Decision:** Single-package extension of `ingestor/archive/` (Decision 9 in research.md). No new application top-level tree.
 
+## Core field validation audit
+
+**Living checklist:** [`evidence/core-field-validation-audit.md`](./evidence/core-field-validation-audit.md)  
+**Goal:** Prove Core values match Data.md meaning (fixtures + disposable recompute), covering as many §§1–6 Core matrix rows as readiness allows. Scratch DB only; never burn-in.
+
+### Waves (when)
+
+| Wave | Timing | Scope |
+| --- | --- | --- |
+| **V0** | Every PR / CI touching Core | Matrix exact cover; `test_core_*` fixtures |
+| **V1** | **In progress** (edge **F** + dry-run **R** landed; live scratch receipt pending) | §2 single-trade recompute-vs-stored + FP match-once + edge fixtures |
+| **V2** | Same scratch window as V1 or immediately after | §1 locator/status honesty; §1+§3 markets trade-time join sample |
+| **V3** | After §§3/5/6 derived producers ship | Promote `not_ready` → fixtures + recompute; flip matrix `ready` |
+| **V4** | After 007 A-013/A-014 (or 010 equivalent) | Wallet/funding Core still gated until then; then stratified recompute |
+| **V5** | After G-050 KPI publish | λ overweight gate only (no Core λ rows today) |
+
+G-052 Closed requires matrix ready-or-two-gates **and** V1–V3 complete for every non-gated `ready` producer.
+
+### How (methods)
+
+- **F** fixtures — exact math / null rules  
+- **R** disposable recompute-vs-stored (`scripts/core_field_recompute_spotcheck.py`)  
+- **S** status honesty (null explained; no fake-ok)  
+- **J** trade-time markets join (`known_at` ≤ `trade_ts`)  
+- **G** gate fail-closed  
+- **D** deferred until producer exists  
+
+Field-family coverage, edge strata, and script list live in the evidence checklist (all 78 Core matrix rows mapped).
+
+### V1 deliverables (scheduled now)
+
+1. Expand §2 edge-case fixtures (SELL / price 0 / price 1 / empty window / shared FP / wash reject / missing end_date) — **done**.  
+2. Ship `scripts/core_field_recompute_spotcheck.py` with disposable latch; dry-run path for CI; live path diffs `trade_features.payload["core"]` vs offline recompute — **shipped**.  
+3. Append dated receipt under `evidence/` when run on scratch — **pending** (operator scratch run).
+
 ## Complexity Tracking
 
 > No constitution violations requiring justification.

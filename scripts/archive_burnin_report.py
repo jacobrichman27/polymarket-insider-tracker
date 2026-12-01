@@ -670,9 +670,12 @@ def _issue_flags(pack: Mapping[str, Any]) -> list[str]:
     if early_n == 0 and pack["acquisition"]["inserts"] > 100:
         flags.append("early_lens_empty_despite_volume")
     arms = pack["early_lens"]["completed_arm_mix"]
-    if arms["completed"] > 0 and arms["pct_expected_partial_stub_mix"] is not None:
-        if arms["pct_expected_partial_stub_mix"] < 80:
-            flags.append("completed_arm_mix_unexpected")
+    if (
+        arms["completed"] > 0
+        and arms["pct_expected_partial_stub_mix"] is not None
+        and arms["pct_expected_partial_stub_mix"] < 80
+    ):
+        flags.append("completed_arm_mix_unexpected")
     regime = pack["window_trades"]["categorical"].get("info_knowability_regime") or {}
     trade_n = sum(regime.values())
     unknown_n = int(regime.get("unknown") or 0)

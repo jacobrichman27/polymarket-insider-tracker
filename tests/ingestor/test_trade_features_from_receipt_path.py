@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 import pytest
 from sqlalchemy import select
 
@@ -13,6 +15,11 @@ from polymarket_insider_tracker.ingestor.archive.enrichment_arms import (
 )
 from polymarket_insider_tracker.storage.models import TradeFeaturesModel
 from tests.ingestor.featured_enrichment_harness import memory_factory, stamp, trade_row
+
+
+def _as_payload_dict(payload: object) -> dict[str, Any]:
+    assert isinstance(payload, dict)
+    return cast(dict[str, Any], payload)
 
 
 @pytest.mark.asyncio
@@ -69,8 +76,9 @@ async def test_ok_receipt_live_as_of_immutable() -> None:
             )
         ).scalar_one()
         assert first.order_as_of_contract == "live_as_of"
-        assert isinstance(first.payload, dict)
-        assert first.payload.get("strength") == "weak"
+        first_payload = _as_payload_dict(first.payload)
+        assert first_payload.get("strength") == "weak"
+        assert "core" in first_payload
         trade.log_index = 1
         await apply_observation_fingerprint(context, receipt_status="ok")
         rows = (
@@ -84,7 +92,9 @@ async def test_ok_receipt_live_as_of_immutable() -> None:
         )
         by_contract = {row.order_as_of_contract: row for row in rows}
         assert by_contract["live_as_of"].payload == first.payload
-        assert by_contract["fully_enriched"].payload == {"strength": "strong"}
+        fully = _as_payload_dict(by_contract["fully_enriched"].payload)
+        assert fully["strength"] == "strong"
+        assert "core" in fully
         assert trade.fill_fingerprint is not None
     await engine.dispose()
 

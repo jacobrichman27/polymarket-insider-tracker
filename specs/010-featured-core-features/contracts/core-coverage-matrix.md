@@ -38,6 +38,91 @@ Inventory every Data.md **§§1–6** Priority=`Core` field with producer, stora
 3. Require S ⊆ M and M ⊆ S (exact cover).  
 4. For G-052 Closed claim: every row `readiness ∈ {ready, gated_wallet_funding, gated_lambda}`.
 
-## Initial status
+## Status
 
-Matrix body is **authored during tasks** (empty inventory is not acceptance). This file locks the schema and close rules now.
+Inventory authored for US1 (T004/T013). Rows with `not_ready` are staged until later user stories flip them to `ready` or a locked gate; G-052 stays Open until close rules pass.
+
+**λ / signed overweight:** No Data.md §§1–6 Priority=`Core` λ rows exist today (kyle / signed imbalance remain Useful). The `gated_lambda` readiness value and `lambda_overweight_ready` API still apply if any Core overweight row is added; do not treat Useful λ as Core-ready.
+
+## Inventory
+
+| field_id | section | storage_grain | producer | partial_null_rule | readiness | evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| `observation_id` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
+| `transaction_hash` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
+| `receipt_status` | 1 | trades | 007+010-honesty | null when receipt_status not ok/partial | ready | tests/ingestor/test_core_producer_honesty.py |
+| `gamma_enrichment_status` | 1 | trades | 007+010-honesty | status column owns Partial | ready | tests/ingestor/test_core_producer_honesty.py |
+| `log_index`, `block_number` | 1 | trades | 007+010-honesty | null until receipt supplies locators | ready | tests/ingestor/test_core_producer_honesty.py |
+| `trade_ts` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
+| `proxy_wallet` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
+| `condition_id`, `token_id`, `outcome`, `outcome_index` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
+| `outcome_repaired`, `outcome_index_repaired`, `outcome_repair_status` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
+| `side` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
+| `onchain_direction` | 1 | trades | 007+010-honesty | null until receipt supplies locators | ready | tests/ingestor/test_core_producer_honesty.py |
+| `price` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
+| `size_shares`, `notional_usdc` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
+| `exchange_version` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
+| `title`, `slug`, `event_slug` | 1 | markets | a1+010-honesty | null when markets snapshot missing at trade_ts | ready | tests/ingestor/test_core_producer_honesty.py |
+| `source` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
+| `raw_row_json` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
+| `wallet_history_complete`, `archive_start_at` | 1 | trades | wallet_funding_core | required on admitted trade or null with documented miss | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `bet_outcome_prob` | 2 | trade_features | single_trade_core | null when producer status not ok; never fake-ok | ready | tests/ingestor/test_core_snapshots.py |
+| `payoff_multiple` | 2 | trade_features | single_trade_core | null when producer status not ok; never fake-ok | ready | tests/ingestor/test_core_snapshots.py |
+| `max_profit_usdc` | 2 | trade_features | single_trade_core | null when producer status not ok; never fake-ok | ready | tests/ingestor/test_core_snapshots.py |
+| `size_vs_market_median_24h` | 2 | trade_features | single_trade_core | null when producer status not ok; never fake-ok | ready | tests/ingestor/test_core_snapshots.py (admitted-tape FP-once) |
+| `size_vs_volume_24h` | 2 | trade_features | single_trade_core | null when producer status not ok; never fake-ok | ready | tests/ingestor/test_core_snapshots.py (rejects wash denominator) |
+| `secs_to_deadline` | 2 | trade_features | single_trade_core | null when end_date missing at trade_ts | ready | tests/ingestor/test_core_snapshots.py |
+| `question`, `description`, `resolution_source` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
+| `event_id`, `event_title`, `sibling_markets` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
+| `tags` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
+| `category` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
+| `category_source`, `category_tag_slug` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
+| `series_slug`, `series_recurrence` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
+| `knowability_template_id` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
+| `info_knowability_regime` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
+| `knowability_label_source` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
+| `knowability_confidence`, `knowability_model_version` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
+| `could_outcome_be_knowable` | 3 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending:US3+ |
+| `is_deadline_contract` | 3 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending:US3+ |
+| `uma_resolution_status` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
+| `proposal_pending` | 3 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending:US3+ |
+| `market_created_at`, `end_date` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
+| `outcome_rank_in_event` | 3 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending:US3+ |
+| `price_before` (1 min, 1 h, 24 h) | 3 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending:US3+ |
+| `price_drift_1h` | 3 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending:US3+ |
+| `volume_24h_rebuilt`, `volume_1h_rebuilt` | 3 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending:US3+ |
+| `owner_address`, `wallet_type` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `wallet_created_at` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `first_funded_at`, `first_funder` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `first_funded_tx_hash` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `funding_source` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `first_funding_exact` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `funding_route` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `secs_funding_to_first_bet` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `last_deposit_at`, `last_funder`, `last_deposit_usdc` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `last_deposit_to_trade_secs` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `funding_to_notional_ratio` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `funding_lookup_status` | 4 | trade_features | wallet_funding_core | status column owns Partial; Core null until honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `wallet_hydrate_status` | 4 | trade_features | wallet_funding_core | status column owns Partial; Core null until honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `lifetime_first_trade_ts` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `wallet_age_at_trade` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `lifetime_trades`, `lifetime_markets` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `lifetime_resolved_bets`, `lifetime_wins` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `lifetime_expected_wins` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `event_concentration` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `category_concentration` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `avg_entry_price` | 5 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
+| `fills_in_market_so_far` | 5 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
+| `wallet_entry_rank` | 5 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
+| `wallets_same_first_funder` | 6 | trade_features | wallet_funding_core | null when producer status not ok; never fake-ok | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `funder_fanout` | 6 | trade_features | wallet_funding_core | null when producer status not ok; never fake-ok | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `funding_cluster_id`, `funding_cluster_size` | 6 | trade_features | wallet_funding_core | null when producer status not ok; never fake-ok | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `cluster_wallets_in_this_market` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
+| `cluster_same_side_share` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
+| `counterparty_in_same_cluster` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
+| `funded_by_prior_winner` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
+| `same_side_wallets_5m`, `_30m`, `_2h` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
+| `burst_notional_2h` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
+| `burst_id` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
+| `is_burst_originator` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
+| `secs_after_burst_start` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |

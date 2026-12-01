@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from polymarket_insider_tracker.config import ArchiveSettings
 from polymarket_insider_tracker.storage.models import EnrichmentWorkItemModel, TradeModel
 from polymarket_insider_tracker.storage.repos import FeaturingEnrichmentRepository
+
+if TYPE_CHECKING:
+    from polymarket_insider_tracker.ingestor.archive.core_producers import CoreHonestyReport
 
 ReceiptFetcher = Callable[[str], Awaitable[Mapping[str, object] | None]]
 
@@ -92,6 +96,7 @@ class EnrichmentAttemptResult:
     statuses: dict[str, str]
     enrichment_budget_version: str
     trade_missing: bool = False
+    core_honesty: CoreHonestyReport | None = None
 
 
 def run_enrichment_attempt(
@@ -145,7 +150,12 @@ async def enrich_work_item(
     statuses = await _execute_arms(context, runners, reuse=reuse)
     await apply_tape_pair_assist(session, trade)
     await _persist_statuses(session, work, statuses)
-    return EnrichmentAttemptResult(statuses, archive.enrichment_budget_version)
+    honesty = _core_honesty_snapshot(trade, statuses)
+    return EnrichmentAttemptResult(
+        statuses,
+        archive.enrichment_budget_version,
+        core_honesty=honesty,
+    )
 
 
 async def _execute_arms(
@@ -198,6 +208,20 @@ async def _persist_statuses(
         receipt_status=statuses.get("receipt"),
         funding_status=statuses.get("funding"),
         hydrate_status=statuses.get("hydrate"),
+    )
+
+
+def _core_honesty_snapshot(trade: TradeModel, statuses: dict[str, str]) -> Any:
+    """Non-blocking Core honesty map; never raises into the insert path."""
+    from polymarket_insider_tracker.ingestor.archive.core_producers import (
+        evaluate_core_arm_honesty,
+    )
+
+    return evaluate_core_arm_honesty(
+        statuses,
+        log_index=trade.log_index,
+        block_number=trade.block_number,
+        onchain_direction=trade.onchain_direction,
     )
 
 

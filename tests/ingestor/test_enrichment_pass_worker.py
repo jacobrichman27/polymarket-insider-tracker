@@ -48,9 +48,10 @@ async def test_enrichment_pass_claims_and_completes() -> None:
     await _enrichment_pass(db, archive=archive, runners=default_arm_runners())
     assert enrichment_health().attempt_count >= before
     async with factory() as session:
-        from polymarket_insider_tracker.storage.repos import FeaturingEnrichmentRepository
-        from polymarket_insider_tracker.storage.models import EnrichmentWorkItemModel
         from sqlalchemy import select
+
+        from polymarket_insider_tracker.storage.models import EnrichmentWorkItemModel
+        from polymarket_insider_tracker.storage.repos import FeaturingEnrichmentRepository
 
         assert await FeaturingEnrichmentRepository(session).claim_next_pending(now=ts) is None
         work = (
