@@ -1,0 +1,678 @@
+{
+  "a004": {
+    "duplicate_live_as_of_pk": 0,
+    "fully_enriched_rows": 0,
+    "interpretation": [
+      "trades.fill_fingerprint rematerializes to strong when log_index present (5000/5000 match)",
+      "live_as_of rows are not overwritten in place (FR-010) \u2014 1308 frozen weak payloads after honesty retry",
+      "materialize_fully_enriched helper exists but is not invoked on retry/requeue path \u2014 0 fully_enriched rows"
+    ],
+    "stale_aligned_with_retry_work_items": true,
+    "stale_by_work_trigger": [
+      [
+        "retry",
+        1308
+      ],
+      [
+        "insert_time",
+        1188
+      ],
+      [
+        "regime_upgrade",
+        85
+      ],
+      [
+        "classifier_control",
+        35
+      ]
+    ],
+    "stale_feature_versions": [
+      [
+        "b.v1",
+        1308
+      ]
+    ],
+    "stale_weak_live_as_of_with_log": 1308,
+    "stored_fp_vs_recompute_ok_partial": {
+      "matches_neither": 0,
+      "matches_strong": 5000,
+      "matches_weak_only": 0,
+      "sample_n": 5000
+    },
+    "trade_features": {
+      "feature_versions": 1,
+      "fully_enriched": 0,
+      "live_as_of": 5179,
+      "payload_strong": 3871,
+      "payload_weak": 1308
+    }
+  },
+  "a005": {
+    "deep_samples": [
+      {
+        "all_have_log": true,
+        "distinct_strong_per_obs": false,
+        "has_shared_log_across_obs": true,
+        "n_distinct_logs": 8,
+        "n_obs": 16,
+        "n_strong": 8,
+        "n_wallets": 9,
+        "n_weak": 15,
+        "sides": {
+          "buy": 15,
+          "sell": 1
+        },
+        "slices": [
+          {
+            "logs": [
+              407,
+              381
+            ],
+            "n": 2,
+            "price": "0.9300000000",
+            "sides": {
+              "BUY": 2
+            },
+            "size": "300.0000000000",
+            "wallets": [
+              "0x7d9a514f9d\u2026",
+              "0x824978ad8f\u2026"
+            ]
+          },
+          {
+            "logs": [
+              367
+            ],
+            "n": 1,
+            "price": "0.9280000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "60.0000000000",
+            "wallets": [
+              "0x571fc6fad6\u2026"
+            ]
+          },
+          {
+            "logs": [
+              385
+            ],
+            "n": 1,
+            "price": "0.9400000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "559.0000000000",
+            "wallets": [
+              "0x0d2d845a6f\u2026"
+            ]
+          },
+          {
+            "logs": [
+              367
+            ],
+            "n": 1,
+            "price": "0.9300000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "60.0000000000",
+            "wallets": [
+              "0x571fc6fad6\u2026"
+            ]
+          },
+          {
+            "logs": [
+              367
+            ],
+            "n": 1,
+            "price": "0.9400000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "60.0000000000",
+            "wallets": [
+              "0x571fc6fad6\u2026"
+            ]
+          },
+          {
+            "logs": [
+              367
+            ],
+            "n": 1,
+            "price": "0.9310000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "60.0000000000",
+            "wallets": [
+              "0x571fc6fad6\u2026"
+            ]
+          },
+          {
+            "logs": [
+              381
+            ],
+            "n": 1,
+            "price": "0.9400000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "300.0000000000",
+            "wallets": [
+              "0x824978ad8f\u2026"
+            ]
+          },
+          {
+            "logs": [
+              377
+            ],
+            "n": 1,
+            "price": "0.9310000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "500.0000000000",
+            "wallets": [
+              "0x7fb88c7259\u2026"
+            ]
+          },
+          {
+            "logs": [
+              375
+            ],
+            "n": 1,
+            "price": "0.9430000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "107.8200000000",
+            "wallets": [
+              "0xebe6d42fbb\u2026"
+            ]
+          },
+          {
+            "logs": [
+              367
+            ],
+            "n": 1,
+            "price": "0.9330000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "60.0000000000",
+            "wallets": [
+              "0x571fc6fad6\u2026"
+            ]
+          }
+        ],
+        "tx": "0x5168f97559f10277cfc54c5bf2db746159d0a880f2bf4514404b575aea2baa3e"
+      },
+      {
+        "all_have_log": true,
+        "distinct_strong_per_obs": false,
+        "has_shared_log_across_obs": true,
+        "n_distinct_logs": 12,
+        "n_obs": 15,
+        "n_strong": 12,
+        "n_wallets": 12,
+        "n_weak": 15,
+        "sides": {
+          "buy": 15
+        },
+        "slices": [
+          {
+            "logs": [
+              310
+            ],
+            "n": 1,
+            "price": "0.8400000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "500.0000000000",
+            "wallets": [
+              "0x5b9115312c\u2026"
+            ]
+          },
+          {
+            "logs": [
+              308
+            ],
+            "n": 1,
+            "price": "0.8500000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "156.4400000000",
+            "wallets": [
+              "0xad5353afe3\u2026"
+            ]
+          },
+          {
+            "logs": [
+              316
+            ],
+            "n": 1,
+            "price": "0.8400000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "90.0000000000",
+            "wallets": [
+              "0xf8491cd700\u2026"
+            ]
+          },
+          {
+            "logs": [
+              310
+            ],
+            "n": 1,
+            "price": "0.8200000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "900.0000000000",
+            "wallets": [
+              "0x5b9115312c\u2026"
+            ]
+          },
+          {
+            "logs": [
+              342
+            ],
+            "n": 1,
+            "price": "0.8200000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "67.3200000000",
+            "wallets": [
+              "0xffd058182d\u2026"
+            ]
+          },
+          {
+            "logs": [
+              340
+            ],
+            "n": 1,
+            "price": "0.8200000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "600.0000000000",
+            "wallets": [
+              "0xf81494c1ef\u2026"
+            ]
+          },
+          {
+            "logs": [
+              334
+            ],
+            "n": 1,
+            "price": "0.8200000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "1000.0000000000",
+            "wallets": [
+              "0x6a678ca367\u2026"
+            ]
+          },
+          {
+            "logs": [
+              344
+            ],
+            "n": 1,
+            "price": "0.8000000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "83.9160000000",
+            "wallets": [
+              "0x93700632c9\u2026"
+            ]
+          },
+          {
+            "logs": [
+              322
+            ],
+            "n": 1,
+            "price": "0.8400000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "390.0000000000",
+            "wallets": [
+              "0x4462e46cf0\u2026"
+            ]
+          },
+          {
+            "logs": [
+              320
+            ],
+            "n": 1,
+            "price": "0.8400000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "600.0000000000",
+            "wallets": [
+              "0x21ffd2b7a2\u2026"
+            ]
+          }
+        ],
+        "tx": "0x514ddb36bde763e50f026d3d5e27ca5d9afdcf259c8460ffc3b18b380b0e622c"
+      },
+      {
+        "all_have_log": true,
+        "distinct_strong_per_obs": false,
+        "has_shared_log_across_obs": true,
+        "n_distinct_logs": 9,
+        "n_obs": 12,
+        "n_strong": 9,
+        "n_wallets": 9,
+        "n_weak": 12,
+        "sides": {
+          "buy": 12
+        },
+        "slices": [
+          {
+            "logs": [
+              398
+            ],
+            "n": 1,
+            "price": "0.9500000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "100.0000000000",
+            "wallets": [
+              "0x7fb88c7259\u2026"
+            ]
+          },
+          {
+            "logs": [
+              382
+            ],
+            "n": 1,
+            "price": "0.9700000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "261.4700000000",
+            "wallets": [
+              "0xd9e0aaca47\u2026"
+            ]
+          },
+          {
+            "logs": [
+              396
+            ],
+            "n": 1,
+            "price": "0.9600000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "129.2700000000",
+            "wallets": [
+              "0x73adf00f1f\u2026"
+            ]
+          },
+          {
+            "logs": [
+              394
+            ],
+            "n": 1,
+            "price": "0.9600000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "170.0000000000",
+            "wallets": [
+              "0x6d499f7b12\u2026"
+            ]
+          },
+          {
+            "logs": [
+              382
+            ],
+            "n": 1,
+            "price": "0.9600000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "383.9300000000",
+            "wallets": [
+              "0xd9e0aaca47\u2026"
+            ]
+          },
+          {
+            "logs": [
+              380
+            ],
+            "n": 1,
+            "price": "0.9700000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "291.0000000000",
+            "wallets": [
+              "0x2d2cb0e7e3\u2026"
+            ]
+          },
+          {
+            "logs": [
+              412
+            ],
+            "n": 1,
+            "price": "0.9500000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "200.0000000000",
+            "wallets": [
+              "0x1df231bd33\u2026"
+            ]
+          },
+          {
+            "logs": [
+              410
+            ],
+            "n": 1,
+            "price": "0.9500000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "178.0000000000",
+            "wallets": [
+              "0x3ca9089f59\u2026"
+            ]
+          },
+          {
+            "logs": [
+              394
+            ],
+            "n": 1,
+            "price": "0.9500000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "170.0000000000",
+            "wallets": [
+              "0x6d499f7b12\u2026"
+            ]
+          },
+          {
+            "logs": [
+              414
+            ],
+            "n": 1,
+            "price": "0.9500000000",
+            "sides": {
+              "BUY": 1
+            },
+            "size": "76.5680000000",
+            "wallets": [
+              "0x228b8d11eb\u2026"
+            ]
+          }
+        ],
+        "tx": "0xccacb1695884ed90ed3878942a689c0a1c6ba38f823658dee33e3662b5cf2ff0"
+      }
+    ],
+    "export_row_count": 5000,
+    "fills_in_tx_api_obs_per_wallet_hist": {
+      "1": 4720,
+      "2": 104,
+      "3": 18,
+      "4": 3,
+      "6": 1
+    },
+    "groups_all_have_log": 510,
+    "groups_distinct_strong_per_obs": 215,
+    "groups_with_shared_log_across_obs": 295,
+    "healthy_opposite_leg_weak_pairs": 267,
+    "interpretation": [
+      "510 tx/token groups have multiple weak keys (distinct price/size slices) \u2014 sweep grain present",
+      "284 of those include both buy and sell sides in the export slice",
+      "583 cases share the same strong material (tx,token,log_index) across >1 observation \u2014 typically maker+taker views of one OrderFilled",
+      "fills_in_tx proxy (API obs per wallet per tx) is mostly 1; tails up to 6"
+    ],
+    "multi_maker_tx_token_groups": 510,
+    "shared_log_samples": [
+      {
+        "material": "0x4f9904c07cf8fa60f96e7b0266aae43761ebd85f550065aecc9d59bdf3dd9d02|55967905228636255916056060400578252650829963401221148840020507927738846312259|275",
+        "n": 2,
+        "rows": [
+          {
+            "fill_fingerprint": "8f15716782b3d612a48a376fd0c9db3f003b8a4851048bebdaa3b4f9f112f3b1",
+            "observation_id": "91e03642482b16771d60207cbeffdc9d24c1a7d1f13de5eeb745d829a5e081d8",
+            "price": "0.9990000000",
+            "proxy_wallet": "0x28059b3fb7af7ed76d83dc9121bbb72ec7cf76ed",
+            "receipt_status": "ok",
+            "side": "SELL",
+            "size_shares": "292.5000000000"
+          },
+          {
+            "fill_fingerprint": "8f15716782b3d612a48a376fd0c9db3f003b8a4851048bebdaa3b4f9f112f3b1",
+            "observation_id": "b234956916f8b13937535f897bc0c917127dd83414138f44c0174862d29e8c32",
+            "price": "0.9990000000",
+            "proxy_wallet": "0xffff6537da5efd428cc09187f90cbd2e726d4413",
+            "receipt_status": "partial",
+            "side": "BUY",
+            "size_shares": "302.5000000000"
+          }
+        ]
+      },
+      {
+        "material": "0xe515c29f68d881a694ee0d364dded18a02413c6be37b2b75fa8f1452dcde615c|55967905228636255916056060400578252650829963401221148840020507927738846312259|114",
+        "n": 2,
+        "rows": [
+          {
+            "fill_fingerprint": "6b88c247fb7a362d9c135a6b3692460b79cdb1c2805acdd02a7ea6d194cc3f41",
+            "observation_id": "d82eeb64c3b0d496d3ff8fdfef70c48a7d093bf8b9139b341dcfb1b20d0e7e0a",
+            "price": "0.9990000000",
+            "proxy_wallet": "0xffff6537da5efd428cc09187f90cbd2e726d4413",
+            "receipt_status": "partial",
+            "side": "BUY",
+            "size_shares": "1000.0000000000"
+          },
+          {
+            "fill_fingerprint": "6b88c247fb7a362d9c135a6b3692460b79cdb1c2805acdd02a7ea6d194cc3f41",
+            "observation_id": "c3a23763dfb9a9124c48eafd245ee6925232a05a57ea45f61336a0b19193a802",
+            "price": "0.9990000000",
+            "proxy_wallet": "0xe70d6840c812364bd41a304564918519a8e8dd35",
+            "receipt_status": "ok",
+            "side": "SELL",
+            "size_shares": "592.5000000000"
+          }
+        ]
+      },
+      {
+        "material": "0x25ceee7b2d8e53df6a8d7d1d982e343cced4f26edf139b6c20b38c3a91824c48|55967905228636255916056060400578252650829963401221148840020507927738846312259|165",
+        "n": 2,
+        "rows": [
+          {
+            "fill_fingerprint": "664089d935b21321f5a1b4df1f2de3064af70f5b9bcc6962ca08f09ff60ad662",
+            "observation_id": "493019604273ea5d52382ae0e29dce16b2ea34fada9d748daf62aaf60160d838",
+            "price": "0.9990000000",
+            "proxy_wallet": "0xffff6537da5efd428cc09187f90cbd2e726d4413",
+            "receipt_status": "partial",
+            "side": "BUY",
+            "size_shares": "1000.0000000000"
+          },
+          {
+            "fill_fingerprint": "664089d935b21321f5a1b4df1f2de3064af70f5b9bcc6962ca08f09ff60ad662",
+            "observation_id": "623fb3c8a769ade807b3630f69896a4bf98b28d878df1a1289fd1bf859417456",
+            "price": "0.9990000000",
+            "proxy_wallet": "0x28059b3fb7af7ed76d83dc9121bbb72ec7cf76ed",
+            "receipt_status": "ok",
+            "side": "SELL",
+            "size_shares": "1000.0000000000"
+          }
+        ]
+      },
+      {
+        "material": "0x6762be77713f05ac895f78c8c0f4c250285989c74be4f1c6f19c4041aa53bec1|55967905228636255916056060400578252650829963401221148840020507927738846312259|621",
+        "n": 2,
+        "rows": [
+          {
+            "fill_fingerprint": "e16f665e614d65075bd09f3e7ed910b27cc15c973be6f3cd479095def0834c51",
+            "observation_id": "1da44e61cfa813878a197c1bbbbb9e39142f4d90cce3097605e3e0a5ddccfdfc",
+            "price": "0.9913503581",
+            "proxy_wallet": "0xd9e0aaca471f489be338fd0f91a26e8669a805f2",
+            "receipt_status": "partial",
+            "side": "BUY",
+            "size_shares": "511.0200000000"
+          },
+          {
+            "fill_fingerprint": "e16f665e614d65075bd09f3e7ed910b27cc15c973be6f3cd479095def0834c51",
+            "observation_id": "a6d2e9d6cd9132721b276c48e65b2945551a3d069cdefc25d887fea36a16e05c",
+            "price": "0.9900000000",
+            "proxy_wallet": "0x999a0341c09fb5512feba1cbfb84c1d278dd9a25",
+            "receipt_status": "ok",
+            "side": "SELL",
+            "size_shares": "195.0000000000"
+          }
+        ]
+      },
+      {
+        "material": "0xeef2cd56e3098025770455f924680955402f4a650e98ca9cc67debe7a9598dd6|55967905228636255916056060400578252650829963401221148840020507927738846312259|588",
+        "n": 2,
+        "rows": [
+          {
+            "fill_fingerprint": "e6019049bf8f7c00e2be6a9860188ae22742cd61dc2e9b3c25d060be6e902e9e",
+            "observation_id": "90850006ff06e96d830b0396421d5f108dff153d530a9260003531d767307d69",
+            "price": "0.9900000000",
+            "proxy_wallet": "0x999a0341c09fb5512feba1cbfb84c1d278dd9a25",
+            "receipt_status": "ok",
+            "side": "SELL",
+            "size_shares": "193.0000000000"
+          },
+          {
+            "fill_fingerprint": "e6019049bf8f7c00e2be6a9860188ae22742cd61dc2e9b3c25d060be6e902e9e",
+            "observation_id": "313d2ee402b152481bdcf20da471d3869f80b2e2f27fce4df9c76c1135b05f17",
+            "price": "0.9900000000",
+            "proxy_wallet": "0xffff6537da5efd428cc09187f90cbd2e726d4413",
+            "receipt_status": "partial",
+            "side": "BUY",
+            "size_shares": "193.0000000000"
+          }
+        ]
+      }
+    ],
+    "stored_fp_shared_across_observations": 583,
+    "strong_material_collisions_tx_token_log": 583,
+    "tx_token_groups": 3761
+  },
+  "backlog": [
+    "A-004",
+    "A-005"
+  ],
+  "cohort_limit": 5000,
+  "database": "featuring_audit_scratch",
+  "export_ref": "cohort-audit-20261129T032842Z.json",
+  "fingerprint_version": "b.v2",
+  "generated_at": "2026-12-01T02:19:17.095356+00:00"
+}
