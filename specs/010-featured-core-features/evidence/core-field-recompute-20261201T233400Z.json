@@ -1,0 +1,12 @@
+{
+  "checked_at": "2026-12-01T23:34:00.342238+00:00",
+  "mode": "live",
+  "database_host_hint": "localhost",
+  "row_count": 0,
+  "mismatch_count": 0,
+  "mismatches": [],
+  "notes": [
+    "end_date not joined yet; secs_to_deadline recomputed as null (matches enrichment_arms)",
+    "denominators use fill_fingerprint match-once prior-24h admitted tape"
+  ]
+}

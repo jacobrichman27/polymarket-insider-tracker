@@ -1,0 +1,33 @@
+{
+  "checked_at": "2026-12-01T23:48:03.716647+00:00",
+  "mode": "live",
+  "database_host_hint": "localhost",
+  "receipt": {
+    "sampled": 500,
+    "by_status": {
+      "ok": 381,
+      "partial": 119
+    },
+    "violation_count": 0,
+    "violations": []
+  },
+  "markets_join": {
+    "sampled": 500,
+    "leak_count": 0,
+    "leaks": [],
+    "gamma_issue_count": 0,
+    "gamma_issues": [],
+    "asof_end_date_present": 500
+  },
+  "tape_sample": {
+    "featured_sampled": 100,
+    "non_featured_sampled": 100,
+    "issue_count": 0,
+    "issues": []
+  },
+  "notes": [
+    "receipt: ok/partial require log_index+block_number; ok requires buy/sell direction",
+    "markets join: latest-only vs known_at<=trade_ts; leak if latest after trade differs",
+    "end_date sourced from markets.raw_market_json endDate when present"
+  ]
+}

@@ -101,8 +101,8 @@ alembic/versions/             # only if schema changes required
 | Wave | Timing | Scope |
 | --- | --- | --- |
 | **V0** | Every PR / CI touching Core | Matrix exact cover; `test_core_*` fixtures |
-| **V1** | **In progress** (edge **F** + dry-run **R** landed; live scratch receipt pending) | §2 single-trade recompute-vs-stored + FP match-once + edge fixtures |
-| **V2** | Same scratch window as V1 or immediately after | §1 locator/status honesty; §1+§3 markets trade-time join sample |
+| **V1** | **Done 2026-12-01** (fixtures + dry-run + live 500/0 after `fully_enriched` Core backfill) | §2 single-trade recompute-vs-stored + FP match-once + edge fixtures |
+| **V2** | **Done 2026-12-01** (live 500-eligible sample; 0 locator / join / gamma issues) | §1 locator/status honesty; §1+§3 markets trade-time join sample |
 | **V3** | After §§3/5/6 derived producers ship | Promote `not_ready` → fixtures + recompute; flip matrix `ready` |
 | **V4** | After 007 A-013/A-014 (or 010 equivalent) | Wallet/funding Core still gated until then; then stratified recompute |
 | **V5** | After G-050 KPI publish | λ overweight gate only (no Core λ rows today) |
@@ -123,8 +123,14 @@ Field-family coverage, edge strata, and script list live in the evidence checkli
 ### V1 deliverables (scheduled now)
 
 1. Expand §2 edge-case fixtures (SELL / price 0 / price 1 / empty window / shared FP / wash reject / missing end_date) — **done**.  
-2. Ship `scripts/core_field_recompute_spotcheck.py` with disposable latch; dry-run path for CI; live path diffs `trade_features.payload["core"]` vs offline recompute — **shipped**.  
-3. Append dated receipt under `evidence/` when run on scratch — **pending** (operator scratch run).
+2. Ship `scripts/core_field_recompute_spotcheck.py` with disposable latch; dry-run path for CI; live path diffs `trade_features.payload["core"]` vs offline recompute — **done**.  
+3. Append dated receipt under `evidence/` when run on scratch — **done** ([`evidence/core-field-recompute-20261201T233529Z.json`](./evidence/core-field-recompute-20261201T233529Z.json); prior empty cohort was pre-Core `live_as_of` only — rematerialized via `scripts/core_backfill_fully_enriched.py`).
+
+### V2 deliverables
+
+1. Ship `scripts/core_v2_join_honesty_spotcheck.py` (+ `core_v2_audit` helpers) — receipt locator honesty, markets as-of vs latest leak, gamma status vs asof presence, light tape identity sample — **done**.  
+2. Live scratch receipt — **done** ([`evidence/core-v2-join-honesty-20261201T234824Z.json`](./evidence/core-v2-join-honesty-20261201T234824Z.json)).  
+3. Note: `endDate` is present on as-of `raw_market_json` (500/500 in sample); wiring it into §2 `secs_to_deadline` materialization remains a follow-on producer tweak, not a V2 blocker.
 
 ## Complexity Tracking
 

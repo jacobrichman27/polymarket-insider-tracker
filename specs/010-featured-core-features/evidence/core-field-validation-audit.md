@@ -22,8 +22,8 @@
 | Wave | When | What to run | Exit criteria |
 | --- | --- | --- | --- |
 | **V0** | Continuous in CI / every PR touching Core | Matrix exact cover (**F**); existing `test_core_*` / fingerprint fixtures | Green required; does not close G-052 |
-| **V1** | **In progress** (fixtures + dry-run **R** landed 2026-12-01; live scratch receipt pending) | §2 single-trade **R** + FP match-once **R**; edge-case **F** expansion | Dry-run: `scripts/core_field_recompute_spotcheck.py --i-am-using-disposable-db --dry-run`; live receipt under `evidence/` when scratch run |
-| **V2** | Same scratch window as V1 (or immediately after) | §1 locator / status **S**+**R** (receipt vs trade columns); §1+§3 markets join **J** sample | No silent ok with null locators; trade-time markets join holds |
+| **V1** | **Live **R** passed 2026-12-01** (after Core `fully_enriched` backfill) | §2 single-trade **R** + FP match-once **R**; edge-case **F** expansion | Receipt: [`core-field-recompute-20261201T233529Z.json`](./core-field-recompute-20261201T233529Z.json) — 500 rows, 0 mismatches |
+| **V2** | **Done 2026-12-01** (live scratch sample) | §1 locator / status **S**+**R** (receipt vs trade columns); §1+§3 markets join **J** sample | Receipt: [`core-v2-join-honesty-20261201T234824Z.json`](./core-v2-join-honesty-20261201T234824Z.json) — 0 locator violations, 0 join leaks, 0 gamma mismatches |
 | **V3** | After next 010 producer wave lands §§3/5/6 derived Core | Promote those rows from **D** → **F**+**R**; recompute spot-check | Matrix `ready` + fixture + disposable receipt |
 | **V4** | After 007 **A-013 / A-014** (or 010 equivalent honesty) | §4 + funding-cluster Core **G** then **R** under dualism strata | Still gated until honesty; then stratified recompute |
 | **V5** | After G-050 KPI publish | λ overweight **G** only (no Core λ rows today); convention-leg **R** if any signed Core later | Do not treat Useful kyle as Core |
@@ -107,8 +107,9 @@ Always report rates (not only means) on disposable cohort:
 | Deliverable | Wave | Role |
 | --- | --- | --- |
 | Expand `test_core_snapshots.py` edge table | V0/V1 | **F** for §2 edges — **done** (SELL / price 0 / price 1 / empty+shared FP / wash) |
-| `scripts/core_field_recompute_spotcheck.py` (+ latch) | **V1** | **R** for §2 + FP-once denominators — **shipped**; dry-run CI-safe; live scratch receipt still due |
-| Extend script for markets **J** sample | V2 | trade-time vs latest leak report |
+| `scripts/core_field_recompute_spotcheck.py` (+ latch) | **V1** | **R** for §2 + FP-once denominators — **done** (live 500/0) |
+| `scripts/core_backfill_fully_enriched.py` (+ latch) | **V1** | Scratch rematerialize: pre-Core immutable `live_as_of` → insert `fully_enriched` with Core |
+| `scripts/core_v2_join_honesty_spotcheck.py` (+ latch) | **V2** | Receipt locator honesty + markets as-of vs latest leak + tape identity sample — **done** |
 | Per-producer **F**+**R** when §§3/5/6 ship | V3 | promote **D** → validated `ready` |
 | Reuse / mirror 007 A-013/A-014 receipts | V4 | unlock funding **R** |
 
