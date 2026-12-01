@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-30
 
-**Status**: Draft
+**Status**: Clarified (2026-11-30); ready for plan
 
 **Input**: User description: "After 007 featuring-platform honesty progress (receipt/fingerprint audits + fully_enriched wiring; mint/merge hunt deferred), specify Phase B.1 Core field delivery: every Data.md §§1–6 Priority=Core row has an owned producer, storage grain, and readiness rule; honest arm producers (no fake-ok hydrate/funding); Core trade_features snapshots under feature_version + order-as-of without overwriting live_as_of; gate wallet/funding Core on hydrate/funding honesty; match-once aggregates must fingerprint-dedupe; do not close G-047–G-051 or claim Useful/λ-aggressor readiness."
 
@@ -15,6 +15,8 @@
 - Q: Must every Core row ship in the first 010 implement pass? → A: **Coverage matrix first, then staged producers.** Plan MUST inventory every §§1–6 Core row. Implement MAY stage within 010 (tape/status/receipt-adjacent → derived Core snapshots → wallet/funding Core) as long as unshipped Core rows remain explicitly **not analysis-ready** with owner and gate—not silently omitted.
 - Q: Block 010 until A-013/A-014 disposable audits complete? → A: **No hard block on specify/plan.** Wallet/funding **Core** producers and readiness claims MUST stay gated until hydrate/funding honesty evidence (007 A-013/A-014 or equivalent 010 acceptance checks) lands. Other Core rows may proceed.
 - Q: Does 010 publish the signed-flow aggressor gate / close G-050? → A: **No.** 010 consumes 007 signed-flow rules: convention API `side` on fingerprint-deduped canonical leg; λ / imbalance overweight remains gated on published disagreement KPI (007 / G-050). Mint/merge sampling stays deferred/not blocking.
+- Q: When can 010 / G-052 be treated as complete? → A: **Matrix 100% + every Core row either producer-complete and analysis-ready, or explicitly gated** (wallet/funding honesty A-013/A-014-or-equivalent; λ / signed-imbalance overweight on G-050 KPI only). No other silent deferrals. Intermediate staged merges may land before close; they MUST NOT claim G-052 Closed.
+- Q: Evidence bar for non-gated Core readiness? → A: **Deterministic fixtures required for every non-gated Core producer**; **disposable-cohort spot-check** only for fingerprint-dedupe match-once and any new live enrichment producers—not a full 007 re-audit of all Core fields.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -31,6 +33,7 @@ As a research operator, every Data.md §§1–6 Priority=`Core` field has a name
 1. **Given** Data.md §§1–6 Priority=`Core` rows, **When** the 010 coverage matrix is reviewed, **Then** each row lists owner slice grain (`trades` / `markets` / `trade_features` / wallet or funding dimension), producer honesty rule, and analysis-readiness gate.
 2. **Given** a Core row not yet producer-complete, **When** readiness is evaluated, **Then** it is explicitly **not analysis-ready** (named deferral)—not silently treated as present.
 3. **Given** Priority=`Useful` or `Optional` rows, **When** 010 scope is checked, **Then** they are out of acceptance except where needed as non-Core diagnostics that must not be relabeled Core.
+4. **Given** a proposed G-052 / slice-complete claim, **When** the matrix is audited, **Then** every Core row is either analysis-ready with a working producer or listed under the locked explicit gates only (wallet/funding honesty; λ overweight)—no unnamed “later” holes.
 
 ---
 
@@ -114,8 +117,9 @@ As a researcher, market-tape signed Core inputs continue to use API `side` on th
 ### Functional Requirements
 
 - **FR-001**: System MUST maintain a coverage matrix of every Data.md §§1–6 Priority=`Core` field with producer owner, storage grain, Partial/null rule, and analysis-readiness gate.
+- **FR-001a**: G-052 / slice completion MUST require matrix completeness and that every Core row is either producer-complete and analysis-ready **or** explicitly gated under only (1) wallet/funding honesty evidence or (2) λ / signed-imbalance overweight awaiting G-050 KPI publish. Other deferrals are rejected; staged merges before close MUST NOT claim G-052 Closed.
 - **FR-002**: System MUST deliver honest producers for Core-feeding enrichment arms and derived fields; MUST NOT mark arm success or Core readiness when the underlying work did not complete.
-- **FR-003**: Core convenience snapshots MUST be a hard delivery obligation for in-scope Core derived fields (007’s optional MAY is insufficient acceptance for this slice).
+- **FR-003**: Core convenience snapshots MUST be a hard delivery obligation for all non-gated Core derived fields (007’s optional MAY is insufficient acceptance for this slice).
 - **FR-004**: Core snapshot writes MUST record `feature_version`, locked `fingerprint_version`, and `order_as_of_contract` where order- or match-sensitive; frozen `live_as_of` MUST NOT be overwritten in place.
 - **FR-005**: Match-once Core aggregates MUST dedupe on the locked fill fingerprint (strong when available), including maker+taker observations that share locator material.
 - **FR-006**: Weak-fingerprint Core match-once results MUST NOT be primary-analysis-ready unless explicitly labeled sensitivity-only under the locked fingerprint policy.
@@ -128,6 +132,7 @@ As a researcher, market-tape signed Core inputs continue to use API `side` on th
 - **FR-013**: This slice MUST NOT close G-047–G-051; it may append evidence pointers but T062 remains 007-owned.
 - **FR-014**: Observation emission and trades-tape insert MUST remain non-blocking relative to Core feature materialization.
 - **FR-015**: Dry-run MUST NOT deliver real notifications or poison real-delivery deduplication; no trading execution surfaces.
+- **FR-016**: Non-gated Core analysis-readiness MUST be proven with deterministic fixtures for every such producer. Fingerprint-dedupe match-once Core aggregates and any newly introduced live enrichment producers MUST also pass a disposable-cohort spot-check before readiness claims; a full disposable re-audit of every Core field is not required.
 
 ### Key Entities
 
@@ -141,7 +146,7 @@ As a researcher, market-tape signed Core inputs continue to use API `side` on th
 
 ### Measurable Outcomes
 
-- **SC-001**: 100% of Data.md §§1–6 Priority=`Core` rows appear in the 010 coverage matrix with non-empty producer, grain, and readiness fields.
+- **SC-001**: 100% of Data.md §§1–6 Priority=`Core` rows appear in the 010 coverage matrix with non-empty producer, grain, and readiness fields; a G-052 Closed claim is valid only when every row is analysis-ready or under the two locked explicit gates (wallet/funding honesty; λ overweight).
 - **SC-002**: In acceptance fixtures, every null Core enriched field is explained by an explicit arm/producer status; zero fake-success paths for hydrate/funding/receipt/markets.
 - **SC-003**: Primary-analysis checks reject Core match-once aggregates that double-count shared strong fingerprints across maker+taker observations.
 - **SC-004**: Frozen `live_as_of` Core snapshots remain byte-stable under locator arrival; post-locator Core order appears only under `fully_enriched` or a new feature version.
@@ -149,6 +154,7 @@ As a researcher, market-tape signed Core inputs continue to use API `side` on th
 - **SC-006**: λ / signed imbalance Core overweight remains failed-closed without a published signed-flow KPI meeting 007 gate criteria.
 - **SC-007**: Useful-only fields are absent from Core acceptance, or explicitly marked non-Core if referenced as diagnostics.
 - **SC-008**: Dry-run + Core materialization produces zero real notification deliveries and introduces no execution configuration.
+- **SC-009**: Acceptance evidence for non-gated Core includes fixture coverage for each producer; fingerprint-dedupe and new live producers include a disposable spot-check receipt (not a full Core-field cohort audit).
 
 ## Assumptions
 
@@ -159,3 +165,4 @@ As a researcher, market-tape signed Core inputs continue to use API `side` on th
 - Burn-in / `archive_start_at` windows still apply to windowed Core features per Data.md; 010 does not redefine burn-in policy.
 - Phase C labels, Phase D compaction, trading execution, web UI, and constitution changes are out of scope.
 - Remote warehouse access patterns from the research-archive roadmap remain preferred; this slice does not require downloading the full tape locally for acceptance.
+- Disposable spot-checks reuse scratch Postgres (never burn-in) under the same safety latches as 007 audit scripts when live producer evidence is required.

@@ -31,6 +31,5 @@
 
 ## Notes
 
-- Clarifications session 2026-11-30 locked staged Core delivery, wallet/funding honesty gate, and non-ownership of G-050 λ publish / G-047–G-051 close.
-- Ready for `$speckit-clarify` (optional polish) or `$speckit-plan` with  
-  `SPECIFY_FEATURE_DIRECTORY=specs/010-featured-core-features`.
+- Clarifications session 2026-11-30 locked staged Core delivery, wallet/funding honesty gate, non-ownership of G-050 λ publish / G-047–G-051 close, G-052 close = matrix + ready-or-explicit-gate only, and fixture + narrow disposable spot-check evidence bar.
+- Ready for `$speckit-plan` with `SPECIFY_FEATURE_DIRECTORY=specs/010-featured-core-features`.

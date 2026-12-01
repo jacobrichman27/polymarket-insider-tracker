@@ -1,0 +1,96 @@
+# Implementation Plan: Featured Core Features (Phase B.1)
+
+**Branch**: `010-featured-core-features` | **Date**: 2026-11-30 | **Spec**: [spec.md](spec.md)
+
+**Input**: Clarified feature specification (`specs/010-featured-core-features/spec.md`, clarifications 2026-11-30), 007 featuring platform on `main` with receipt/fingerprint honesty evidence, root [`Data.md`](../../Data.md) §§1–6 Core + Delivery B.1, [`docs/research-archive-roadmap.md`](../../docs/research-archive-roadmap.md). Gap **G-052**. Does **not** close G-047–G-051.
+
+## Summary
+
+Deliver Data.md **§§1–6 Priority=`Core`** field ownership: a complete coverage matrix, honest producers (no fake arm success), and **MUST** materialize Core convenience snapshots on the existing `trade_features` grain under `feature_version` + order-as-of (extending 007’s MAY). Match-once Core aggregates fingerprint-dedupe (including maker+taker shared logs). Wallet/funding Core readiness stays gated on hydrate/funding honesty; λ overweight stays gated on G-050 KPI publish. Evidence: fixtures everywhere; disposable spot-check only for FP-dedupe and new live producers. No Useful catalog, labels, wash-Core promotion, or execution.
+
+## Technical Context
+
+**Language/Version**: CPython 3.11–3.13; syntax baseline 3.11 (unchanged).
+
+**Primary Dependencies**: Existing stack — SQLAlchemy async Postgres, Alembic, Redis, pydantic-settings, prometheus-client, httpx. Reuse 007 archive enrichment, fingerprint, `trade_features` writers, signed-flow helpers. Test doubles: httpx.MockTransport / lightweight fakes; `unittest.mock` prohibited.
+
+**Storage**: Extend `trade_features.payload` for Core derived fields; prefer no new tables. Add columns on `trades` / dims only if matrix proves payload/grain insufficient. Alembic revision only when schema changes are required. Redis unchanged for Core materialization.
+
+**Testing**: pytest / pytest-asyncio; deterministic Core producer fixtures; fingerprint-dedupe unit tests; disposable Postgres spot-check for FP-dedupe / new live producers; matrix cover check; readiness fail-closed tests for wallet/funding and λ gates.
+
+**Target Platform**: Linux (Ubuntu 24.04 x86_64 blocking) and Apple Silicon macOS, unchanged.
+
+**Project Type**: Single Python package / long-running CLI monitoring + research archive service.
+
+**Performance Goals**: Core materialization MUST NOT block observation emission or trades insert (async enrichment path). Preserve 5s poll and tape SLOs; no new unbounded per-fill external fan-out beyond 007 budgets.
+
+**Constraints**: Research/monitoring only; dry-run may write features when archive+featuring on without Discord/Telegram; Complexipy ≤5; C901 ≤10; strict mypy/Pyright; Vulture; Black 100; no suppressions. Do not close G-047–G-051. Do not promote wash stats to Core. Burn-in DB never used as audit scratch.
+
+**Scale/Scope**: One feature directory; extend `ingestor/archive/` producers, readiness helpers, matrix contract, tests, optional Alembic. Own G-052 through converge. Out of scope: `011` Useful, Phase C–D, execution, G-050 KPI publish, mint/merge hunt.
+
+## Constitution Check
+
+*GATE: Passed before Phase 0 research; re-checked after Phase 1 design.*
+
+| Rule | Evidence | Result |
+|---|---|---|
+| I. Research and monitoring only | FR-015; no execution surfaces. | Pass |
+| II. Truthful, source-grounded contracts | Matrix + readiness gates; no fake arm ok; Data.md-normative fields. | Pass |
+| III. End-to-end evidence | Fixtures + narrow disposable spot-check; quickstart scenarios. | Pass |
+| IV. Safe effects and durable records | Dry-run delivery rules preserved; insert non-blocking (FR-014). | Pass |
+| V. Compatibility / reproducibility | Extends 007 grain; A0 identity / A1 markets join preserved; migrations when needed. | Pass |
+| Spec Kit workflow | Explicit `SPECIFY_FEATURE_DIRECTORY=specs/010-featured-core-features`. | Pass |
+
+No constitution exception is requested.
+
+### Post–Phase 1 re-check
+
+Design artifacts stay inside B.1 bounds, keep 007 ownership of G-047–G-051/T062 and G-050 KPI publish, and do not pull Phase C labels into Core acceptance. Gate remains **Pass**.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/010-featured-core-features/
+├── spec.md
+├── plan.md                 # this file
+├── research.md             # Phase 0
+├── data-model.md           # Phase 1
+├── quickstart.md           # Phase 1
+├── contracts/
+│   ├── core-coverage-matrix.md
+│   ├── core-readiness.md
+│   └── core-snapshots.md
+├── checklists/
+│   └── requirements.md
+├── evidence/               # disposable spot-check receipts (later)
+└── tasks.md                # Phase 2 ($speckit-tasks — not created here)
+```
+
+### Source Code (repository root)
+
+```text
+src/polymarket_insider_tracker/
+├── config.py                 # feature_version / fingerprint_version already present
+├── ingestor/archive/
+│   ├── trade_features.py     # Core payload materialize + fully_enriched content
+│   ├── fingerprint.py        # add match-once dedupe helper
+│   ├── enrichment_arms.py    # hook Core snapshot fill after receipt/fingerprint
+│   ├── core_producers.py     # NEW: derived Core field producers (staged)
+│   └── core_readiness.py     # NEW: analysis-readiness gates
+└── storage/
+    ├── models.py             # only if matrix requires new columns
+    └── repos.py              # snapshot helpers as needed
+tests/ingestor/
+├── test_core_*.py            # producers, readiness, matrix cover
+└── test_fingerprint_*.py     # dedupe / shared strong log
+scripts/                      # optional disposable spot-check export
+alembic/versions/             # only if schema changes required
+```
+
+**Structure Decision:** Single-package extension of `ingestor/archive/` (Decision 9 in research.md). No new application top-level tree.
+
+## Complexity Tracking
+
+> No constitution violations requiring justification.
