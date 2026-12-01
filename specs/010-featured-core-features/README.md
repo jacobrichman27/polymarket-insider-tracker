@@ -1,6 +1,6 @@
 # 010 — Featured Core Features (Phase B.1)
 
-**Status:** Clarified + planned 2026-11-30 (`spec.md`, `plan.md`); tasks not yet generated.
+**Status:** Clarified + planned + tasked 2026-11-30 (`spec.md`, `plan.md`, `tasks.md`); reviewer checklist open.
 
 **Owns:** Data.md §§1–6 Priority=`Core` field delivery (coverage matrix, honest enrichment producers, Core `trade_features` materialization / rematerialize). Gap **G-052**.
 

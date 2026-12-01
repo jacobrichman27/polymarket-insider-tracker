@@ -26,7 +26,7 @@ Proposed execution order:
 5. `005-research-trade-archive` (Phase A0 tape — **implemented**; activate only for A0 follow-ups)
 6. `006-versioned-markets-knowability` (Phase A1 — **implemented/verified** 2026-11-25; G-044–G-046 Closed; activate this path only for A1 follow-ups)
 7. `007-featured-enrichment` (Phase B platform — **locally verified** 2026-11-26; G-047–G-051 Open until ops audit / merge; activate for B platform follow-ups only)
-8. `010-featured-core-features` (Phase B.1 — **clarified + planned** 2026-11-30; Data.md §§1–6 **Core** field delivery MUST; G-052; activate for checklist/tasks)
+8. `010-featured-core-features` (Phase B.1 — **tasks drafted** 2026-11-30; Data.md §§1–6 **Core** field delivery MUST; G-052; activate for analyze/validate/implement)
 9. `011-featured-useful-features` (Phase B.2 — **proposed** 2026-11-26; remaining §§1–6 **Useful** so the catalog eventually lands; G-053; after 010)
 10. `008-labels-resolutions` (Phase C — proposed)
 11. `009-archive-retention` (Phase D — proposed)
