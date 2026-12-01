@@ -31,8 +31,8 @@
 - [ ] T005 [P] Add failing matrix-cover check in `tests/ingestor/test_core_coverage_matrix.py` that diffs Data.md §§1–6 Core vs the matrix contract
 - [ ] T006 [P] Write failing fingerprint match-once dedupe tests in `tests/ingestor/test_fingerprint_match_once.py` (shared strong log → count once)
 - [ ] T007 Implement `dedupe_by_strong_fingerprint` (or equivalent) in `src/polymarket_insider_tracker/ingestor/archive/fingerprint.py`
-- [ ] T008 [P] Write failing readiness-gate tests in `tests/ingestor/test_core_readiness.py` for wallet/funding fail-closed and λ overweight fail-closed
-- [ ] T009 Implement readiness helpers in `src/polymarket_insider_tracker/ingestor/archive/core_readiness.py` per [contracts/core-readiness.md](./contracts/core-readiness.md)
+- [ ] T008 [P] Write failing readiness-gate tests in `tests/ingestor/test_core_readiness.py` for wallet/funding fail-closed, λ overweight fail-closed, and FR-006 weak-only match-once barred from primary readiness unless `sensitivity_only`
+- [ ] T009 Implement readiness helpers in `src/polymarket_insider_tracker/ingestor/archive/core_readiness.py` per [contracts/core-readiness.md](./contracts/core-readiness.md) (include weak-only sensitivity gate)
 - [ ] T010 Create `src/polymarket_insider_tracker/ingestor/archive/core_producers.py` skeleton exporting a staged producer registry (no fake-ok paths)
 
 **Checkpoint**: Matrix inventory present; dedupe + readiness tests can fail-then-pass; producers registry exists empty/staged
@@ -87,13 +87,13 @@
 ### Tests
 
 - [ ] T021 [P] [US3] Write failing Core snapshot payload tests in `tests/ingestor/test_core_snapshots.py` (`live_as_of` immutable; `fully_enriched` gains Core content)
-- [ ] T022 [P] [US3] Write failing admitted-tape denominator tests (no featured-only size-vs-market base) in `tests/ingestor/test_core_snapshots.py`
+- [ ] T022 [P] [US3] Write failing admitted-tape denominator tests in `tests/ingestor/test_core_snapshots.py` (no featured-only size-vs-market base; wash-cleaned volume must not appear as Core `size_vs_volume_24h` denominator — FR-011)
 - [ ] T023 [P] [US3] Add disposable spot-check harness test (dry latch) in `tests/ingestor/test_core_fp_spotcheck.py`
 
 ### Implementation
 
 - [ ] T024 [US3] Extend `src/polymarket_insider_tracker/ingestor/archive/trade_features.py` to accept/merge Core payload sections under order-as-of rules
-- [ ] T025 [US3] Implement first-wave non-gated derived Core producers (Data.md §2 / selected §3–§6) in `src/polymarket_insider_tracker/ingestor/archive/core_producers.py`
+- [ ] T025 [US3] Implement **wave-1** non-gated derived Core producers in `src/polymarket_insider_tracker/ingestor/archive/core_producers.py`: Data.md §2 `bet_outcome_prob`, `payoff_multiple`, `max_profit_usdc`, `size_vs_market_median_24h`, `size_vs_volume_24h` (admitted-tape FP-once, not wash), `secs_to_deadline` (trade-time markets end date). Remaining §§3–6 non-gated Core stay matrix-tracked for later waves / inherited `ready` where A0/A1/007 already prove them — do not silently omit
 - [ ] T026 [US3] Call Core materialize after fingerprint/`fully_enriched` path in `src/polymarket_insider_tracker/ingestor/archive/enrichment_arms.py`
 - [ ] T027 [US3] Add `scripts/core_fp_dedupe_spotcheck.py` with `--i-am-using-disposable-db` latch; write receipt under [evidence/](./evidence/)
 - [ ] T028 [US3] Update matrix rows for materialized derived Core to `ready` with fixture/spot-check evidence in [contracts/core-coverage-matrix.md](./contracts/core-coverage-matrix.md)
@@ -147,7 +147,7 @@
 - [ ] T039 [P] Update [docs/research-archive-roadmap.md](../../docs/research-archive-roadmap.md) / [Data.md](../../Data.md) delivery pointers only if needed for honesty (no Priority rewrites)
 - [ ] T040 Update G-052 disposition with evidence pointers in [specs/audit/gap-register.md](../audit/gap-register.md) — remain Open until close criteria met
 - [ ] T041 Run `uv run python scripts/verify.py --profile static` and `uv run --locked --group dev python -m quality.verify`; fix without suppressions
-- [ ] T042 Human validation gate: reviewer checklist [checklists/b1-core-features.md](./checklists/b1-core-features.md) decisions recorded before converge/G-052 close attempt
+- [ ] T042 Human validation gate: requirements checklist [checklists/b1-core-features.md](./checklists/b1-core-features.md) already approved 2026-11-30 — before converge/G-052 close, re-confirm no regressions and that matrix close criteria (ready-or-two-gates) are met
 
 ---
 

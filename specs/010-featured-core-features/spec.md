@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-30
 
-**Status**: Clarified (2026-11-30); ready for plan
+**Status**: Clarified + planned + tasked (2026-11-30); reviewer checklist approved; analyze remediations applied; ready for implement
 
 **Input**: User description: "After 007 featuring-platform honesty progress (receipt/fingerprint audits + fully_enriched wiring; mint/merge hunt deferred), specify Phase B.1 Core field delivery: every Data.md §§1–6 Priority=Core row has an owned producer, storage grain, and readiness rule; honest arm producers (no fake-ok hydrate/funding); Core trade_features snapshots under feature_version + order-as-of without overwriting live_as_of; gate wallet/funding Core on hydrate/funding honesty; match-once aggregates must fingerprint-dedupe; do not close G-047–G-051 or claim Useful/λ-aggressor readiness."
 

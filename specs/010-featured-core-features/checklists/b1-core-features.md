@@ -65,4 +65,5 @@
 
 - Reviewer: tick `[x]` only for requirements quality, never for implementation progress.
 - After review, agents may proceed to `$speckit-tasks` / implement; unchecked items should be resolved in spec/plan before coding that area.
+- **2026-11-30:** Owner approved CHK001–CHK020. Post-analyze remediations landed (wave-1 §2 field list; FR-006 weak-sensitivity readiness test; FR-011 wash≠Core denominator assert).
 
