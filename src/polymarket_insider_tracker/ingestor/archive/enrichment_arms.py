@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-from decimal import Decimal
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
+from polymarket_insider_tracker.ingestor.archive.core_snapshot_build import (
+    build_core_producer_result,
+)
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, ArmRunner
 from polymarket_insider_tracker.ingestor.archive.fingerprint import (
     FingerprintResult,
@@ -18,18 +15,12 @@ from polymarket_insider_tracker.ingestor.archive.receipt_decode import (
     apply_decoded_fill,
     decode_receipt_for_trade,
 )
-from polymarket_insider_tracker.ingestor.archive.single_trade_core import (
-    SingleTradeCoreInputs,
-    match_once_notionals,
-    produce_single_trade_core,
-)
 from polymarket_insider_tracker.ingestor.archive.trade_features import (
     materialize_fully_enriched,
     materialize_live_as_of,
     merge_core_payload,
 )
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import run_hydrate_arm
-from polymarket_insider_tracker.storage.models import TradeModel
 from polymarket_insider_tracker.storage.repos import MarketsRepository
 
 __all__ = [
@@ -142,39 +133,12 @@ async def _materialize_order_as_of(context: ArmContext, result: FingerprintResul
 async def _core_snapshot_payload(
     context: ArmContext, result: FingerprintResult
 ) -> dict[str, object]:
-    notionals = await _market_fp_notionals_24h(context.session, context.trade)
-    volume = sum(notionals, start=Decimal(0)) if notionals else None
-    core = produce_single_trade_core(
-        SingleTradeCoreInputs(
-            price=context.trade.price,
-            size_shares=context.trade.size_shares,
-            notional_usdc=context.trade.notional_usdc,
-            exposure_increases=context.trade.side.upper() == "BUY",
-            trade_ts=context.trade.trade_ts,
-            end_date=None,
-            market_notionals_fp_once=notionals,
-            market_volume_fp_once=volume,
-            wash_cleaned_denominator=False,
-        )
-    )
+    core = await build_core_producer_result(context.session, context.trade)
     return merge_core_payload(
         {"strength": result.strength},
         core_values=core.values,
         core_status=core.status,
     )
-
-
-async def _market_fp_notionals_24h(session: AsyncSession, trade: TradeModel) -> list[Decimal]:
-    window_start = trade.trade_ts - timedelta(hours=24)
-    result = await session.execute(
-        select(TradeModel.fill_fingerprint, TradeModel.notional_usdc)
-        .where(TradeModel.condition_id == trade.condition_id)
-        .where(TradeModel.trade_ts >= window_start)
-        .where(TradeModel.trade_ts < trade.trade_ts)
-        .where(TradeModel.fill_fingerprint.is_not(None))
-    )
-    rows = [(str(fp), Decimal(n)) for fp, n in result.all() if fp is not None and n is not None]
-    return match_once_notionals(rows)
 
 
 async def _run_receipt_and_fingerprint(context: ArmContext) -> str:

@@ -1,0 +1,1263 @@
+{
+  "checked_at": "2026-12-02T00:08:53.941182+00:00",
+  "mode": "live",
+  "database_host_hint": "localhost",
+  "row_count": 500,
+  "mismatch_count": 481,
+  "mismatches": [
+    {
+      "observation_id": "f6b138001dd5d358fe6dbc955b709f29ba61abd522b819ca6defe0837c7f69d1",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.5200000000",
+        "payoff_multiple": "1.923077",
+        "max_profit_usdc": "48840.000000",
+        "size_vs_market_median_24h": "108.925106",
+        "size_vs_volume_24h": "1.709063",
+        "secs_to_deadline": "177.0"
+      },
+      "observed": {
+        "max_profit_usdc": "48840.000000",
+        "payoff_multiple": "1.923077",
+        "bet_outcome_prob": "0.5200000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "1.709063",
+        "size_vs_market_median_24h": "108.925106"
+      }
+    },
+    {
+      "observation_id": "e07bef607ca5e03c0614d2ce24361a2e4b5e3b34025f655eb54e38c8446de2ec",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.4800000000",
+        "payoff_multiple": "2.083333",
+        "max_profit_usdc": "52910.000000",
+        "size_vs_market_median_24h": "100.546252",
+        "size_vs_volume_24h": "1.577596",
+        "secs_to_deadline": "177.0"
+      },
+      "observed": {
+        "max_profit_usdc": "52910.000000",
+        "payoff_multiple": "2.083333",
+        "bet_outcome_prob": "0.4800000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "1.577596",
+        "size_vs_market_median_24h": "100.546252"
+      }
+    },
+    {
+      "observation_id": "a731ad6c7b92e31a101b773de66868e04f9be1b3b37ae81e9ff93d55011df4a0",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.9918563628",
+        "payoff_multiple": "1.008211",
+        "max_profit_usdc": "49.263003",
+        "size_vs_market_median_24h": "12.000000",
+        "size_vs_volume_24h": "4.797971",
+        "secs_to_deadline": "-8822.0"
+      },
+      "observed": {
+        "max_profit_usdc": "49.263003",
+        "payoff_multiple": "1.008211",
+        "bet_outcome_prob": "0.9918563628",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "4.797971",
+        "size_vs_market_median_24h": "12.000000"
+      }
+    },
+    {
+      "observation_id": "dee21ec88fc6a3414bc5e439b7001d722a46fdcbf63ab42ea06187dbe58ff936",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.4800000000",
+        "payoff_multiple": "2.083333",
+        "max_profit_usdc": "15516.280000",
+        "size_vs_market_median_24h": "51.878876",
+        "size_vs_volume_24h": "12.793932",
+        "secs_to_deadline": "181.0"
+      },
+      "observed": {
+        "max_profit_usdc": "15516.280000",
+        "payoff_multiple": "2.083333",
+        "bet_outcome_prob": "0.4800000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "12.793932",
+        "size_vs_market_median_24h": "51.878876"
+      }
+    },
+    {
+      "observation_id": "5730a0b2d1ed775ab26b71f13c306186b2845b635eca8db35234e192d7817222",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.5200000000",
+        "payoff_multiple": "1.923077",
+        "max_profit_usdc": "14322.720000",
+        "size_vs_market_median_24h": "56.202115",
+        "size_vs_volume_24h": "13.860093",
+        "secs_to_deadline": "181.0"
+      },
+      "observed": {
+        "max_profit_usdc": "14322.720000",
+        "payoff_multiple": "1.923077",
+        "bet_outcome_prob": "0.5200000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "13.860093",
+        "size_vs_market_median_24h": "56.202115"
+      }
+    },
+    {
+      "observation_id": "9114f72062ab4e5e28fcc7994078c689c57be61c0cc4d277005b9bfb141854d9",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": null,
+        "payoff_multiple": null,
+        "max_profit_usdc": null,
+        "size_vs_market_median_24h": null,
+        "size_vs_volume_24h": null,
+        "secs_to_deadline": "34555.0"
+      },
+      "observed": {
+        "max_profit_usdc": null,
+        "payoff_multiple": null,
+        "bet_outcome_prob": null,
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": null,
+        "size_vs_market_median_24h": null
+      }
+    },
+    {
+      "observation_id": "47d3319828cec174c033a77e259a7680b6a3ebcaeb1ad78cc04f8431a6e18bc5",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.8300000000",
+        "payoff_multiple": "1.204819",
+        "max_profit_usdc": "2264.152168",
+        "size_vs_market_median_24h": "78.725852",
+        "size_vs_volume_24h": "0.318033",
+        "secs_to_deadline": "-5010.0"
+      },
+      "observed": {
+        "max_profit_usdc": "2264.152168",
+        "payoff_multiple": "1.204819",
+        "bet_outcome_prob": "0.8300000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.318033",
+        "size_vs_market_median_24h": "78.725852"
+      }
+    },
+    {
+      "observation_id": "ae7b19db155e57d3c00a93bbdfe8822bfd60d879dc3bc953a782ab23050b26cd",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.8300000000",
+        "payoff_multiple": "1.204819",
+        "max_profit_usdc": "1105.000000",
+        "size_vs_market_median_24h": "39.669118",
+        "size_vs_volume_24h": "0.183730",
+        "secs_to_deadline": "-5001.0"
+      },
+      "observed": {
+        "max_profit_usdc": "1105.000000",
+        "payoff_multiple": "1.204819",
+        "bet_outcome_prob": "0.8300000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.183730",
+        "size_vs_market_median_24h": "39.669118"
+      }
+    },
+    {
+      "observation_id": "991656f92bc9211d6d1937b4c406e43febee426a1f3bd347321edab7797a44af",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.8276559714",
+        "payoff_multiple": "1.208231",
+        "max_profit_usdc": "1206.408200",
+        "size_vs_market_median_24h": "42.823424",
+        "size_vs_volume_24h": "0.245803",
+        "secs_to_deadline": "-4964.0"
+      },
+      "observed": {
+        "max_profit_usdc": "1206.408200",
+        "payoff_multiple": "1.208231",
+        "bet_outcome_prob": "0.8276559714",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.245803",
+        "size_vs_market_median_24h": "42.823424"
+      }
+    },
+    {
+      "observation_id": "a7c498fb91f18909c68e7c1ed91b38713f20084f4db91ef9d2970505388c11cc",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.6600000000",
+        "payoff_multiple": "1.515152",
+        "max_profit_usdc": "0.836400",
+        "size_vs_market_median_24h": null,
+        "size_vs_volume_24h": null,
+        "secs_to_deadline": "94.0"
+      },
+      "observed": {
+        "max_profit_usdc": "0.836400",
+        "payoff_multiple": "1.515152",
+        "bet_outcome_prob": "0.6600000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": null,
+        "size_vs_market_median_24h": null
+      }
+    },
+    {
+      "observation_id": "6b9bd408641454558f7c1a98ea55aecfc51de5ebb3e9e8122269eabf3e961e8a",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": null,
+        "payoff_multiple": null,
+        "max_profit_usdc": null,
+        "size_vs_market_median_24h": "0.107198",
+        "size_vs_volume_24h": "0.053599",
+        "secs_to_deadline": "112.0"
+      },
+      "observed": {
+        "max_profit_usdc": null,
+        "payoff_multiple": null,
+        "bet_outcome_prob": null,
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.053599",
+        "size_vs_market_median_24h": "0.107198"
+      }
+    },
+    {
+      "observation_id": "c49485b67f05eb81446db6aa8348ded3727c5157d0820e7779398770bcbd9125",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": null,
+        "payoff_multiple": null,
+        "max_profit_usdc": null,
+        "size_vs_market_median_24h": "27.037405",
+        "size_vs_volume_24h": "6.533260",
+        "secs_to_deadline": "-7014.0"
+      },
+      "observed": {
+        "max_profit_usdc": null,
+        "payoff_multiple": null,
+        "bet_outcome_prob": null,
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "6.533260",
+        "size_vs_market_median_24h": "27.037405"
+      }
+    },
+    {
+      "observation_id": "30241739dd628a47763dcc61a2e76f905c7b93edda7528c30cde29a56df26bba",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.9900000000",
+        "payoff_multiple": "1.010101",
+        "max_profit_usdc": "102.110000",
+        "size_vs_market_median_24h": "18.804648",
+        "size_vs_volume_24h": "4.543914",
+        "secs_to_deadline": "-7014.0"
+      },
+      "observed": {
+        "max_profit_usdc": "102.110000",
+        "payoff_multiple": "1.010101",
+        "bet_outcome_prob": "0.9900000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "4.543914",
+        "size_vs_market_median_24h": "18.804648"
+      }
+    },
+    {
+      "observation_id": "61fdca0a0335e4f7298d0ee86bb4076e7adb4a01d8894a864342ed48c8b969fd",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.5600000000",
+        "payoff_multiple": "1.785714",
+        "max_profit_usdc": "4950.000000",
+        "size_vs_market_median_24h": "105.842821",
+        "size_vs_volume_24h": "52.921411",
+        "secs_to_deadline": "36195.0"
+      },
+      "observed": {
+        "max_profit_usdc": "4950.000000",
+        "payoff_multiple": "1.785714",
+        "bet_outcome_prob": "0.5600000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "52.921411",
+        "size_vs_market_median_24h": "105.842821"
+      }
+    },
+    {
+      "observation_id": "9dab2df9866dbd32bd838e08568f612628d7a1c6406916e34ae3086cd814d9ec",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.5400000000",
+        "payoff_multiple": "1.851852",
+        "max_profit_usdc": "5366.666667",
+        "size_vs_market_median_24h": "3.701528",
+        "size_vs_volume_24h": "3.701528",
+        "secs_to_deadline": "36210.0"
+      },
+      "observed": {
+        "max_profit_usdc": "5366.666667",
+        "payoff_multiple": "1.851852",
+        "bet_outcome_prob": "0.5400000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "3.701528",
+        "size_vs_market_median_24h": "3.701528"
+      }
+    },
+    {
+      "observation_id": "ca30e0d8e58ea90a4cf216de42c743c3da87af3561e077819e3d56e599d5c2fd",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.3600000000",
+        "payoff_multiple": "2.777778",
+        "max_profit_usdc": "16.640000",
+        "size_vs_market_median_24h": "2.529730",
+        "size_vs_volume_24h": "2.529730",
+        "secs_to_deadline": "228.0"
+      },
+      "observed": {
+        "max_profit_usdc": "16.640000",
+        "payoff_multiple": "2.777778",
+        "bet_outcome_prob": "0.3600000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "2.529730",
+        "size_vs_market_median_24h": "2.529730"
+      }
+    },
+    {
+      "observation_id": "76fbb23146ced1e0e62ba19fbe4b60fb5514a34291c82b5f5d50bbd78983be7c",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.9000000000",
+        "payoff_multiple": "1.111111",
+        "max_profit_usdc": "4.500000",
+        "size_vs_market_median_24h": null,
+        "size_vs_volume_24h": null,
+        "secs_to_deadline": "285.0"
+      },
+      "observed": {
+        "max_profit_usdc": "4.500000",
+        "payoff_multiple": "1.111111",
+        "bet_outcome_prob": "0.9000000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": null,
+        "size_vs_market_median_24h": null
+      }
+    },
+    {
+      "observation_id": "eb9d43235d3e805154bd55ff926b3990b9455a674865f7f6ea35cf83977e1c70",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.9300000000",
+        "payoff_multiple": "1.075269",
+        "max_profit_usdc": "0.350000",
+        "size_vs_market_median_24h": "0.702948",
+        "size_vs_volume_24h": "0.351474",
+        "secs_to_deadline": "100.0"
+      },
+      "observed": {
+        "max_profit_usdc": "0.350000",
+        "payoff_multiple": "1.075269",
+        "bet_outcome_prob": "0.9300000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.351474",
+        "size_vs_market_median_24h": "0.702948"
+      }
+    },
+    {
+      "observation_id": "ff4f34df616aeaa391c891406556d4096140cb0a9950b5c7305994e367aa1a07",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.3700000000",
+        "payoff_multiple": "2.702703",
+        "max_profit_usdc": "6.300000",
+        "size_vs_market_median_24h": null,
+        "size_vs_volume_24h": null,
+        "secs_to_deadline": "481.0"
+      },
+      "observed": {
+        "max_profit_usdc": "6.300000",
+        "payoff_multiple": "2.702703",
+        "bet_outcome_prob": "0.3700000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": null,
+        "size_vs_market_median_24h": null
+      }
+    },
+    {
+      "observation_id": "c51039424e9385ffee3c73c1fd9a6d61bbd2574e06af24c91ef367da61605911",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": null,
+        "payoff_multiple": null,
+        "max_profit_usdc": null,
+        "size_vs_market_median_24h": null,
+        "size_vs_volume_24h": null,
+        "secs_to_deadline": "943623.0"
+      },
+      "observed": {
+        "max_profit_usdc": null,
+        "payoff_multiple": null,
+        "bet_outcome_prob": null,
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": null,
+        "size_vs_market_median_24h": null
+      }
+    },
+    {
+      "observation_id": "373a8b10201e3eab2c2dc19c552f8a961889665507cbe2ea80549a2d605cb1db",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.6800000000",
+        "payoff_multiple": "1.470588",
+        "max_profit_usdc": "8675.004800",
+        "size_vs_market_median_24h": "142.498135",
+        "size_vs_volume_24h": "0.367325",
+        "secs_to_deadline": "-4871.0"
+      },
+      "observed": {
+        "max_profit_usdc": "8675.004800",
+        "payoff_multiple": "1.470588",
+        "bet_outcome_prob": "0.6800000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.367325",
+        "size_vs_market_median_24h": "142.498135"
+      }
+    },
+    {
+      "observation_id": "2f9a322bf0e6ee5618ac3ffe95c06b53aff9bfe6616f23b1bf4f6bd525d65e22",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.3200000000",
+        "payoff_multiple": "3.125000",
+        "max_profit_usdc": "18487.500000",
+        "size_vs_market_median_24h": "67.251159",
+        "size_vs_volume_24h": "0.173357",
+        "secs_to_deadline": "-4871.0"
+      },
+      "observed": {
+        "max_profit_usdc": "18487.500000",
+        "payoff_multiple": "3.125000",
+        "bet_outcome_prob": "0.3200000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.173357",
+        "size_vs_market_median_24h": "67.251159"
+      }
+    },
+    {
+      "observation_id": "2556e4bc6455623d4344df779d1a7fab76920bfc1aebd04780356d180c946206",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": null,
+        "payoff_multiple": null,
+        "max_profit_usdc": null,
+        "size_vs_market_median_24h": "0.366312",
+        "size_vs_volume_24h": "0.366312",
+        "secs_to_deadline": "285.0"
+      },
+      "observed": {
+        "max_profit_usdc": null,
+        "payoff_multiple": null,
+        "bet_outcome_prob": null,
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.366312",
+        "size_vs_market_median_24h": "0.366312"
+      }
+    },
+    {
+      "observation_id": "d8714e0d916ff0d7ecc4834c585546a7913b4f206cb8b94859a90597564f89ba",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.5000000000",
+        "payoff_multiple": "2.000000",
+        "max_profit_usdc": "14880.890000",
+        "size_vs_market_median_24h": "29.761780",
+        "size_vs_volume_24h": "14.880890",
+        "secs_to_deadline": "592.0"
+      },
+      "observed": {
+        "max_profit_usdc": "14880.890000",
+        "payoff_multiple": "2.000000",
+        "bet_outcome_prob": "0.5000000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "14.880890",
+        "size_vs_market_median_24h": "29.761780"
+      }
+    },
+    {
+      "observation_id": "52a7d52ec50aed9be61002859c63e226ed32392afd4a2e6ce44b9aad1a07cb40",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.5000000000",
+        "payoff_multiple": "2.000000",
+        "max_profit_usdc": "16188.740000",
+        "size_vs_market_median_24h": "32.377480",
+        "size_vs_volume_24h": "16.188740",
+        "secs_to_deadline": "592.0"
+      },
+      "observed": {
+        "max_profit_usdc": "16188.740000",
+        "payoff_multiple": "2.000000",
+        "bet_outcome_prob": "0.5000000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "16.188740",
+        "size_vs_market_median_24h": "32.377480"
+      }
+    },
+    {
+      "observation_id": "e230551c129453a3144e7cd8e842a2d32262089f98a8bdc631f6141287014d04",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.4600000000",
+        "payoff_multiple": "2.173913",
+        "max_profit_usdc": "11.367000",
+        "size_vs_market_median_24h": null,
+        "size_vs_volume_24h": null,
+        "secs_to_deadline": "358.0"
+      },
+      "observed": {
+        "max_profit_usdc": "11.367000",
+        "payoff_multiple": "2.173913",
+        "bet_outcome_prob": "0.4600000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": null,
+        "size_vs_market_median_24h": null
+      }
+    },
+    {
+      "observation_id": "902a9c56c7923f10b2e03ac121f58fca4d652e8eab370fa25fc9c44fb5424e78",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.3900000000",
+        "payoff_multiple": "2.564103",
+        "max_profit_usdc": "9373.180700",
+        "size_vs_market_median_24h": "10.133142",
+        "size_vs_volume_24h": "0.796848",
+        "secs_to_deadline": "682.0"
+      },
+      "observed": {
+        "max_profit_usdc": "9373.180700",
+        "payoff_multiple": "2.564103",
+        "bet_outcome_prob": "0.3900000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.796848",
+        "size_vs_market_median_24h": "10.133142"
+      }
+    },
+    {
+      "observation_id": "1f1dbd0cac2c5bf635316f80ec8c24798c30d871ef16c7b1daed34853e036106",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.6100000000",
+        "payoff_multiple": "1.639344",
+        "max_profit_usdc": "4104.847500",
+        "size_vs_market_median_24h": "10.856369",
+        "size_vs_volume_24h": "0.853721",
+        "secs_to_deadline": "682.0"
+      },
+      "observed": {
+        "max_profit_usdc": "4104.847500",
+        "payoff_multiple": "1.639344",
+        "bet_outcome_prob": "0.6100000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.853721",
+        "size_vs_market_median_24h": "10.856369"
+      }
+    },
+    {
+      "observation_id": "0ea941ca4492a0f81ec1d2733af068fb5dcf8d0579dbca0a4d7d8d3920ca9bff",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": null,
+        "payoff_multiple": null,
+        "max_profit_usdc": null,
+        "size_vs_market_median_24h": "17.932198",
+        "size_vs_volume_24h": "0.017277",
+        "secs_to_deadline": "-9467.0"
+      },
+      "observed": {
+        "max_profit_usdc": null,
+        "payoff_multiple": null,
+        "bet_outcome_prob": null,
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.017277",
+        "size_vs_market_median_24h": "17.932198"
+      }
+    },
+    {
+      "observation_id": "02c187daeeac707d0640e835ed8a314ad3f05cabab378b5321b6566c34c12cae",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.3100000004",
+        "payoff_multiple": "3.225806",
+        "max_profit_usdc": "482.650000",
+        "size_vs_market_median_24h": null,
+        "size_vs_volume_24h": null,
+        "secs_to_deadline": "-2267.0"
+      },
+      "observed": {
+        "max_profit_usdc": "482.650000",
+        "payoff_multiple": "3.225806",
+        "bet_outcome_prob": "0.3100000004",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": null,
+        "size_vs_market_median_24h": null
+      }
+    },
+    {
+      "observation_id": "db6114c516a4dd868a5b6701b8afbd855abd92c0a3e6ddd9966aaede3a476536",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": null,
+        "payoff_multiple": null,
+        "max_profit_usdc": null,
+        "size_vs_market_median_24h": "0.475917",
+        "size_vs_volume_24h": "0.000459",
+        "secs_to_deadline": "-9465.0"
+      },
+      "observed": {
+        "max_profit_usdc": null,
+        "payoff_multiple": null,
+        "bet_outcome_prob": null,
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.000459",
+        "size_vs_market_median_24h": "0.475917"
+      }
+    },
+    {
+      "observation_id": "b45cbc0ca1a1c915d301715afe1230901b731460c4b5d1dc0ad4d9a9e01a2c71",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": null,
+        "payoff_multiple": null,
+        "max_profit_usdc": null,
+        "size_vs_market_median_24h": null,
+        "size_vs_volume_24h": null,
+        "secs_to_deadline": "123735.0"
+      },
+      "observed": {
+        "max_profit_usdc": null,
+        "payoff_multiple": null,
+        "bet_outcome_prob": null,
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": null,
+        "size_vs_market_median_24h": null
+      }
+    },
+    {
+      "observation_id": "d4de93b3a37edae3e4a2aaa552ae3868c6256ecc9b026a12b4f1ec4123247269",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.8300000000",
+        "payoff_multiple": "1.204819",
+        "max_profit_usdc": "51.000000",
+        "size_vs_market_median_24h": "1.992000",
+        "size_vs_volume_24h": "0.012657",
+        "secs_to_deadline": "-2264.0"
+      },
+      "observed": {
+        "max_profit_usdc": "51.000000",
+        "payoff_multiple": "1.204819",
+        "bet_outcome_prob": "0.8300000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.012657",
+        "size_vs_market_median_24h": "1.992000"
+      }
+    },
+    {
+      "observation_id": "9ba14d0457fc2b0e000ab91df36a3635d8630b1410a00f7a0320ecaa761aaee3",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.1699999998",
+        "payoff_multiple": "5.882353",
+        "max_profit_usdc": "445.563530",
+        "size_vs_market_median_24h": "0.730080",
+        "size_vs_volume_24h": "0.004639",
+        "secs_to_deadline": "-2264.0"
+      },
+      "observed": {
+        "max_profit_usdc": "445.563530",
+        "payoff_multiple": "5.882353",
+        "bet_outcome_prob": "0.1699999998",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.004639",
+        "size_vs_market_median_24h": "0.730080"
+      }
+    },
+    {
+      "observation_id": "89508055e72104bb7cbcd437ca74d4f6ebe980811f18603cce3cbf08d550c049",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.8300000006",
+        "payoff_multiple": "1.204819",
+        "max_profit_usdc": "30.060000",
+        "size_vs_market_median_24h": "1.174108",
+        "size_vs_volume_24h": "0.007460",
+        "secs_to_deadline": "-2264.0"
+      },
+      "observed": {
+        "max_profit_usdc": "30.060000",
+        "payoff_multiple": "1.204819",
+        "bet_outcome_prob": "0.8300000006",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.007460",
+        "size_vs_market_median_24h": "1.174108"
+      }
+    },
+    {
+      "observation_id": "6a3efb5df985162ad564cdd907900de223fb3114d17125674fbacda312e38cbe",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.9800000000",
+        "payoff_multiple": "1.020408",
+        "max_profit_usdc": "1.441836",
+        "size_vs_market_median_24h": "36.343602",
+        "size_vs_volume_24h": "0.115124",
+        "secs_to_deadline": "136.0"
+      },
+      "observed": {
+        "max_profit_usdc": "1.441836",
+        "payoff_multiple": "1.020408",
+        "bet_outcome_prob": "0.9800000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.115124",
+        "size_vs_market_median_24h": "36.343602"
+      }
+    },
+    {
+      "observation_id": "2d19d17624d51af0c1711010cfb3536315de168e1ebba53ab88fe24ad8899ef3",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": null,
+        "payoff_multiple": null,
+        "max_profit_usdc": null,
+        "size_vs_market_median_24h": "1.066556",
+        "size_vs_volume_24h": "0.001029",
+        "secs_to_deadline": "-9464.0"
+      },
+      "observed": {
+        "max_profit_usdc": null,
+        "payoff_multiple": null,
+        "bet_outcome_prob": null,
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.001029",
+        "size_vs_market_median_24h": "1.066556"
+      }
+    },
+    {
+      "observation_id": "d06b88365d30ddad301f80a5f2a0880e299413dcdc07c36157ec135af4b884e9",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.9910000000",
+        "payoff_multiple": "1.009082",
+        "max_profit_usdc": "1.450000",
+        "size_vs_market_median_24h": "1.075159",
+        "size_vs_volume_24h": "0.001039",
+        "secs_to_deadline": "-9462.0"
+      },
+      "observed": {
+        "max_profit_usdc": "1.450000",
+        "payoff_multiple": "1.009082",
+        "bet_outcome_prob": "0.9910000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.001039",
+        "size_vs_market_median_24h": "1.075159"
+      }
+    },
+    {
+      "observation_id": "735a9458fc971639fc65c25992cca3e198bda1b7142fdc2799137c87b119237d",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.6900000583",
+        "payoff_multiple": "1.449275",
+        "max_profit_usdc": "1.541400",
+        "size_vs_market_median_24h": "1.106729",
+        "size_vs_volume_24h": "0.008490",
+        "secs_to_deadline": "438.0"
+      },
+      "observed": {
+        "max_profit_usdc": "1.541400",
+        "payoff_multiple": "1.449275",
+        "bet_outcome_prob": "0.6900000583",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.008490",
+        "size_vs_market_median_24h": "1.106729"
+      }
+    },
+    {
+      "observation_id": "61b2f5852bfe5128c58a54f2b4cbbbfa1cf3a23042bb6953c251b282142bebcf",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.6900000285",
+        "payoff_multiple": "1.449275",
+        "max_profit_usdc": "1.630000",
+        "size_vs_market_median_24h": "1.170344",
+        "size_vs_volume_24h": "0.008978",
+        "secs_to_deadline": "438.0"
+      },
+      "observed": {
+        "max_profit_usdc": "1.630000",
+        "payoff_multiple": "1.449275",
+        "bet_outcome_prob": "0.6900000285",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.008978",
+        "size_vs_market_median_24h": "1.170344"
+      }
+    },
+    {
+      "observation_id": "596b0465cbffba6d5da89d41df8299aa253934c5aefdd8068db8341935c95a50",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.5000000000",
+        "payoff_multiple": "2.000000",
+        "max_profit_usdc": "5.000000",
+        "size_vs_market_median_24h": "0.877193",
+        "size_vs_volume_24h": "0.154943",
+        "secs_to_deadline": "-5862.0"
+      },
+      "observed": {
+        "max_profit_usdc": "5.000000",
+        "payoff_multiple": "2.000000",
+        "bet_outcome_prob": "0.5000000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.154943",
+        "size_vs_market_median_24h": "0.877193"
+      }
+    },
+    {
+      "observation_id": "d7ce89689b9a23e007d751c89a609a4e27116f4145acf31ce115e2c9c2abb178",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.9900000000",
+        "payoff_multiple": "1.010101",
+        "max_profit_usdc": "1.500000",
+        "size_vs_market_median_24h": "0.989209",
+        "size_vs_volume_24h": "0.000972",
+        "secs_to_deadline": "-9461.0"
+      },
+      "observed": {
+        "max_profit_usdc": "1.500000",
+        "payoff_multiple": "1.010101",
+        "bet_outcome_prob": "0.9900000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.000972",
+        "size_vs_market_median_24h": "0.989209"
+      }
+    },
+    {
+      "observation_id": "d536bf912e1d1a7b5ab189d5e8f6769b7cb9d1c19e8da99cf2117108d432f545",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.9880000000",
+        "payoff_multiple": "1.012146",
+        "max_profit_usdc": "1.020000",
+        "size_vs_market_median_24h": "0.559419",
+        "size_vs_volume_24h": "0.000550",
+        "secs_to_deadline": "-9461.0"
+      },
+      "observed": {
+        "max_profit_usdc": "1.020000",
+        "payoff_multiple": "1.012146",
+        "bet_outcome_prob": "0.9880000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.000550",
+        "size_vs_market_median_24h": "0.559419"
+      }
+    },
+    {
+      "observation_id": "c2d8509a7878502d0068880c8bbdb9bec3be943de7b2ea25faadfd14a5fb12fb",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.9880000000",
+        "payoff_multiple": "1.012146",
+        "max_profit_usdc": "0.707760",
+        "size_vs_market_median_24h": "0.388171",
+        "size_vs_volume_24h": "0.000382",
+        "secs_to_deadline": "-9461.0"
+      },
+      "observed": {
+        "max_profit_usdc": "0.707760",
+        "payoff_multiple": "1.012146",
+        "bet_outcome_prob": "0.9880000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.000382",
+        "size_vs_market_median_24h": "0.388171"
+      }
+    },
+    {
+      "observation_id": "bc34bcba1cb15d843d4e285fd8565ecb70a94511202531a072acbf8d6ec206cf",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": null,
+        "payoff_multiple": null,
+        "max_profit_usdc": null,
+        "size_vs_market_median_24h": "0.485791",
+        "size_vs_volume_24h": "0.001669",
+        "secs_to_deadline": "139.0"
+      },
+      "observed": {
+        "max_profit_usdc": null,
+        "payoff_multiple": null,
+        "bet_outcome_prob": null,
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.001669",
+        "size_vs_market_median_24h": "0.485791"
+      }
+    },
+    {
+      "observation_id": "b936b8e259ae1a3d8243f718e66e7793de55119226b4f8cb8c3de6ef3927c1f4",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.9880000000",
+        "payoff_multiple": "1.012146",
+        "max_profit_usdc": "1.170000",
+        "size_vs_market_median_24h": "0.641687",
+        "size_vs_volume_24h": "0.000631",
+        "secs_to_deadline": "-9461.0"
+      },
+      "observed": {
+        "max_profit_usdc": "1.170000",
+        "payoff_multiple": "1.012146",
+        "bet_outcome_prob": "0.9880000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.000631",
+        "size_vs_market_median_24h": "0.641687"
+      }
+    },
+    {
+      "observation_id": "aae567436d46aef5d699d5e384e3c9aede78280c6ba89abe321aa160a3ad8ba1",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.9910000001",
+        "payoff_multiple": "1.009082",
+        "max_profit_usdc": "1.000000",
+        "size_vs_market_median_24h": "0.733487",
+        "size_vs_volume_24h": "0.000721",
+        "secs_to_deadline": "-9461.0"
+      },
+      "observed": {
+        "max_profit_usdc": "1.000000",
+        "payoff_multiple": "1.009082",
+        "bet_outcome_prob": "0.9910000001",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.000721",
+        "size_vs_market_median_24h": "0.733487"
+      }
+    },
+    {
+      "observation_id": "a4b7a643d303775ad68b2d99d54f9adc4eb0a91afb8c2c79b407446de80f3710",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": null,
+        "payoff_multiple": null,
+        "max_profit_usdc": null,
+        "size_vs_market_median_24h": "0.763264",
+        "size_vs_volume_24h": "0.002623",
+        "secs_to_deadline": "139.0"
+      },
+      "observed": {
+        "max_profit_usdc": null,
+        "payoff_multiple": null,
+        "bet_outcome_prob": null,
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.002623",
+        "size_vs_market_median_24h": "0.763264"
+      }
+    },
+    {
+      "observation_id": "9e435fbb683def1ac24bd017750d59fb4f3d0ba6349df079e60efdfbd13cfed7",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.9910000001",
+        "payoff_multiple": "1.009082",
+        "max_profit_usdc": "1.000000",
+        "size_vs_market_median_24h": "0.733487",
+        "size_vs_volume_24h": "0.000721",
+        "secs_to_deadline": "-9461.0"
+      },
+      "observed": {
+        "max_profit_usdc": "1.000000",
+        "payoff_multiple": "1.009082",
+        "bet_outcome_prob": "0.9910000001",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.000721",
+        "size_vs_market_median_24h": "0.733487"
+      }
+    },
+    {
+      "observation_id": "511a1ac9cc4324b6325eff7e320e67479760aea2e4f7277d8859b87f650b7101",
+      "order_as_of_contract": "fully_enriched",
+      "field_diffs": [
+        "secs_to_deadline"
+      ],
+      "expected_status": "ok",
+      "observed_status": "ok",
+      "expected": {
+        "bet_outcome_prob": "0.9880000000",
+        "payoff_multiple": "1.012146",
+        "max_profit_usdc": "1.800000",
+        "size_vs_market_median_24h": "0.987210",
+        "size_vs_volume_24h": "0.000970",
+        "secs_to_deadline": "-9461.0"
+      },
+      "observed": {
+        "max_profit_usdc": "1.800000",
+        "payoff_multiple": "1.012146",
+        "bet_outcome_prob": "0.9880000000",
+        "secs_to_deadline": null,
+        "size_vs_volume_24h": "0.000970",
+        "size_vs_market_median_24h": "0.987210"
+      }
+    }
+  ],
+  "notes": [
+    "secs_to_deadline from markets.raw_market_json endDate at known_at<=trade_ts",
+    "denominators use fill_fingerprint match-once prior-24h admitted tape"
+  ]
+}

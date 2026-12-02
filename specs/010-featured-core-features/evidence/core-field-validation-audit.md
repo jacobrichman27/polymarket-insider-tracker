@@ -62,17 +62,18 @@ G-052 Closed requires matrix ready-or-two-gates **and** V1–V3 complete for eve
 | `max_profit_usdc` | shares × (1 − price) when prob set | price 1 → 0 profit; null when prob null |
 | `size_vs_market_median_24h` | notional / median of prior-24h FP-once notionals | empty window → null; single prior; many legs same FP count once |
 | `size_vs_volume_24h` | notional / sum FP-once prior-24h notionals | zero volume → null; **reject** wash-cleaned base; maker+taker pair once |
-| `secs_to_deadline` | end_date − trade_ts | missing end_date → null; end before trade → negative allowed only if Data.md permits—document observed policy |
+| `secs_to_deadline` | end_date − trade_ts from as-of `markets.raw_market_json.endDate` | missing end_date → null; end before trade → negative allowed (observed); `b.v2` rematerialize 2026-12-01 — live **R** 500/0 ([`core-field-recompute-20261202T000931Z.json`](./core-field-recompute-20261202T000931Z.json)); legacy `b.v1` may stay null |
 
 **V1 procedure:** export featured `trade_features` rows with `payload.core`; recompute from admitted `trades` (+ markets end_date when available); write mismatch table (field, rate, examples). Latch required.
 
-### E. §3–§6 derived Core still `not_ready` — **D** until producer wave, then V3
+### E. §3–§6 derived Core — V3 wave A then remaining waves
 
-| Section | Fields | When producer lands, validate |
+| Section | Fields | Status |
 | --- | --- | --- |
-| §3 | `could_outcome_be_knowable`, `is_deadline_contract`, `proposal_pending`, `outcome_rank_in_event`, `price_before` (1m/1h/24h), `price_drift_1h`, `volume_24h_rebuilt`/`volume_1h_rebuilt` | **F** formulas + **R** vs tape/markets; `price_before` windows exclusive of current fill; volumes FP-once admitted tape |
-| §5 | `avg_entry_price`, `fills_in_market_so_far`, `wallet_entry_rank` | Wallet path uses every leg; market ranks use FP-once where Data.md says match grain |
-| §6 | cluster + burst Core set | Cluster IDs stable; burst windows; originator rules; no double-count shared FP |
+| market-context wave | `could_outcome_be_knowable`, `is_deadline_contract`, `proposal_pending`, `price_before` (1m/1h/24h), `price_drift_1h`, `volume_24h_rebuilt`/`volume_1h_rebuilt` | **F** in `test_market_context_core.py`; live **R** under `b.v3` ([`core-field-recompute-20261202T001525Z.json`](./core-field-recompute-20261202T001525Z.json) 500/0) |
+| §3 deferred | `outcome_rank_in_event` | still **D** / `not_ready` |
+| §5 | `avg_entry_price`, `fills_in_market_so_far`, `wallet_entry_rank` | still **D**; wallet path uses every leg; market ranks use FP-once where Data.md says match grain |
+| §6 | cluster + burst Core set (non-gated) | still **D**; Cluster IDs stable; burst windows; originator rules; no double-count shared FP |
 
 ### F. Wallet / funding Core (`gated_wallet_funding`) — V4 **G** then **R**
 

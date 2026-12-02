@@ -1,0 +1,90 @@
+"""Market-context Core producers (knowability, deadline, rebuilt tape)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+
+from polymarket_insider_tracker.ingestor.archive.featuring import (
+    REGIME_NO_PRIVATE_EDGE,
+    REGIME_PRIVATE_EDGE,
+    REGIME_PRIVATE_FACTOR_LEGACY,
+    REGIME_PRIVATE_SETTLEMENT_LEGACY,
+    REGIME_UNKNOWN,
+)
+from polymarket_insider_tracker.ingestor.archive.market_context_core import (
+    MarketContextCoreInputs,
+    TapePricePrint,
+    could_outcome_be_knowable,
+    is_deadline_contract,
+    match_once_price_prints,
+    produce_market_context_core,
+    proposal_pending,
+    yes_equivalent_price,
+)
+
+
+def test_could_outcome_be_knowable_by_regime() -> None:
+    assert could_outcome_be_knowable(None) is None
+    assert could_outcome_be_knowable(REGIME_UNKNOWN) is None
+    assert could_outcome_be_knowable(REGIME_PRIVATE_EDGE) is True
+    assert could_outcome_be_knowable(REGIME_NO_PRIVATE_EDGE) is False
+    assert could_outcome_be_knowable(REGIME_PRIVATE_SETTLEMENT_LEGACY) is None
+    assert could_outcome_be_knowable(REGIME_PRIVATE_FACTOR_LEGACY) is None
+
+
+def test_deadline_and_proposal_helpers() -> None:
+    assert is_deadline_contract("Will X happen by Friday?", end_date_present=True) is True
+    assert is_deadline_contract("Who wins?", end_date_present=False) is False
+    assert proposal_pending({"umaResolutionStatuses": ["proposed"]}) is True
+    assert proposal_pending({"umaResolutionStatuses": []}) is False
+
+
+def test_yes_equivalent_folds_no_leg() -> None:
+    outcomes = {
+        "yes-tok": {"outcome": "Yes"},
+        "no-tok": {"outcome": "No"},
+    }
+    assert yes_equivalent_price(
+        Decimal("0.2"),
+        source_token_id="no-tok",
+        target_token_id="yes-tok",
+        token_outcomes=outcomes,
+    ) == Decimal("0.8")
+
+
+def test_market_context_volumes_and_price_before() -> None:
+    ts = datetime(2026, 11, 30, 12, tzinfo=UTC)
+    prints = match_once_price_prints(
+        [
+            TapePricePrint(ts - timedelta(minutes=30), "tok", Decimal("0.40"), "fp-a"),
+            TapePricePrint(ts - timedelta(minutes=30), "tok", Decimal("0.40"), "fp-a"),
+            TapePricePrint(ts - timedelta(hours=2), "tok", Decimal("0.35"), "fp-b"),
+            TapePricePrint(ts - timedelta(hours=30), "tok", Decimal("0.31"), "fp-c"),
+        ]
+    )
+    result = produce_market_context_core(
+        MarketContextCoreInputs(
+            trade_ts=ts,
+            trade_price=Decimal("0.42"),
+            trade_token_id="tok",
+            regime="private_edge_possible",
+            question="Will it rain by noon?",
+            end_date_present=True,
+            raw_market_json={"umaResolutionStatuses": []},
+            token_outcomes={"tok": {"outcome": "Yes"}},
+            volume_notionals_1h_fp_once=[Decimal("10"), Decimal("5")],
+            volume_notionals_24h_fp_once=[Decimal("10"), Decimal("5"), Decimal("20")],
+            prior_prints_fp_once=prints,
+        )
+    )
+    assert result.status == "ok"
+    assert result.values["could_outcome_be_knowable"] is True
+    assert result.values["is_deadline_contract"] is True
+    assert result.values["proposal_pending"] is False
+    assert result.values["volume_1h_rebuilt"] == Decimal("15.000000")
+    assert result.values["volume_24h_rebuilt"] == Decimal("35.000000")
+    assert result.values["price_before_1m"] == Decimal("0.400000")
+    assert result.values["price_before_1h"] == Decimal("0.350000")
+    assert result.values["price_before_24h"] == Decimal("0.310000")
+    assert result.values["price_drift_1h"] == Decimal("0.070000")

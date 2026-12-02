@@ -1,0 +1,15 @@
+{
+  "checked_at": "2026-12-02T00:15:25.100147+00:00",
+  "mode": "live",
+  "database_host_hint": "localhost",
+  "feature_version": "b.v3",
+  "row_count": 500,
+  "mismatch_count": 0,
+  "mismatches": [],
+  "notes": [
+    "secs_to_deadline from markets.raw_market_json endDate at known_at<=trade_ts",
+    "denominators use fill_fingerprint match-once prior windows admitted tape",
+    "\u00a73 wave-A fields included under feature_version b.v3+",
+    "scoped to feature_version so legacy rows are excluded"
+  ]
+}

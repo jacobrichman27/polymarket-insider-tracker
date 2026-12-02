@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scratch-only: insert ``fully_enriched`` Core snapshots for pre-Core ``live_as_of`` rows.
 
-``live_as_of`` is immutable. Rows written before §2 Core landed only have
+``live_as_of`` is immutable. Rows written before Core landed only have
 ``{"strength": ...}``. For strong fingerprints, a later materialize pass inserts
 ``fully_enriched`` with Core (same path as enrichment rematerialize).
 
@@ -15,17 +15,14 @@ import asyncio
 import os
 import sys
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from polymarket_insider_tracker.ingestor.archive.single_trade_core import (
-    SingleTradeCoreInputs,
-    match_once_notionals,
-    produce_single_trade_core,
+from polymarket_insider_tracker.ingestor.archive.core_snapshot_build import (
+    build_core_producer_result,
 )
 from polymarket_insider_tracker.ingestor.archive.trade_features import merge_core_payload
 from polymarket_insider_tracker.storage.database import create_async_db_engine
@@ -39,23 +36,16 @@ _SELECT = text("""
       tf.feature_version,
       tf.enrichment_budget_version,
       tf.fingerprint_version,
-      tf.payload ->> 'strength' AS strength,
-      t.side,
-      t.price,
-      t.size_shares,
-      t.notional_usdc,
-      t.condition_id
+      tf.payload ->> 'strength' AS strength
     FROM trade_features tf
-    JOIN trades t
-      ON t.observation_id = tf.observation_id
-     AND t.trade_ts = tf.trade_ts
     WHERE tf.order_as_of_contract = 'live_as_of'
       AND tf.payload -> 'core' IS NULL
-      AND tf.payload ->> 'strength' = 'strong'
+      AND COALESCE(tf.payload ->> 'strength', '') = 'strong'
       AND NOT EXISTS (
         SELECT 1
         FROM trade_features fe
         WHERE fe.observation_id = tf.observation_id
+          AND fe.trade_ts = tf.trade_ts
           AND fe.feature_version = tf.feature_version
           AND fe.order_as_of_contract = 'fully_enriched'
       )
@@ -82,7 +72,7 @@ async def _dry(database_url: str, *, limit: int) -> int:
     try:
         async with factory() as session:
             rows = list((await session.execute(_SELECT, {"limit_n": limit})).mappings())
-        print(f"dry_run would insert fully_enriched for {len(rows)} strong live_as_of rows")
+        print(f"dry_run would insert fully_enriched for {len(rows)} rows")
         return 0
     finally:
         await engine.dispose()
@@ -96,7 +86,7 @@ async def _run(database_url: str, *, limit: int) -> int:
         async with factory() as session:
             rows = list((await session.execute(_SELECT, {"limit_n": limit})).mappings())
             for row in rows:
-                if await _insert_one(session, row):
+                if await _insert_one(session, dict(row)):
                     inserted += 1
             await session.commit()
         print(f"inserted_fully_enriched={inserted} candidates={len(rows)}")
@@ -106,25 +96,13 @@ async def _run(database_url: str, *, limit: int) -> int:
 
 
 async def _insert_one(session: AsyncSession, row: Mapping[str, Any]) -> bool:
-    notionals = await _window_notionals(
-        session,
-        condition_id=str(row["condition_id"]),
-        trade_ts=row["trade_ts"],
+    trade = await session.get(
+        TradeModel,
+        {"trade_ts": row["trade_ts"], "observation_id": str(row["observation_id"])},
     )
-    volume = sum(notionals, start=Decimal(0)) if notionals else None
-    side = str(row["side"] or "")
-    core = produce_single_trade_core(
-        SingleTradeCoreInputs(
-            price=Decimal(str(row["price"])),
-            size_shares=Decimal(str(row["size_shares"])),
-            notional_usdc=Decimal(str(row["notional_usdc"])),
-            exposure_increases=side.upper() == "BUY",
-            trade_ts=row["trade_ts"],
-            end_date=None,
-            market_notionals_fp_once=notionals,
-            market_volume_fp_once=volume,
-        )
-    )
+    if trade is None:
+        return False
+    core = await build_core_producer_result(session, trade)
     payload = merge_core_payload(
         {"strength": row["strength"]},
         core_values=core.values,
@@ -140,21 +118,6 @@ async def _insert_one(session: AsyncSession, row: Mapping[str, Any]) -> bool:
         materialized_at=datetime.now(UTC),
     )
     return created is not None
-
-
-async def _window_notionals(
-    session: AsyncSession, *, condition_id: str, trade_ts: datetime
-) -> list[Decimal]:
-    window_start = trade_ts - timedelta(hours=24)
-    result = await session.execute(
-        select(TradeModel.fill_fingerprint, TradeModel.notional_usdc)
-        .where(TradeModel.condition_id == condition_id)
-        .where(TradeModel.trade_ts >= window_start)
-        .where(TradeModel.trade_ts < trade_ts)
-        .where(TradeModel.fill_fingerprint.is_not(None))
-    )
-    pairs = [(str(fp), Decimal(n)) for fp, n in result.all() if fp is not None and n is not None]
-    return match_once_notionals(pairs)
 
 
 def _parser() -> argparse.ArgumentParser:

@@ -1,4 +1,4 @@
-"""Data.md §2 single-trade Core producers."""
+"""Single-trade Core producers (prob, payoff, size ratios, deadline secs)."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def compare_core_fields(
 
 
 def produce_single_trade_core(inputs: SingleTradeCoreInputs) -> ProducerResult:
-    """Materialize §2 single-trade Core fields; reject wash-cleaned volume (FR-011)."""
+    """Materialize single-trade Core fields; reject wash-cleaned volume (FR-011)."""
     if inputs.wash_cleaned_denominator:
         return ProducerResult(status="rejected_wash_denominator", values=_empty_fields())
     bet_prob = _bet_prob(inputs)

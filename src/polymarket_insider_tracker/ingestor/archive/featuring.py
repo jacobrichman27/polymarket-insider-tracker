@@ -25,6 +25,9 @@ from polymarket_insider_tracker.storage.repos import (
 
 __all__ = [
     "FeaturingDecision",
+    "REGIME_NO_PRIVATE_EDGE",
+    "REGIME_PRIVATE_EDGE",
+    "REGIME_UNKNOWN",
     "cancel_featuring_background_tasks",
     "enqueue_hot_backfill_for_market",
     "evaluate_featuring",

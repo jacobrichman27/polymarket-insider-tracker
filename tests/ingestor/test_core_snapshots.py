@@ -22,7 +22,12 @@ from polymarket_insider_tracker.ingestor.archive.single_trade_core import (
 )
 from polymarket_insider_tracker.ingestor.archive.trade_features import merge_core_payload
 from polymarket_insider_tracker.storage.models import TradeFeaturesModel
-from tests.ingestor.featured_enrichment_harness import memory_factory, stamp, trade_row
+from tests.ingestor.featured_enrichment_harness import (
+    market_row,
+    memory_factory,
+    stamp,
+    trade_row,
+)
 
 
 def _as_payload_dict(payload: object) -> dict[str, Any]:
@@ -195,6 +200,13 @@ async def test_live_as_of_immutable_fully_enriched_gains_core() -> None:
     async with factory() as session:
         trade = trade_row(observation_id="obs-core", trade_ts=ts, price="0.40", size="1000")
         session.add(trade)
+        session.add(
+            market_row(
+                condition_id="cond-1",
+                known_at=ts - timedelta(hours=1),
+                raw_market_json={"endDate": "2026-11-25T14:00:00Z"},
+            )
+        )
         await session.flush()
         archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
         context = ArmContext(
@@ -215,6 +227,10 @@ async def test_live_as_of_immutable_fully_enriched_gains_core() -> None:
         assert live_payload["strength"] == "weak"
         assert live_payload["core"]["status"] == "ok"
         assert live_payload["core"]["fields"]["bet_outcome_prob"] == "0.40"
+        assert live_payload["core"]["fields"]["secs_to_deadline"] == 7200.0
+        assert live_payload["core"]["fields"]["could_outcome_be_knowable"] is True
+        assert live_payload["core"]["fields"]["is_deadline_contract"] is False
+        assert live_payload["core"]["fields"]["proposal_pending"] is False
         frozen = dict(live_payload)
         trade.log_index = 3
         await apply_observation_fingerprint(context, receipt_status="ok")
@@ -234,4 +250,5 @@ async def test_live_as_of_immutable_fully_enriched_gains_core() -> None:
         fully = _as_payload_dict(by_contract["fully_enriched"].payload)
         assert fully["strength"] == "strong"
         assert fully["core"]["fields"]["bet_outcome_prob"] == "0.40"
+        assert fully["core"]["fields"]["secs_to_deadline"] == 7200.0
     await engine.dispose()

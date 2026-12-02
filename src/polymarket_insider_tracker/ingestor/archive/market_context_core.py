@@ -1,0 +1,175 @@
+"""Trade-time market-context Core producers (knowability, deadline, tape)."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
+from polymarket_insider_tracker.ingestor.archive.featuring import (
+    REGIME_NO_PRIVATE_EDGE,
+    REGIME_PRIVATE_EDGE,
+    REGIME_UNKNOWN,
+)
+
+__all__ = [
+    "MarketContextCoreInputs",
+    "TapePricePrint",
+    "could_outcome_be_knowable",
+    "is_deadline_contract",
+    "match_once_price_prints",
+    "price_before_at_lag",
+    "produce_market_context_core",
+    "proposal_pending",
+    "yes_equivalent_price",
+]
+
+
+@dataclass(frozen=True)
+class TapePricePrint:
+    trade_ts: datetime
+    token_id: str
+    price: Decimal
+    fill_fingerprint: str
+
+
+@dataclass(frozen=True)
+class MarketContextCoreInputs:
+    trade_ts: datetime
+    trade_price: Decimal
+    trade_token_id: str
+    regime: str | None
+    question: str | None
+    end_date_present: bool
+    raw_market_json: object | None
+    token_outcomes: object | None
+    volume_notionals_1h_fp_once: Sequence[Decimal]
+    volume_notionals_24h_fp_once: Sequence[Decimal]
+    prior_prints_fp_once: Sequence[TapePricePrint]
+
+
+def produce_market_context_core(inputs: MarketContextCoreInputs) -> ProducerResult:
+    """Materialize market-context Core fields; nulls stay explicit."""
+    before_1m = price_before_at_lag(inputs, lag=timedelta(minutes=1))
+    before_1h = price_before_at_lag(inputs, lag=timedelta(hours=1))
+    before_24h = price_before_at_lag(inputs, lag=timedelta(hours=24))
+    values: dict[str, Any] = {
+        "could_outcome_be_knowable": could_outcome_be_knowable(inputs.regime),
+        "is_deadline_contract": is_deadline_contract(
+            inputs.question, end_date_present=inputs.end_date_present
+        ),
+        "proposal_pending": proposal_pending(inputs.raw_market_json),
+        "volume_1h_rebuilt": _sum_volume(inputs.volume_notionals_1h_fp_once),
+        "volume_24h_rebuilt": _sum_volume(inputs.volume_notionals_24h_fp_once),
+        "price_before_1m": before_1m,
+        "price_before_1h": before_1h,
+        "price_before_24h": before_24h,
+        "price_drift_1h": _drift(inputs.trade_price, before_1h),
+    }
+    return ProducerResult(status="ok", values=values)
+
+
+def could_outcome_be_knowable(regime: str | None) -> bool | None:
+    """Map current knowability vocabulary only; unrecognized/legacy → null."""
+    if regime is None or regime == REGIME_UNKNOWN:
+        return None
+    if regime == REGIME_PRIVATE_EDGE:
+        return True
+    if regime == REGIME_NO_PRIVATE_EDGE:
+        return False
+    return None
+
+
+def is_deadline_contract(question: str | None, *, end_date_present: bool) -> bool:
+    text = f" {question or ''} ".lower()
+    cues = (" by ", " before ", " until ", " ahead of ")
+    if any(cue in text for cue in cues):
+        return True
+    return end_date_present and "will " in text
+
+
+def proposal_pending(raw_market_json: object | None) -> bool:
+    if not isinstance(raw_market_json, Mapping):
+        return False
+    statuses = raw_market_json.get("umaResolutionStatuses")
+    if not isinstance(statuses, Sequence) or isinstance(statuses, (str, bytes)):
+        return False
+    return any(str(item).lower() == "proposed" for item in statuses)
+
+
+def price_before_at_lag(inputs: MarketContextCoreInputs, *, lag: timedelta) -> Decimal | None:
+    cutoff = inputs.trade_ts - lag
+    for print_row in inputs.prior_prints_fp_once:
+        if print_row.trade_ts > cutoff:
+            continue
+        equiv = yes_equivalent_price(
+            print_row.price,
+            source_token_id=print_row.token_id,
+            target_token_id=inputs.trade_token_id,
+            token_outcomes=inputs.token_outcomes,
+        )
+        if equiv is not None:
+            return equiv.quantize(Decimal("0.000001"))
+    return None
+
+
+def yes_equivalent_price(
+    price: Decimal,
+    *,
+    source_token_id: str,
+    target_token_id: str,
+    token_outcomes: object | None,
+) -> Decimal | None:
+    if source_token_id == target_token_id:
+        return price
+    source = _outcome_label(token_outcomes, source_token_id)
+    target = _outcome_label(token_outcomes, target_token_id)
+    if source is None or target is None:
+        return None
+    pair = {source.lower(), target.lower()}
+    if pair != {"yes", "no"}:
+        return None
+    if source.lower() == target.lower():
+        return price
+    return Decimal(1) - price
+
+
+def match_once_price_prints(rows: Sequence[TapePricePrint]) -> list[TapePricePrint]:
+    """Keep the most recent print per fingerprint (rows must be newest-first)."""
+    paired = [(row.fill_fingerprint, row) for row in rows]
+    # reuse fingerprint order: first occurrence wins
+    seen: set[str] = set()
+    out: list[TapePricePrint] = []
+    for fingerprint, row in paired:
+        if fingerprint in seen:
+            continue
+        seen.add(fingerprint)
+        out.append(row)
+    return out
+
+
+def _sum_volume(notionals: Sequence[Decimal]) -> Decimal | None:
+    if not notionals:
+        return None
+    return sum(notionals, start=Decimal(0)).quantize(Decimal("0.000001"))
+
+
+def _drift(trade_price: Decimal, before: Decimal | None) -> Decimal | None:
+    if before is None:
+        return None
+    return (trade_price - before).quantize(Decimal("0.000001"))
+
+
+def _outcome_label(token_outcomes: object | None, token_id: str) -> str | None:
+    if not isinstance(token_outcomes, Mapping):
+        return None
+    entry = token_outcomes.get(token_id)
+    if isinstance(entry, Mapping):
+        label = entry.get("outcome")
+        return str(label) if label is not None else None
+    if entry is None:
+        return None
+    return str(entry)

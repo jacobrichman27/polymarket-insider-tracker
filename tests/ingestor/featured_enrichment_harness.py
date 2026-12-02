@@ -63,6 +63,7 @@ def market_row(
     known_at: datetime,
     regime: str = "private_edge_possible",
     policy_version: str = KNOWABILITY_POLICY_VERSION,
+    raw_market_json: object | None = None,
 ) -> MarketVersionModel:
     return MarketVersionModel(
         condition_id=condition_id,
@@ -75,7 +76,7 @@ def market_row(
         knowability_label_source="test",
         knowability_policy_version=policy_version,
         source_version="t",
-        raw_market_json=None,
+        raw_market_json=raw_market_json,
     )
 
 

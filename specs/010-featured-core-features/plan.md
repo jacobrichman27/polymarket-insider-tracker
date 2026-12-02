@@ -130,7 +130,15 @@ Field-family coverage, edge strata, and script list live in the evidence checkli
 
 1. Ship `scripts/core_v2_join_honesty_spotcheck.py` (+ `core_v2_audit` helpers) — receipt locator honesty, markets as-of vs latest leak, gamma status vs asof presence, light tape identity sample — **done**.  
 2. Live scratch receipt — **done** ([`evidence/core-v2-join-honesty-20261201T234824Z.json`](./evidence/core-v2-join-honesty-20261201T234824Z.json)).  
-3. Note: `endDate` is present on as-of `raw_market_json` (500/500 in sample); wiring it into §2 `secs_to_deadline` materialization remains a follow-on producer tweak, not a V2 blocker.
+3. Note: `endDate` is present on as-of `raw_market_json` (500/500 in sample).  
+4. Follow-on: wire trade-time `endDate` into §2 `secs_to_deadline` — **done**.  
+5. Rematerialize under `ARCHIVE_FEATURE_VERSION=b.v2` via `scripts/core_rematerialize_snapshots.py` — **done on scratch** (500 live + 500 fully_enriched; V1 recompute [`evidence/core-field-recompute-20261202T000931Z.json`](./evidence/core-field-recompute-20261202T000931Z.json) 500/0). Legacy `b.v1` rows remain historical.
+
+### V3 deliverables (wave A)
+
+1. Market-context Core producers in `market_context_core` + shared `core_snapshot_build` (volumes, price_before/drift, knowability/deadline/proposal) — **done**.  
+2. Default `ARCHIVE_FEATURE_VERSION=b.v3`; rematerialize + live recompute on scratch — **done** ([`evidence/core-field-recompute-20261202T001525Z.json`](./evidence/core-field-recompute-20261202T001525Z.json) 500/0; prior-print order stabilized by `trade_ts, fill_fingerprint, observation_id`).  
+3. Defer `outcome_rank_in_event`, §5, §6 derived Core to later waves.
 
 ## Complexity Tracking
 

@@ -1,0 +1,25 @@
+---
+description: Name code after domain concepts, not internal doc/process labels
+alwaysApply: true
+---
+
+# Domain naming (no internal labels)
+
+Do not name modules, types, functions, variables, test files, or script identifiers after **internal** planning or document structure.
+
+Forbidden as identifiers (non-exhaustive):
+- Data.md / spec section numbers: `section3`, `Section3Core`, `§2`, `secs2_`
+- Spec Kit story/task labels: `US3`, `T025`, `wave_a` as a type/module name
+- Validation-wave shorthand used as a producer name: prefer the domain (`market_context`) over `v3_fields`
+
+Prefer durable domain language:
+- `market_context_core`, `MarketContextCoreInputs`, `produce_market_context_core`
+- `single_trade_core`, `SingleTradeCoreInputs`
+- Shared vocabulary constants (`REGIME_PRIVATE_EDGE`) over duplicated string sets
+
+Allowed (not “internal names”):
+- Citing Data.md §§ / FR-IDs in **comments, specs, matrix `section` columns, and evidence prose**
+- Product terms that are real domain vocabulary (e.g. Priority=`Core` in `trade_features` / producer names when that is the field family)
+- Version pins that are runtime contracts (`feature_version=b.v3`, `knowability.v5`)
+
+When renaming or adding producers, grep for `section[0-9]`, `Section[0-9]`, and story-id prefixes before landing.
