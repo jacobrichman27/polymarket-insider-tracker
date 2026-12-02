@@ -12,6 +12,12 @@ from polymarket_insider_tracker.constants import (
     REGIME_PRIVATE_SETTLEMENT_LEGACY,
     REGIME_UNKNOWN,
 )
+from polymarket_insider_tracker.ingestor.archive.core_bias import (
+    BIAS_PRIOR_PRINTS_LIMIT,
+    BIAS_REGIME_UNMAPPED,
+    FIELD_OK,
+    STATUS_DEGRADED,
+)
 from polymarket_insider_tracker.ingestor.archive.market_context_core import (
     MarketContextCoreInputs,
     TapePricePrint,
@@ -102,3 +108,58 @@ def test_market_context_volumes_and_price_before() -> None:
     assert result.values["price_before_1h"] == Decimal("0.350000")
     assert result.values["price_before_24h"] == Decimal("0.310000")
     assert result.values["price_drift_1h"] == Decimal("0.070000")
+    assert result.field_status["price_before_24h"] == FIELD_OK
+
+
+def test_prior_prints_limit_nulls_blocked_lags() -> None:
+    ts = datetime(2026, 11, 30, 12, tzinfo=UTC)
+    prints = [
+        TapePricePrint(ts - timedelta(minutes=30), "tok", Decimal("0.40"), "fp-a"),
+        TapePricePrint(ts - timedelta(hours=2), "tok", Decimal("0.35"), "fp-b"),
+    ]
+    result = produce_market_context_core(
+        MarketContextCoreInputs(
+            trade_ts=ts,
+            trade_price=Decimal("0.42"),
+            trade_token_id="tok",
+            regime=REGIME_PRIVATE_EDGE,
+            question="Will it rain?",
+            end_date_present=False,
+            raw_market_json=None,
+            token_outcomes={"tok": {"outcome": "Yes"}},
+            volume_notionals_1h_fp_once=[],
+            volume_notionals_24h_fp_once=[],
+            prior_prints_fp_once=prints,
+            prior_prints_truncated=True,
+        )
+    )
+    assert result.status == STATUS_DEGRADED
+    assert result.values["price_before_1m"] == Decimal("0.400000")
+    assert result.values["price_before_1h"] == Decimal("0.350000")
+    assert result.values["price_before_24h"] is None
+    assert result.field_status["price_before_1m"] == FIELD_OK
+    assert result.field_status["price_before_1h"] == FIELD_OK
+    assert result.field_status["price_before_24h"] == BIAS_PRIOR_PRINTS_LIMIT
+    assert result.field_status["price_drift_1h"] == FIELD_OK
+
+
+def test_legacy_regime_marks_could_outcome_unmapped() -> None:
+    ts = datetime(2026, 11, 30, 12, tzinfo=UTC)
+    result = produce_market_context_core(
+        MarketContextCoreInputs(
+            trade_ts=ts,
+            trade_price=Decimal("0.5"),
+            trade_token_id="tok",
+            regime=REGIME_PRIVATE_SETTLEMENT_LEGACY,
+            question="Q",
+            end_date_present=False,
+            raw_market_json=None,
+            token_outcomes=None,
+            volume_notionals_1h_fp_once=[],
+            volume_notionals_24h_fp_once=[],
+            prior_prints_fp_once=[],
+        )
+    )
+    assert result.status == STATUS_DEGRADED
+    assert result.values["could_outcome_be_knowable"] is None
+    assert result.field_status["could_outcome_be_knowable"] == BIAS_REGIME_UNMAPPED

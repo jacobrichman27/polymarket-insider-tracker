@@ -137,6 +137,7 @@ async def _core_snapshot_payload(
         {"strength": result.strength},
         core_values=core.values,
         core_status=core.status,
+        field_status=core.field_status,
     )
 
 

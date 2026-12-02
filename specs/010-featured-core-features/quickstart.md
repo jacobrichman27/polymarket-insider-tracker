@@ -44,7 +44,7 @@ On scratch Postgres only:
 
 Run this whenever Core producer **meaning** changes (new fields, formula/null-rule change, tape ordering contract, regime mapping). Do **not** overwrite frozen `live_as_of` under an old `feature_version`.
 
-1. Bump `DEFAULT_FEATURE_VERSION` in `archive_defaults.py` and `.env.example` (e.g. `b.v3` → `b.v4`); update the default assertion in `tests/test_config.py`.
+1. Bump `DEFAULT_FEATURE_VERSION` in `archive_defaults.py` and `.env.example` (e.g. `b.v3` → `b.v4`); update the default assertion in `tests/test_config.py`. Include `field_status` / bias-reason changes per [`contracts/core-field-honesty.md`](./contracts/core-field-honesty.md).
 2. Update matrix `producer` / `evidence` for touched Core rows; keep legacy versions historical.
 3. Force the new pin in the shell (uv `--env-file` does **not** override an already-exported `ARCHIVE_FEATURE_VERSION`):
 

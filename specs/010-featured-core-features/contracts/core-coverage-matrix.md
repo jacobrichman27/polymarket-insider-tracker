@@ -66,9 +66,9 @@ Inventory authored for US1 (T004/T013). Rows with `not_ready` are staged until l
 | `source` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
 | `raw_row_json` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
 | `wallet_history_complete`, `archive_start_at` | 1 | trades | wallet_funding_core | required on admitted trade or null with documented miss | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
-| `bet_outcome_prob` | 2 | trade_features | single_trade_core | null when producer status not ok; never fake-ok | ready | tests/ingestor/test_core_snapshots.py |
-| `payoff_multiple` | 2 | trade_features | single_trade_core | null when producer status not ok; never fake-ok | ready | tests/ingestor/test_core_snapshots.py |
-| `max_profit_usdc` | 2 | trade_features | single_trade_core | null when producer status not ok; never fake-ok | ready | tests/ingestor/test_core_snapshots.py |
+| `bet_outcome_prob` | 2 | trade_features | single_trade_core | null + `field_status=buy_side_exposure_proxy` when not BUY; never fake-ok | ready | tests/ingestor/test_core_snapshots.py; core-field-honesty |
+| `payoff_multiple` | 2 | trade_features | single_trade_core | null + `field_status=buy_side_exposure_proxy` when not BUY; never fake-ok | ready | tests/ingestor/test_core_snapshots.py; core-field-honesty |
+| `max_profit_usdc` | 2 | trade_features | single_trade_core | null + `field_status=buy_side_exposure_proxy` when not BUY; never fake-ok | ready | tests/ingestor/test_core_snapshots.py; core-field-honesty |
 | `size_vs_market_median_24h` | 2 | trade_features | single_trade_core | null when producer status not ok; never fake-ok | ready | tests/ingestor/test_core_snapshots.py (admitted-tape FP-once) |
 | `size_vs_volume_24h` | 2 | trade_features | single_trade_core | null when producer status not ok; never fake-ok | ready | tests/ingestor/test_core_snapshots.py (rejects wash denominator) |
 | `secs_to_deadline` | 2 | trade_features | single_trade_core | null when end_date missing at trade_ts | ready | tests/ingestor/test_core_snapshots.py |
@@ -82,14 +82,14 @@ Inventory authored for US1 (T004/T013). Rows with `not_ready` are staged until l
 | `info_knowability_regime` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
 | `knowability_label_source` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
 | `knowability_confidence`, `knowability_model_version` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
-| `could_outcome_be_knowable` | 3 | trade_features | market_context_core | null when regime unknown/missing; never fake-ok | ready | tests/ingestor/test_market_context_core.py; rematerialize `b.v3` |
+| `could_outcome_be_knowable` | 3 | trade_features | market_context_core | null when unknown/missing (`ok`); legacy unmapped → `field_status=regime_unmapped` | ready | tests/ingestor/test_market_context_core.py; core-field-honesty `b.v4` |
 | `is_deadline_contract` | 3 | trade_features | market_context_core | boolean from question cues / endDate presence | ready | tests/ingestor/test_market_context_core.py; rematerialize `b.v3` |
 | `uma_resolution_status` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
 | `proposal_pending` | 3 | trade_features | market_context_core | false when UMA statuses missing; true on proposed | ready | tests/ingestor/test_market_context_core.py; rematerialize `b.v3` |
 | `market_created_at`, `end_date` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
 | `outcome_rank_in_event` | 3 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending:US3+ wave B |
-| `price_before` (1 min, 1 h, 24 h) | 3 | trade_features | market_context_core | null when no prior FP-once print ≤ lag; yes-equivalent fold | ready | tests/ingestor/test_market_context_core.py; rematerialize `b.v3` |
-| `price_drift_1h` | 3 | trade_features | market_context_core | null when `price_before_1h` null | ready | tests/ingestor/test_market_context_core.py; rematerialize `b.v3` |
+| `price_before` (1 min, 1 h, 24 h) | 3 | trade_features | market_context_core | null when no prior FP-once print ≤ lag (`ok`); cap-bind → null + `prior_prints_limit` | ready | tests/ingestor/test_market_context_core.py; core-field-honesty `b.v4` |
+| `price_drift_1h` | 3 | trade_features | market_context_core | null when `price_before_1h` null; inherits `prior_prints_limit` when 1h blocked | ready | tests/ingestor/test_market_context_core.py; core-field-honesty `b.v4` |
 | `volume_24h_rebuilt`, `volume_1h_rebuilt` | 3 | trade_features | market_context_core | null when empty FP-once window; never wash-cleaned | ready | tests/ingestor/test_market_context_core.py; rematerialize `b.v3` |
 | `owner_address`, `wallet_type` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
 | `wallet_created_at` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |

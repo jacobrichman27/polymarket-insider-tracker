@@ -13,15 +13,23 @@ from polymarket_insider_tracker.constants import (
     REGIME_PRIVATE_EDGE,
     REGIME_UNKNOWN,
 )
+from polymarket_insider_tracker.ingestor.archive.core_bias import (
+    BIAS_PRIOR_PRINTS_LIMIT,
+    BIAS_REGIME_UNMAPPED,
+    FIELD_OK,
+    core_status_from_fields,
+)
 from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
 
 __all__ = [
     "PRIOR_PRINTS_LIMIT",
+    "PRIOR_PRINTS_LOOKBACK",
     "PRIOR_PRINTS_ORDER_SQL",
     "MarketContextCoreInputs",
     "TapePricePrint",
     "could_outcome_be_knowable",
     "is_deadline_contract",
+    "lag_blocked_by_prior_prints_limit",
     "match_once_price_prints",
     "price_before_at_lag",
     "produce_market_context_core",
@@ -33,6 +41,14 @@ __all__ = [
 # Shared rematerialize/recompute contract: newest-first, then FP/obs tie-breaks.
 PRIOR_PRINTS_ORDER_SQL = "trade_ts DESC, fill_fingerprint ASC, observation_id ASC"
 PRIOR_PRINTS_LIMIT = 5000
+# Longest Core price_before lag; query must cover this window.
+PRIOR_PRINTS_LOOKBACK = timedelta(hours=24)
+
+_PRICE_LAGS: tuple[tuple[str, timedelta], ...] = (
+    ("price_before_1m", timedelta(minutes=1)),
+    ("price_before_1h", timedelta(hours=1)),
+    ("price_before_24h", timedelta(hours=24)),
+)
 
 
 @dataclass(frozen=True)
@@ -57,27 +73,48 @@ class MarketContextCoreInputs:
     volume_notionals_1h_fp_once: Sequence[Decimal]
     volume_notionals_24h_fp_once: Sequence[Decimal]
     prior_prints_fp_once: Sequence[TapePricePrint]
+    prior_prints_truncated: bool = False
 
 
 def produce_market_context_core(inputs: MarketContextCoreInputs) -> ProducerResult:
-    """Materialize market-context Core fields; nulls stay explicit."""
-    before_1m = price_before_at_lag(inputs, lag=timedelta(minutes=1))
-    before_1h = price_before_at_lag(inputs, lag=timedelta(hours=1))
-    before_24h = price_before_at_lag(inputs, lag=timedelta(hours=24))
+    """Materialize market-context Core fields; bias reasons explain non-ok nulls."""
+    field_status: dict[str, str] = {}
     values: dict[str, Any] = {
-        "could_outcome_be_knowable": could_outcome_be_knowable(inputs.regime),
+        "could_outcome_be_knowable": _could_outcome(inputs.regime, field_status),
         "is_deadline_contract": is_deadline_contract(
             inputs.question, end_date_present=inputs.end_date_present
         ),
         "proposal_pending": proposal_pending(inputs.raw_market_json),
         "volume_1h_rebuilt": _sum_volume(inputs.volume_notionals_1h_fp_once),
         "volume_24h_rebuilt": _sum_volume(inputs.volume_notionals_24h_fp_once),
-        "price_before_1m": before_1m,
-        "price_before_1h": before_1h,
-        "price_before_24h": before_24h,
-        "price_drift_1h": _drift(inputs.trade_price, before_1h),
     }
-    return ProducerResult(status="ok", values=values)
+    field_status["is_deadline_contract"] = FIELD_OK
+    field_status["proposal_pending"] = FIELD_OK
+    field_status["volume_1h_rebuilt"] = FIELD_OK
+    field_status["volume_24h_rebuilt"] = FIELD_OK
+    before = _price_before_fields(inputs, field_status)
+    values.update(before)
+    values["price_drift_1h"] = _drift(inputs.trade_price, before["price_before_1h"])
+    field_status["price_drift_1h"] = field_status["price_before_1h"]
+    status = core_status_from_fields(field_status)
+    return ProducerResult(status=status, values=values, field_status=field_status)
+
+
+def lag_blocked_by_prior_prints_limit(
+    *,
+    truncated: bool,
+    prints: Sequence[TapePricePrint],
+    trade_ts: datetime,
+    lag: timedelta,
+) -> bool:
+    """True when the row cap may hide the definitional last print at ``lag``."""
+    if not truncated:
+        return False
+    cutoff = trade_ts - lag
+    if not prints:
+        return True
+    oldest = min(row.trade_ts for row in prints)
+    return oldest > cutoff
 
 
 def could_outcome_be_knowable(regime: str | None) -> bool | None:
@@ -162,6 +199,43 @@ def match_once_price_prints(rows: Sequence[TapePricePrint]) -> list[TapePricePri
         seen.add(row.fill_fingerprint)
         out.append(row)
     return out
+
+
+def _could_outcome(regime: str | None, field_status: dict[str, str]) -> bool | None:
+    value = could_outcome_be_knowable(regime)
+    if value is None and regime not in (None, REGIME_UNKNOWN):
+        field_status["could_outcome_be_knowable"] = BIAS_REGIME_UNMAPPED
+        return None
+    field_status["could_outcome_be_knowable"] = FIELD_OK
+    return value
+
+
+def _price_before_fields(
+    inputs: MarketContextCoreInputs, field_status: dict[str, str]
+) -> dict[str, Decimal | None]:
+    out: dict[str, Decimal | None] = {}
+    for field_id, lag in _PRICE_LAGS:
+        out[field_id] = _price_before_field(inputs, field_id, lag, field_status)
+    return out
+
+
+def _price_before_field(
+    inputs: MarketContextCoreInputs,
+    field_id: str,
+    lag: timedelta,
+    field_status: dict[str, str],
+) -> Decimal | None:
+    blocked = lag_blocked_by_prior_prints_limit(
+        truncated=inputs.prior_prints_truncated,
+        prints=inputs.prior_prints_fp_once,
+        trade_ts=inputs.trade_ts,
+        lag=lag,
+    )
+    if blocked:
+        field_status[field_id] = BIAS_PRIOR_PRINTS_LIMIT
+        return None
+    field_status[field_id] = FIELD_OK
+    return price_before_at_lag(inputs, lag=lag)
 
 
 def _sum_volume(notionals: Sequence[Decimal]) -> Decimal | None:

@@ -8,10 +8,12 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from polymarket_insider_tracker.ingestor.archive.core_bias import combine_producer_results
 from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
 from polymarket_insider_tracker.ingestor.archive.core_v2_audit import end_date_from_raw_market
 from polymarket_insider_tracker.ingestor.archive.market_context_core import (
     PRIOR_PRINTS_LIMIT,
+    PRIOR_PRINTS_LOOKBACK,
     MarketContextCoreInputs,
     TapePricePrint,
     produce_market_context_core,
@@ -53,7 +55,7 @@ async def build_core_producer_result(session: AsyncSession, trade: TradeModel) -
     market_context = await _market_context_result(
         session, trade, market=market, notionals_1h=notionals_1h, notionals_24h=notionals_24h
     )
-    return ProducerResult(status=core.status, values={**core.values, **market_context.values})
+    return combine_producer_results(core, market_context)
 
 
 async def _market_context_result(
@@ -64,7 +66,7 @@ async def _market_context_result(
     notionals_1h: list[Decimal],
     notionals_24h: list[Decimal],
 ) -> ProducerResult:
-    prints = await _prior_price_prints(session, trade)
+    prints, truncated = await _prior_price_prints(session, trade)
     return produce_market_context_core(
         MarketContextCoreInputs(
             trade_ts=trade.trade_ts,
@@ -81,11 +83,15 @@ async def _market_context_result(
             volume_notionals_1h_fp_once=notionals_1h,
             volume_notionals_24h_fp_once=notionals_24h,
             prior_prints_fp_once=prints,
+            prior_prints_truncated=truncated,
         )
     )
 
 
-async def _prior_price_prints(session: AsyncSession, trade: TradeModel) -> list[TapePricePrint]:
+async def _prior_price_prints(
+    session: AsyncSession, trade: TradeModel
+) -> tuple[list[TapePricePrint], bool]:
+    window_start = trade.trade_ts - PRIOR_PRINTS_LOOKBACK
     result = await session.execute(
         select(
             TradeModel.trade_ts,
@@ -95,6 +101,7 @@ async def _prior_price_prints(session: AsyncSession, trade: TradeModel) -> list[
             TradeModel.observation_id,
         )
         .where(TradeModel.condition_id == trade.condition_id)
+        .where(TradeModel.trade_ts >= window_start)
         .where(TradeModel.trade_ts < trade.trade_ts)
         .where(TradeModel.fill_fingerprint.is_not(None))
         .order_by(
@@ -117,7 +124,8 @@ async def _prior_price_prints(session: AsyncSession, trade: TradeModel) -> list[
                 observation_id=str(observation_id),
             )
         )
-    return stabilize_prior_prints(rows)
+    truncated = len(rows) >= PRIOR_PRINTS_LIMIT
+    return stabilize_prior_prints(rows), truncated
 
 
 async def _market_fp_notionals(

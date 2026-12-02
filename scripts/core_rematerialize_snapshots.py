@@ -144,6 +144,7 @@ async def _insert_one(
         {"strength": fp.strength},
         core_values=core.values,
         core_status=core.status,
+        field_status=core.field_status,
     )
     repo = FeaturingEnrichmentRepository(session)
     now = datetime.now(UTC)

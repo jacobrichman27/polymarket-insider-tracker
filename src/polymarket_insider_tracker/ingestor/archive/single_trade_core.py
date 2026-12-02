@@ -9,6 +9,12 @@ from decimal import Decimal
 from statistics import median
 from typing import Any
 
+from polymarket_insider_tracker.ingestor.archive.core_bias import (
+    BIAS_BUY_SIDE_EXPOSURE_PROXY,
+    BIAS_WASH_DENOMINATOR,
+    FIELD_OK,
+    core_status_from_fields,
+)
 from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
 
 __all__ = [
@@ -18,6 +24,8 @@ __all__ = [
     "produce_single_trade_core",
     "stringify_core_fields",
 ]
+
+_PROB_FIELDS = ("bet_outcome_prob", "payoff_multiple", "max_profit_usdc")
 
 
 @dataclass(frozen=True)
@@ -72,8 +80,9 @@ def compare_core_fields(
 def produce_single_trade_core(inputs: SingleTradeCoreInputs) -> ProducerResult:
     """Materialize single-trade Core fields; reject wash-cleaned volume (FR-011)."""
     if inputs.wash_cleaned_denominator:
-        return ProducerResult(status="rejected_wash_denominator", values=_empty_fields())
-    bet_prob = _bet_prob(inputs)
+        return _wash_reject()
+    field_status: dict[str, str] = {}
+    bet_prob = _bet_prob(inputs, field_status)
     values: dict[str, Decimal | float | None] = {
         "bet_outcome_prob": bet_prob,
         "payoff_multiple": _payoff(bet_prob),
@@ -82,7 +91,21 @@ def produce_single_trade_core(inputs: SingleTradeCoreInputs) -> ProducerResult:
         "size_vs_volume_24h": _size_vs_volume(inputs),
         "secs_to_deadline": _secs_to_deadline(inputs),
     }
-    return ProducerResult(status="ok", values=values)
+    field_status["size_vs_market_median_24h"] = FIELD_OK
+    field_status["size_vs_volume_24h"] = FIELD_OK
+    field_status["secs_to_deadline"] = FIELD_OK
+    status = core_status_from_fields(field_status)
+    return ProducerResult(status=status, values=values, field_status=field_status)
+
+
+def _wash_reject() -> ProducerResult:
+    empty = _empty_fields()
+    field_status = dict.fromkeys(empty, BIAS_WASH_DENOMINATOR)
+    return ProducerResult(
+        status=BIAS_WASH_DENOMINATOR,
+        values=empty,
+        field_status=field_status,
+    )
 
 
 def _empty_fields() -> dict[str, None]:
@@ -96,9 +119,13 @@ def _empty_fields() -> dict[str, None]:
     }
 
 
-def _bet_prob(inputs: SingleTradeCoreInputs) -> Decimal | None:
+def _bet_prob(inputs: SingleTradeCoreInputs, field_status: dict[str, str]) -> Decimal | None:
     if not inputs.exposure_increases:
+        for key in _PROB_FIELDS:
+            field_status[key] = BIAS_BUY_SIDE_EXPOSURE_PROXY
         return None
+    for key in _PROB_FIELDS:
+        field_status[key] = FIELD_OK
     return inputs.price
 
 

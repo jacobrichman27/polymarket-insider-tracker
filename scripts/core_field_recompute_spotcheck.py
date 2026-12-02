@@ -30,10 +30,12 @@ from polymarket_insider_tracker.archive_feature_pin import (
     report_feature_version,
 )
 from polymarket_insider_tracker.config import ArchiveSettings
+from polymarket_insider_tracker.ingestor.archive.core_bias import combine_producer_results
 from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
 from polymarket_insider_tracker.ingestor.archive.core_v2_audit import end_date_from_raw_market
 from polymarket_insider_tracker.ingestor.archive.market_context_core import (
     PRIOR_PRINTS_LIMIT,
+    PRIOR_PRINTS_LOOKBACK,
     PRIOR_PRINTS_ORDER_SQL,
     MarketContextCoreInputs,
     TapePricePrint,
@@ -91,6 +93,7 @@ _PRINTS_SELECT = text(
     SELECT trade_ts, token_id, price, fill_fingerprint, observation_id
     FROM trades
     WHERE condition_id = :condition_id
+      AND trade_ts >= :window_start
       AND trade_ts < :trade_ts
       AND fill_fingerprint IS NOT NULL
     ORDER BY {PRIOR_PRINTS_ORDER_SQL}
@@ -384,16 +387,21 @@ def _live_report(
         recomputed = _recompute_row(engine, row)
         diffs = compare_core_fields(recomputed.values, observed)
         status_obs = _stored_core_status(row["payload"])
-        if diffs or recomputed.status != status_obs:
+        honesty_obs = _stored_field_status(row["payload"])
+        honesty_diffs = compare_core_fields(recomputed.field_status, honesty_obs)
+        if diffs or honesty_diffs or recomputed.status != status_obs:
             mismatches.append(
                 {
                     "observation_id": row["observation_id"],
                     "order_as_of_contract": row["order_as_of_contract"],
                     "field_diffs": diffs,
+                    "field_status_diffs": honesty_diffs,
                     "expected_status": recomputed.status,
                     "observed_status": status_obs,
                     "expected": stringify_core_fields(recomputed.values),
                     "observed": stringify_core_fields(observed),
+                    "expected_field_status": dict(recomputed.field_status),
+                    "observed_field_status": honesty_obs,
                 }
             )
     return {
@@ -408,6 +416,7 @@ def _live_report(
             "secs_to_deadline from markets.raw_market_json endDate at known_at<=trade_ts",
             "denominators use fill_fingerprint match-once prior windows admitted tape",
             "market-context fields included under feature_version b.v3+",
+            "field_status honesty reasons required under feature_version b.v4+",
             "scoped to feature_version so legacy rows are excluded",
         ],
     }
@@ -462,7 +471,7 @@ def _recompute_row(engine: Engine, row: Mapping[str, Any]) -> ProducerResult:
         notionals_1h=notionals_1h,
         notionals_24h=notionals_24h,
     )
-    return ProducerResult(status=core.status, values={**core.values, **market_context.values})
+    return combine_producer_results(core, market_context)
 
 
 def _market_context_from_market(
@@ -473,7 +482,7 @@ def _market_context_from_market(
     notionals_1h: list[Decimal],
     notionals_24h: list[Decimal],
 ) -> ProducerResult:
-    prints = _prior_prints(
+    prints, truncated = _prior_prints(
         engine,
         condition_id=str(row["condition_id"]),
         trade_ts=row["trade_ts"],
@@ -494,6 +503,7 @@ def _market_context_from_market(
             volume_notionals_1h_fp_once=notionals_1h,
             volume_notionals_24h_fp_once=notionals_24h,
             prior_prints_fp_once=prints,
+            prior_prints_truncated=truncated,
         )
     )
 
@@ -529,10 +539,16 @@ def _window_notionals(
 
 def _prior_prints(
     engine: Engine, *, condition_id: str, trade_ts: datetime
-) -> list[TapePricePrint]:
+) -> tuple[list[TapePricePrint], bool]:
+    window_start = trade_ts - PRIOR_PRINTS_LOOKBACK
     with engine.connect() as conn:
         result = conn.execute(
-            _PRINTS_SELECT, {"condition_id": condition_id, "trade_ts": trade_ts}
+            _PRINTS_SELECT,
+            {
+                "condition_id": condition_id,
+                "window_start": window_start,
+                "trade_ts": trade_ts,
+            },
         )
         rows: list[TapePricePrint] = []
         for trade_ts_row, token_id, price, fingerprint, observation_id in result.all():
@@ -547,7 +563,8 @@ def _prior_prints(
                     observation_id=str(observation_id),
                 )
             )
-    return stabilize_prior_prints(rows)
+    truncated = len(rows) >= PRIOR_PRINTS_LIMIT
+    return stabilize_prior_prints(rows), truncated
 
 
 def _stored_core_fields(payload: object) -> dict[str, Any]:
@@ -564,6 +581,14 @@ def _stored_core_status(payload: object) -> str | None:
         return None
     status = core.get("status")
     return str(status) if status is not None else None
+
+
+def _stored_field_status(payload: object) -> dict[str, str]:
+    core = _core_object(payload)
+    raw = core.get("field_status") if core else None
+    if not isinstance(raw, dict):
+        return {}
+    return {str(key): str(value) for key, value in raw.items()}
 
 
 def _core_object(payload: object) -> dict[str, Any] | None:

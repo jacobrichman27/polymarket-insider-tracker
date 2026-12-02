@@ -18,6 +18,7 @@ Use existing `trade_features` primary key:
 4. Payload MUST NOT claim arm success fields without corresponding arm statuses on the trade/enrichment attempt.
 5. Featured-only denominators for size-vs-market style Core ratios are rejected where Data.md requires admitted-tape fingerprint-once bases.
 6. Wash-adjusted volume MUST NOT appear as a Core denominator in this slice.
+7. From `feature_version` **b.v4**, Core payload MUST include `field_status` per [`core-field-honesty.md`](./core-field-honesty.md): every `fields` key has `ok` or a closed bias/explained reason; producers MUST NOT emit `ok` when a safety cap or reject path compromised the value.
 
 ## Rematerialize triggers
 

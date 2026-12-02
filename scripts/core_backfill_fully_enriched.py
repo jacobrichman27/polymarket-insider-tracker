@@ -107,6 +107,7 @@ async def _insert_one(session: AsyncSession, row: Mapping[str, Any]) -> bool:
         {"strength": row["strength"]},
         core_values=core.values,
         core_status=core.status,
+        field_status=core.field_status,
     )
     created = await FeaturingEnrichmentRepository(session).insert_fully_enriched_features(
         observation_id=str(row["observation_id"]),

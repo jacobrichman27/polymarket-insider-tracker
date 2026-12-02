@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from polymarket_insider_tracker.constants import RECEIPT_VALUE_OK
@@ -34,6 +34,7 @@ _INCOMPLETE = frozenset({"pending", "failed", "skipped_budget", "miss", "not_att
 class ProducerResult:
     status: str
     values: Mapping[str, Any]
+    field_status: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

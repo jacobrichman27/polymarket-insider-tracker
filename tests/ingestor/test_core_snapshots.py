@@ -10,6 +10,10 @@ import pytest
 from sqlalchemy import select
 
 from polymarket_insider_tracker.config import ArchiveSettings
+from polymarket_insider_tracker.ingestor.archive.core_bias import (
+    BIAS_BUY_SIDE_EXPOSURE_PROXY,
+    FIELD_OK,
+)
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, BudgetLedger
 from polymarket_insider_tracker.ingestor.archive.enrichment_arms import (
     apply_observation_fingerprint,
@@ -91,10 +95,13 @@ def test_single_trade_sell_nulls_prob_family() -> None:
             market_volume_fp_once=Decimal("10"),
         )
     )
+    assert result.status == "ok"
     assert result.values["bet_outcome_prob"] is None
     assert result.values["payoff_multiple"] is None
     assert result.values["max_profit_usdc"] is None
     assert result.values["secs_to_deadline"] == 3600.0
+    assert result.field_status["bet_outcome_prob"] == BIAS_BUY_SIDE_EXPOSURE_PROXY
+    assert result.field_status["secs_to_deadline"] == FIELD_OK
 
 
 def test_single_trade_price_zero_nulls_payoff() -> None:
@@ -187,10 +194,12 @@ def test_merge_core_payload_keeps_strength() -> None:
         {"strength": "strong"},
         core_values={"bet_outcome_prob": Decimal("0.4")},
         core_status="ok",
+        field_status={"bet_outcome_prob": FIELD_OK},
     )
     assert payload["strength"] == "strong"
     assert payload["core"]["status"] == "ok"
     assert payload["core"]["fields"]["bet_outcome_prob"] == "0.4"
+    assert payload["core"]["field_status"]["bet_outcome_prob"] == FIELD_OK
 
 
 @pytest.mark.asyncio
@@ -231,6 +240,8 @@ async def test_live_as_of_immutable_fully_enriched_gains_core() -> None:
         assert live_payload["core"]["fields"]["could_outcome_be_knowable"] is True
         assert live_payload["core"]["fields"]["is_deadline_contract"] is False
         assert live_payload["core"]["fields"]["proposal_pending"] is False
+        assert live_payload["core"]["field_status"]["bet_outcome_prob"] == FIELD_OK
+        assert "price_before_24h" in live_payload["core"]["field_status"]
         frozen = dict(live_payload)
         trade.log_index = 3
         await apply_observation_fingerprint(context, receipt_status="ok")

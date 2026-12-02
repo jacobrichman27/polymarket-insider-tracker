@@ -24,12 +24,20 @@ def merge_core_payload(
     *,
     core_values: Mapping[str, Any],
     core_status: str,
+    field_status: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Merge Core wave payload under ``core`` without dropping fingerprint strength."""
+    """Merge Core wave payload under ``core`` without dropping fingerprint strength.
+
+    ``field_status`` maps each Core field id to ``ok`` or a closed bias/explained
+    reason from ``core_bias`` so analysis can see *whether* and *why* a field is
+    incomplete without inferring from null alone.
+    """
     payload: dict[str, Any] = dict(base) if base is not None else {}
+    honesty = {key: str(value) for key, value in (field_status or {}).items()}
     payload["core"] = {
         "status": core_status,
         "fields": {key: _jsonable(value) for key, value in core_values.items()},
+        "field_status": honesty,
     }
     return payload
 
