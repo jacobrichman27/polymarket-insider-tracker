@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from polymarket_insider_tracker.ingestor.archive.archive_vocab import RECEIPT_VALUE_OK
+from polymarket_insider_tracker.constants import RECEIPT_VALUE_OK
 from polymarket_insider_tracker.ingestor.archive.core_snapshot_build import (
     build_core_producer_result,
 )

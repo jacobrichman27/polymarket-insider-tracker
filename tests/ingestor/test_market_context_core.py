@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
+from polymarket_insider_tracker.constants import (
     REGIME_NO_PRIVATE_EDGE,
     REGIME_PRIVATE_EDGE,
     REGIME_PRIVATE_FACTOR_LEGACY,
@@ -17,9 +17,9 @@ from polymarket_insider_tracker.ingestor.archive.market_context_core import (
     TapePricePrint,
     could_outcome_be_knowable,
     is_deadline_contract,
-    match_once_price_prints,
     produce_market_context_core,
     proposal_pending,
+    stabilize_prior_prints,
     yes_equivalent_price,
 )
 
@@ -53,9 +53,23 @@ def test_yes_equivalent_folds_no_leg() -> None:
     ) == Decimal("0.8")
 
 
+def test_stabilize_prior_prints_is_order_independent() -> None:
+    ts = datetime(2026, 11, 30, 12, tzinfo=UTC)
+    shared_ts = ts - timedelta(minutes=30)
+    disordered = [
+        TapePricePrint(shared_ts, "tok", Decimal("0.829647"), "fp-a", "obs-z"),
+        TapePricePrint(shared_ts, "tok", Decimal("0.830000"), "fp-a", "obs-a"),
+        TapePricePrint(ts - timedelta(hours=2), "tok", Decimal("0.35"), "fp-b", "obs-b"),
+    ]
+    reversed_rows = list(reversed(disordered))
+    assert stabilize_prior_prints(disordered) == stabilize_prior_prints(reversed_rows)
+    assert stabilize_prior_prints(disordered)[0].price == Decimal("0.830000")
+    assert stabilize_prior_prints(disordered)[0].observation_id == "obs-a"
+
+
 def test_market_context_volumes_and_price_before() -> None:
     ts = datetime(2026, 11, 30, 12, tzinfo=UTC)
-    prints = match_once_price_prints(
+    prints = stabilize_prior_prints(
         [
             TapePricePrint(ts - timedelta(minutes=30), "tok", Decimal("0.40"), "fp-a"),
             TapePricePrint(ts - timedelta(minutes=30), "tok", Decimal("0.40"), "fp-a"),
@@ -68,7 +82,7 @@ def test_market_context_volumes_and_price_before() -> None:
             trade_ts=ts,
             trade_price=Decimal("0.42"),
             trade_token_id="tok",
-            regime="private_edge_possible",
+            regime=REGIME_PRIVATE_EDGE,
             question="Will it rain by noon?",
             end_date_present=True,
             raw_market_json={"umaResolutionStatuses": []},

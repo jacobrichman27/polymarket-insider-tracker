@@ -19,6 +19,7 @@ Use existing `trade_features` primary key:
 5. Featured-only denominators for size-vs-market style Core ratios are rejected where Data.md requires admitted-tape fingerprint-once bases.
 6. Wash-adjusted volume MUST NOT appear as a Core denominator in this slice.
 
-## Rematerialize trigger
+## Rematerialize triggers
 
-When enrichment re-runs after locators arrive and `live_as_of` already exists, Core order-sensitive payload fields MUST be written under `fully_enriched` (007 path already inserts the contract row; 010 fills Core content).
+1. **Post-locator (same `feature_version`):** When enrichment re-runs after locators arrive and `live_as_of` already exists, Core order-sensitive payload fields MUST be written under `fully_enriched` (007 path already inserts the contract row; 010 fills Core content). Do not mutate frozen `live_as_of`.
+2. **Producer semantic change (new `feature_version`):** When Core producer meaning changes (fields, formulas, null rules, match-once / prior-print ordering, regime mapping), bump `ARCHIVE_FEATURE_VERSION` / `DEFAULT_FEATURE_VERSION`, rematerialize eligible legs under the new pin on scratch, then run live recompute-vs-stored. Operator steps: [`../quickstart.md`](../quickstart.md) §5.

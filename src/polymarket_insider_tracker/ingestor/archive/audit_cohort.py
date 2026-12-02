@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from polymarket_insider_tracker.archive_defaults import DEFAULT_FINGERPRINT_VERSION
-from polymarket_insider_tracker.ingestor.archive.archive_vocab import RECEIPT_VALUE_OK
+from polymarket_insider_tracker.constants import RECEIPT_VALUE_OK
 from polymarket_insider_tracker.ingestor.archive.fingerprint import (
     FingerprintResult,
     assess_weak_collision,

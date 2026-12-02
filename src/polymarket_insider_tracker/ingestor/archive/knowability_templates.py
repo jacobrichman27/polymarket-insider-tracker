@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
+from polymarket_insider_tracker.constants import (
     REGIME_NO_PRIVATE_EDGE,
     REGIME_PRIVATE_EDGE,
 )

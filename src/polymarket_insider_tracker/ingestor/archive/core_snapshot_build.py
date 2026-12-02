@@ -11,10 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
 from polymarket_insider_tracker.ingestor.archive.core_v2_audit import end_date_from_raw_market
 from polymarket_insider_tracker.ingestor.archive.market_context_core import (
+    PRIOR_PRINTS_LIMIT,
     MarketContextCoreInputs,
     TapePricePrint,
-    match_once_price_prints,
     produce_market_context_core,
+    stabilize_prior_prints,
 )
 from polymarket_insider_tracker.ingestor.archive.single_trade_core import (
     SingleTradeCoreInputs,
@@ -91,6 +92,7 @@ async def _prior_price_prints(session: AsyncSession, trade: TradeModel) -> list[
             TradeModel.token_id,
             TradeModel.price,
             TradeModel.fill_fingerprint,
+            TradeModel.observation_id,
         )
         .where(TradeModel.condition_id == trade.condition_id)
         .where(TradeModel.trade_ts < trade.trade_ts)
@@ -100,10 +102,10 @@ async def _prior_price_prints(session: AsyncSession, trade: TradeModel) -> list[
             TradeModel.fill_fingerprint.asc(),
             TradeModel.observation_id.asc(),
         )
-        .limit(5000)
+        .limit(PRIOR_PRINTS_LIMIT)
     )
     rows: list[TapePricePrint] = []
-    for trade_ts, token_id, price, fingerprint in result.all():
+    for trade_ts, token_id, price, fingerprint, observation_id in result.all():
         if fingerprint is None or price is None or token_id is None:
             continue
         rows.append(
@@ -112,9 +114,10 @@ async def _prior_price_prints(session: AsyncSession, trade: TradeModel) -> list[
                 token_id=str(token_id),
                 price=Decimal(price),
                 fill_fingerprint=str(fingerprint),
+                observation_id=str(observation_id),
             )
         )
-    return match_once_price_prints(rows)
+    return stabilize_prior_prints(rows)
 
 
 async def _market_fp_notionals(

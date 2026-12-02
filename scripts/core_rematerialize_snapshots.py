@@ -21,6 +21,10 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from polymarket_insider_tracker.archive_feature_pin import (
+    mismatch_message,
+    report_feature_version,
+)
 from polymarket_insider_tracker.config import ArchiveSettings
 from polymarket_insider_tracker.ingestor.archive.core_snapshot_build import (
     build_core_producer_result,
@@ -58,6 +62,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not url:
         return _fail("DATABASE_URL / --database-url required")
     archive = ArchiveSettings()
+    report_feature_version(archive.feature_version)
+    pinned = mismatch_message(
+        archive.feature_version, expect=args.expect_feature_version
+    )
+    if pinned is not None:
+        return _fail(pinned)
     if args.dry_run:
         return asyncio.run(_dry(url, limit=args.limit, feature_version=archive.feature_version))
     return asyncio.run(_run(url, limit=args.limit, archive=archive))
@@ -165,6 +175,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--database-url", default="")
     parser.add_argument("--limit", type=int, default=500)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--expect-feature-version",
+        default="",
+        help="Refuse unless ArchiveSettings.feature_version equals this pin",
+    )
     parser.add_argument("--i-am-using-disposable-db", action="store_true")
     return parser
 

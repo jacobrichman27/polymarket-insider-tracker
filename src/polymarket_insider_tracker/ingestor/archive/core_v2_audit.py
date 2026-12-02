@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
-from polymarket_insider_tracker.ingestor.archive.archive_vocab import RECEIPT_VALUE_OK
+from polymarket_insider_tracker.constants import RECEIPT_VALUE_OK
 from polymarket_insider_tracker.ingestor.archive.core_producers import receipt_dependent_core
 
 __all__ = [

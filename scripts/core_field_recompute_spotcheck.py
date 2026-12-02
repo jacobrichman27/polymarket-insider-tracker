@@ -25,14 +25,20 @@ from urllib.parse import urlsplit
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 
+from polymarket_insider_tracker.archive_feature_pin import (
+    mismatch_message,
+    report_feature_version,
+)
 from polymarket_insider_tracker.config import ArchiveSettings
 from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
 from polymarket_insider_tracker.ingestor.archive.core_v2_audit import end_date_from_raw_market
 from polymarket_insider_tracker.ingestor.archive.market_context_core import (
+    PRIOR_PRINTS_LIMIT,
+    PRIOR_PRINTS_ORDER_SQL,
     MarketContextCoreInputs,
     TapePricePrint,
-    match_once_price_prints,
     produce_market_context_core,
+    stabilize_prior_prints,
 )
 from polymarket_insider_tracker.ingestor.archive.single_trade_core import (
     SingleTradeCoreInputs,
@@ -80,15 +86,17 @@ _WINDOW_SELECT = text("""
       AND fill_fingerprint IS NOT NULL
     """)
 
-_PRINTS_SELECT = text("""
-    SELECT trade_ts, token_id, price, fill_fingerprint
+_PRINTS_SELECT = text(
+    f"""
+    SELECT trade_ts, token_id, price, fill_fingerprint, observation_id
     FROM trades
     WHERE condition_id = :condition_id
       AND trade_ts < :trade_ts
       AND fill_fingerprint IS NOT NULL
-    ORDER BY trade_ts DESC, fill_fingerprint ASC, observation_id ASC
-    LIMIT 5000
-    """)
+    ORDER BY {PRIOR_PRINTS_ORDER_SQL}
+    LIMIT {PRIOR_PRINTS_LIMIT}
+    """
+)
 
 _MARKET_SELECT = text("""
     SELECT question, info_knowability_regime, token_outcomes, raw_market_json
@@ -105,6 +113,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args.i_am_using_disposable_db:
         return _fail("refusing: pass --i-am-using-disposable-db after confirming scratch Postgres")
     feature_version = args.feature_version or ArchiveSettings().feature_version
+    report_feature_version(feature_version)
+    pinned = mismatch_message(feature_version, expect=args.expect_feature_version)
+    if pinned is not None:
+        return _fail(pinned)
     if args.dry_run:
         return _run_dry()
     if not args.database_url:
@@ -323,7 +335,7 @@ def _edge_cases() -> list[dict[str, Any]]:
 
 def _market_context_edge_cases() -> list[dict[str, Any]]:
     ts = datetime(2026, 11, 30, 12, tzinfo=UTC)
-    prints = match_once_price_prints(
+    prints = stabilize_prior_prints(
         [
             TapePricePrint(ts - timedelta(minutes=30), "tok", Decimal("0.40"), "fp-a"),
             TapePricePrint(ts - timedelta(hours=2), "tok", Decimal("0.35"), "fp-b"),
@@ -523,7 +535,7 @@ def _prior_prints(
             _PRINTS_SELECT, {"condition_id": condition_id, "trade_ts": trade_ts}
         )
         rows: list[TapePricePrint] = []
-        for trade_ts_row, token_id, price, fingerprint in result.all():
+        for trade_ts_row, token_id, price, fingerprint, observation_id in result.all():
             if fingerprint is None or price is None or token_id is None:
                 continue
             rows.append(
@@ -532,9 +544,10 @@ def _prior_prints(
                     token_id=str(token_id),
                     price=Decimal(str(price)),
                     fill_fingerprint=str(fingerprint),
+                    observation_id=str(observation_id),
                 )
             )
-    return match_once_price_prints(rows)
+    return stabilize_prior_prints(rows)
 
 
 def _stored_core_fields(payload: object) -> dict[str, Any]:
@@ -583,6 +596,11 @@ def _parser() -> argparse.ArgumentParser:
         "--feature-version",
         default="",
         help="Defaults to ArchiveSettings / ARCHIVE_FEATURE_VERSION",
+    )
+    parser.add_argument(
+        "--expect-feature-version",
+        default="",
+        help="Refuse unless resolved feature_version equals this pin",
     )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--i-am-using-disposable-db", action="store_true")

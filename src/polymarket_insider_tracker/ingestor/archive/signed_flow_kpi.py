@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from polymarket_insider_tracker.ingestor.archive.archive_vocab import RECEIPT_VALUE_OK
+from polymarket_insider_tracker.constants import RECEIPT_VALUE_OK
 from polymarket_insider_tracker.ingestor.archive.fingerprint import dedupe_by_strong_fingerprint
 
 __all__ = [

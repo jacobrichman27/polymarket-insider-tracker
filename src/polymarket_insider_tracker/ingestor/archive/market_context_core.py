@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
+from polymarket_insider_tracker.constants import (
     REGIME_NO_PRIVATE_EDGE,
     REGIME_PRIVATE_EDGE,
     REGIME_UNKNOWN,
@@ -16,6 +16,8 @@ from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
 from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
 
 __all__ = [
+    "PRIOR_PRINTS_LIMIT",
+    "PRIOR_PRINTS_ORDER_SQL",
     "MarketContextCoreInputs",
     "TapePricePrint",
     "could_outcome_be_knowable",
@@ -24,8 +26,13 @@ __all__ = [
     "price_before_at_lag",
     "produce_market_context_core",
     "proposal_pending",
+    "stabilize_prior_prints",
     "yes_equivalent_price",
 ]
+
+# Shared rematerialize/recompute contract: newest-first, then FP/obs tie-breaks.
+PRIOR_PRINTS_ORDER_SQL = "trade_ts DESC, fill_fingerprint ASC, observation_id ASC"
+PRIOR_PRINTS_LIMIT = 5000
 
 
 @dataclass(frozen=True)
@@ -34,6 +41,7 @@ class TapePricePrint:
     token_id: str
     price: Decimal
     fill_fingerprint: str
+    observation_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -137,16 +145,21 @@ def yes_equivalent_price(
     return Decimal(1) - price
 
 
+def stabilize_prior_prints(rows: Sequence[TapePricePrint]) -> list[TapePricePrint]:
+    """Apply PRIOR_PRINTS_ORDER_SQL semantics, then fingerprint match-once."""
+    by_tie = sorted(rows, key=lambda row: (row.fill_fingerprint, row.observation_id))
+    newest_first = sorted(by_tie, key=lambda row: row.trade_ts, reverse=True)
+    return match_once_price_prints(newest_first)
+
+
 def match_once_price_prints(rows: Sequence[TapePricePrint]) -> list[TapePricePrint]:
-    """Keep the most recent print per fingerprint (rows must be newest-first)."""
-    paired = [(row.fill_fingerprint, row) for row in rows]
-    # reuse fingerprint order: first occurrence wins
+    """Keep the first print per fingerprint (rows must already be newest-first)."""
     seen: set[str] = set()
     out: list[TapePricePrint] = []
-    for fingerprint, row in paired:
-        if fingerprint in seen:
+    for row in rows:
+        if row.fill_fingerprint in seen:
             continue
-        seen.add(fingerprint)
+        seen.add(row.fill_fingerprint)
         out.append(row)
     return out
 

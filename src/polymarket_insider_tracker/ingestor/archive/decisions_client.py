@@ -18,7 +18,7 @@ import httpx
 from polymarket_insider_tracker.archive_defaults import (
     DEFAULT_KNOWABILITY_MODEL_MAX_CALLS_PER_DAY,
 )
-from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
+from polymarket_insider_tracker.constants import (
     REGIME_NO_PRIVATE_EDGE,
     REGIME_PRIVATE_EDGE,
     REGIME_UNKNOWN,

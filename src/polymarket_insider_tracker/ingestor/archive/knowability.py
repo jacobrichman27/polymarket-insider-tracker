@@ -11,7 +11,7 @@ from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
+from polymarket_insider_tracker.constants import (
     LABEL_SOURCE_UNKNOWN,
     REGIME_NO_PRIVATE_EDGE,
     REGIME_UNKNOWN,

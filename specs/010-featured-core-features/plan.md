@@ -140,6 +140,10 @@ Field-family coverage, edge strata, and script list live in the evidence checkli
 2. Default `ARCHIVE_FEATURE_VERSION=b.v3`; rematerialize + live recompute on scratch — **done** ([`evidence/core-field-recompute-20261202T001525Z.json`](./evidence/core-field-recompute-20261202T001525Z.json) 500/0; prior-print order stabilized by `trade_ts, fill_fingerprint, observation_id`).  
 3. Defer `outcome_rank_in_event`, §5, §6 derived Core to later waves.
 
+### Operator rule (ongoing)
+
+Any later Core producer semantic change MUST follow [quickstart §5](./quickstart.md) (bump `feature_version` → scratch rematerialize → live **R** receipt). Do not treat old-pin `live_as_of` rows as validating new producer meaning.
+
 ## Complexity Tracking
 
 > No constitution violations requiring justification.

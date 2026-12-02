@@ -19,10 +19,10 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError
 
-from polymarket_insider_tracker.constants import UNRECORDED_DELIVERY_DISPOSITION
-from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
+from polymarket_insider_tracker.constants import (
     ORDER_AS_OF_FULLY_ENRICHED,
     ORDER_AS_OF_LIVE,
+    UNRECORDED_DELIVERY_DISPOSITION,
 )
 from polymarket_insider_tracker.storage.models import (
     ArchiveCollectorStateModel,
