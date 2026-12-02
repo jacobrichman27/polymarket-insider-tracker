@@ -8,12 +8,12 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
-from polymarket_insider_tracker.ingestor.archive.featuring import (
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
     REGIME_NO_PRIVATE_EDGE,
     REGIME_PRIVATE_EDGE,
     REGIME_UNKNOWN,
 )
+from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
 
 __all__ = [
     "MarketContextCoreInputs",

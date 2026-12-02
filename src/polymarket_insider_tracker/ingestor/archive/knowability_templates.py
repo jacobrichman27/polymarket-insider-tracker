@@ -9,6 +9,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
+    REGIME_NO_PRIVATE_EDGE,
+    REGIME_PRIVATE_EDGE,
+)
+
 TEMPLATE_ALLOWLIST_VERSION = "knowability.templates.v1"
 TEMPLATE_MATCHING_ENABLED = False
 
@@ -18,9 +23,9 @@ SPORTS_MATCHUP_WINNER = "SPORTS_MATCHUP_WINNER"
 EARNINGS_BEAT_EPS = "EARNINGS_BEAT_EPS"
 
 ALLOWLIST_REGIMES: dict[str, str] = {
-    CRYPTO_UP_OR_DOWN_WINDOW: "no_private_edge",
-    SPORTS_MATCHUP_WINNER: "private_edge_possible",
-    EARNINGS_BEAT_EPS: "private_edge_possible",
+    CRYPTO_UP_OR_DOWN_WINDOW: REGIME_NO_PRIVATE_EDGE,
+    SPORTS_MATCHUP_WINNER: REGIME_PRIVATE_EDGE,
+    EARNINGS_BEAT_EPS: REGIME_PRIVATE_EDGE,
 }
 
 

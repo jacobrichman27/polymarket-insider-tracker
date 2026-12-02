@@ -7,6 +7,8 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from polymarket_insider_tracker.archive_defaults import DEFAULT_FINGERPRINT_VERSION
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import RECEIPT_VALUE_OK
 from polymarket_insider_tracker.ingestor.archive.fingerprint import (
     FingerprintResult,
     assess_weak_collision,
@@ -20,8 +22,6 @@ __all__ = [
     "build_audit_report",
     "rows_from_mappings",
 ]
-
-_RECEIPT_DONE = frozenset({"ok", "partial"})
 
 
 @dataclass(frozen=True)
@@ -64,7 +64,7 @@ class AuditCohortReport:
 def build_audit_report(
     rows: Sequence[TradeAuditRow],
     *,
-    fingerprint_version: str = "b.v2",
+    fingerprint_version: str = DEFAULT_FINGERPRINT_VERSION,
 ) -> AuditCohortReport:
     """Compute collision / rematerialize / sweep / disagreement histograms."""
     status_counts = Counter(row.receipt_status for row in rows)
@@ -199,7 +199,7 @@ def _honesty_notes(status_counts: Counter[str]) -> list[str]:
     pending = status_counts.get("pending", 0)
     if pending:
         notes.append(f"receipt_incomplete: {pending} rows still pending")
-    done = sum(status_counts.get(name, 0) for name in _RECEIPT_DONE)
+    done = sum(status_counts.get(name, 0) for name in RECEIPT_VALUE_OK)
     if done == 0:
         notes.append("no ok/partial receipts — A-006 histogram is unavailable-heavy")
     return notes

@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import RECEIPT_VALUE_OK
 from polymarket_insider_tracker.ingestor.archive.core_readiness import (
     CoreReadinessDecision,
     wallet_funding_core_ready,
@@ -26,7 +27,6 @@ __all__ = [
     "wallet_funding_core_from_arm_statuses",
 ]
 
-_VALUE_OK = frozenset({"ok", "partial"})
 _INCOMPLETE = frozenset({"pending", "failed", "skipped_budget", "miss", "not_attempted"})
 
 
@@ -80,7 +80,7 @@ def receipt_dependent_core(
     onchain_direction: str | None = None,
 ) -> ProducerResult:
     """Locator Core fields stay empty unless receipt honestly completed."""
-    if receipt_status not in _VALUE_OK:
+    if receipt_status not in RECEIPT_VALUE_OK:
         return ProducerResult(status=receipt_status, values={})
     return ProducerResult(
         status=receipt_status,
@@ -98,7 +98,7 @@ def markets_dependent_core(
     market_attrs: Mapping[str, Any] | None = None,
 ) -> ProducerResult:
     """Markets/Gamma Core attrs stay empty on miss/fail/skip."""
-    if markets_status not in _VALUE_OK:
+    if markets_status not in RECEIPT_VALUE_OK:
         return ProducerResult(status=markets_status, values={})
     attrs = dict(market_attrs) if market_attrs is not None else {}
     return ProducerResult(status=markets_status, values=attrs)

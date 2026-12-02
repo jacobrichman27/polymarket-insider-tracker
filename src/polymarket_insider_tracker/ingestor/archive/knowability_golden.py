@@ -12,6 +12,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, cast
 
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
+    LABEL_SOURCE_UNKNOWN,
+    REGIME_NO_PRIVATE_EDGE,
+    REGIME_UNKNOWN,
+)
 from polymarket_insider_tracker.ingestor.archive.decisions_client import (
     TITLE_RULE_LABEL_SOURCE,
     DecisionsClient,
@@ -24,7 +29,7 @@ from polymarket_insider_tracker.ingestor.archive.knowability import (
 )
 
 GOLDEN_SET_VERSION = "knowability.golden.v1"
-LABEL_SOURCES = frozenset({"title_rule", "model", "unknown"})
+LABEL_SOURCES = frozenset({TITLE_RULE_LABEL_SOURCE, "model", LABEL_SOURCE_UNKNOWN})
 CaseStatus = Literal["active", "provisional"]
 
 
@@ -97,12 +102,14 @@ async def classify_question_standalone(
 ) -> GoldenPrediction:
     """Title-rule short-circuit, else Decisions — no DB/Redis."""
     if no_edge_title_rule(question) is not None:
-        return GoldenPrediction(regime="no_private_edge", label_source=TITLE_RULE_LABEL_SOURCE)
+        return GoldenPrediction(
+            regime=REGIME_NO_PRIVATE_EDGE, label_source=TITLE_RULE_LABEL_SOURCE
+        )
     result = await decisions.classify_regime(
         question=question, series_slug=series_slug, market_json=market_json
     )
-    regime = result.regime if result.regime in VALID_REGIMES else "unknown"
-    source = "model" if regime != "unknown" else "unknown"
+    regime = result.regime if result.regime in VALID_REGIMES else REGIME_UNKNOWN
+    source = "model" if regime != REGIME_UNKNOWN else LABEL_SOURCE_UNKNOWN
     return GoldenPrediction(regime=regime, label_source=source, confidence=result.confidence)
 
 

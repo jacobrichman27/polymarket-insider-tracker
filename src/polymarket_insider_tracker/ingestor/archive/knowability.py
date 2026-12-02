@@ -11,6 +11,12 @@ from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
+    LABEL_SOURCE_UNKNOWN,
+    REGIME_NO_PRIVATE_EDGE,
+    REGIME_UNKNOWN,
+    VALID_KNOWABILITY_REGIMES,
+)
 from polymarket_insider_tracker.ingestor.archive.decisions_client import (
     KNOWABILITY_MODEL_VERSION,
     TITLE_RULE_LABEL_SOURCE,
@@ -26,13 +32,7 @@ from polymarket_insider_tracker.ingestor.archive.knowability_templates import (
 from polymarket_insider_tracker.storage.repos import KnowabilityRepository
 
 KNOWABILITY_POLICY_VERSION = "knowability.v5"
-VALID_REGIMES = frozenset(
-    {
-        "no_private_edge",
-        "private_edge_possible",
-        "unknown",
-    }
-)
+VALID_REGIMES = VALID_KNOWABILITY_REGIMES
 _WHITESPACE = re.compile(r"\s+")
 
 
@@ -122,7 +122,9 @@ async def classify_market(
     if title_hit is not None:
         return title_hit
     if not model_enabled:
-        return KnowabilityClassification(regime="unknown", label_source="unknown")
+        return KnowabilityClassification(
+            regime=REGIME_UNKNOWN, label_source=LABEL_SOURCE_UNKNOWN
+        )
     return await _try_model(
         repo,
         decisions=decisions or NullDecisionsClient(),
@@ -147,12 +149,12 @@ async def _try_title_rule(
         repo,
         question=question,
         series_slug=None,  # do not paint whole series from a title cue
-        regime="no_private_edge",
+        regime=REGIME_NO_PRIVATE_EDGE,
         stamp=stamp,
         label_source=TITLE_RULE_LABEL_SOURCE,
     )
     return KnowabilityClassification(
-        regime="no_private_edge",
+        regime=REGIME_NO_PRIVATE_EDGE,
         label_source=TITLE_RULE_LABEL_SOURCE,
         series_slug=series_slug,
     )
@@ -297,7 +299,7 @@ async def _write_non_unknown_caches(
     stamp: datetime,
     label_source: str,
 ) -> None:
-    if regime == "unknown":
+    if regime == REGIME_UNKNOWN:
         return
     if series_slug:
         await repo.append_series_cache(
@@ -331,11 +333,13 @@ async def _try_model(
     stamp: datetime,
 ) -> KnowabilityClassification:
     if budget is not None and not budget.allow(date_key(stamp)):
-        return KnowabilityClassification(regime="unknown", label_source="unknown")
+        return KnowabilityClassification(
+            regime=REGIME_UNKNOWN, label_source=LABEL_SOURCE_UNKNOWN
+        )
     result = await decisions.classify_regime(
         question=question, series_slug=series_slug, market_json=market_json
     )
-    regime = result.regime if result.regime in VALID_REGIMES else "unknown"
+    regime = result.regime if result.regime in VALID_REGIMES else REGIME_UNKNOWN
     await _write_non_unknown_caches(
         repo,
         question=question,
@@ -344,7 +348,7 @@ async def _try_model(
         stamp=stamp,
         label_source="model",
     )
-    source = "model" if regime != "unknown" else "unknown"
+    source = "model" if regime != REGIME_UNKNOWN else LABEL_SOURCE_UNKNOWN
     return KnowabilityClassification(
         regime=regime,
         label_source=source,

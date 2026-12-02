@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from polymarket_insider_tracker.ingestor.archive.featuring import (
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
     REGIME_NO_PRIVATE_EDGE,
     REGIME_PRIVATE_EDGE,
     REGIME_PRIVATE_FACTOR_LEGACY,

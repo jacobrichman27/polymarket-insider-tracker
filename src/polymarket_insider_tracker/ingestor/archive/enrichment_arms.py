@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import RECEIPT_VALUE_OK
 from polymarket_insider_tracker.ingestor.archive.core_snapshot_build import (
     build_core_producer_result,
 )
@@ -29,8 +30,6 @@ __all__ = [
     "run_markets_arm",
     "run_receipt_arm",
 ]
-
-_LIVE_AS_OF_RECEIPT = frozenset({"ok", "partial"})
 
 
 async def run_markets_arm(context: ArmContext) -> str:
@@ -100,7 +99,7 @@ async def apply_observation_fingerprint(context: ArmContext, *, receipt_status: 
     )
     context.trade.fill_fingerprint = result.fill_fingerprint
     context.trade.fingerprint_version = result.fingerprint_version
-    if receipt_status not in _LIVE_AS_OF_RECEIPT:
+    if receipt_status not in RECEIPT_VALUE_OK:
         return
     await _materialize_order_as_of(context, result)
 

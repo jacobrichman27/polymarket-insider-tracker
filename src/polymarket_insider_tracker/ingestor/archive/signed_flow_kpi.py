@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import RECEIPT_VALUE_OK
 from polymarket_insider_tracker.ingestor.archive.fingerprint import dedupe_by_strong_fingerprint
 
 __all__ = [
@@ -89,7 +90,7 @@ def classify_disagreement(
     onchain_direction: str | None,
     receipt_status: str | None,
 ) -> DisagreementClass:
-    if receipt_status not in {"ok", "partial"}:
+    if receipt_status not in RECEIPT_VALUE_OK:
         return DisagreementClass.UNAVAILABLE
     if onchain_direction is None or api_side is None:
         return DisagreementClass.UNAVAILABLE

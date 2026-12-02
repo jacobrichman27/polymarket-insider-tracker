@@ -18,15 +18,20 @@ import httpx
 from polymarket_insider_tracker.archive_defaults import (
     DEFAULT_KNOWABILITY_MODEL_MAX_CALLS_PER_DAY,
 )
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
+    REGIME_NO_PRIVATE_EDGE,
+    REGIME_PRIVATE_EDGE,
+    REGIME_UNKNOWN,
+)
 
 DECISIONS_URL = "https://api.openai.com/v1/decisions"
 DECISIONS_MODEL = "gpt-6-luna"
 KNOWABILITY_PROMPT_VERSION = "knowability.prompt.v8"
 KNOWABILITY_MODEL_VERSION = f"{DECISIONS_MODEL}/{KNOWABILITY_PROMPT_VERSION}"
 REGIME_CHOICES = (
-    "no_private_edge",
-    "private_edge_possible",
-    "unknown",
+    REGIME_NO_PRIVATE_EDGE,
+    REGIME_PRIVATE_EDGE,
+    REGIME_UNKNOWN,
 )
 REGIME_QUESTION_NAME = "knowability_regime"
 TITLE_RULE_LABEL_SOURCE = "title_rule"
@@ -35,7 +40,7 @@ _USAGE_LOG_PATH = "/tmp/knowability_decisions_usage.jsonl"
 
 _REGIME_CHOICE_OPTIONS: tuple[dict[str, str], ...] = (
     {
-        "value": "no_private_edge",
+        "value": REGIME_NO_PRIVATE_EDGE,
         "description": (
             "There is no meaningful privileged, non-public informational "
             "advantage about how this market will settle before that "
@@ -43,7 +48,7 @@ _REGIME_CHOICE_OPTIONS: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "value": "private_edge_possible",
+        "value": REGIME_PRIVATE_EDGE,
         "description": (
             "Some party can hold a privileged, non-public informational "
             "advantage about how this market will settle before that "
@@ -53,7 +58,7 @@ _REGIME_CHOICE_OPTIONS: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "value": "unknown",
+        "value": REGIME_UNKNOWN,
         "description": (
             "The listing does not make clear whether a privileged, "
             "non-public informational advantage exists."
@@ -248,7 +253,7 @@ class HttpxDecisionsClient:
                 body = response.json()
         except (httpx.HTTPError, ValueError, TypeError):
             self.budget.record_error()
-            return DecisionsRegimeResult(regime="unknown")
+            return DecisionsRegimeResult(regime=REGIME_UNKNOWN)
         in_tok, out_tok = extract_usage_tokens(body)
         self.budget.record_success(input_tokens=in_tok, output_tokens=out_tok)
         _append_usage_log(input_tokens=in_tok, output_tokens=out_tok)
@@ -398,11 +403,11 @@ def extract_regime(body: object) -> str:
     """Parse documented ``answers[0].choice`` (or refusal → unknown)."""
     entry = _first_choice_answer(body)
     if entry is None or entry.get("type") == "refusal":
-        return "unknown"
+        return REGIME_UNKNOWN
     choice = entry.get("choice")
     if isinstance(choice, str) and choice in REGIME_CHOICES:
         return choice
-    return "unknown"
+    return REGIME_UNKNOWN
 
 
 def extract_confidence(body: object) -> float | None:
@@ -430,4 +435,4 @@ class NullDecisionsClient:
         market_json: object | None,
     ) -> DecisionsRegimeResult:
         del question, series_slug, market_json
-        return DecisionsRegimeResult(regime="unknown")
+        return DecisionsRegimeResult(regime=REGIME_UNKNOWN)

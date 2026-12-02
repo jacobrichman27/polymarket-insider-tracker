@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import RECEIPT_VALUE_OK
 from polymarket_insider_tracker.ingestor.archive.core_producers import receipt_dependent_core
 
 __all__ = [
@@ -14,8 +15,6 @@ __all__ = [
     "markets_join_leak",
     "receipt_locator_issue",
 ]
-
-_VALUE_OK = frozenset({"ok", "partial"})
 
 
 def receipt_locator_issue(
@@ -32,7 +31,7 @@ def receipt_locator_issue(
         block_number=block_number,
         onchain_direction=onchain_direction,
     )
-    if receipt_status not in _VALUE_OK:
+    if receipt_status not in RECEIPT_VALUE_OK:
         return _non_ok_locator_issue(core.values)
     return _ok_locator_issue(
         receipt_status,
@@ -108,7 +107,7 @@ def gamma_join_issue(*, gamma_status: str | None, has_asof_row: bool) -> str | N
     status = gamma_status or "not_attempted"
     if has_asof_row and status == "failed":
         return "failed_despite_asof"
-    if not has_asof_row and status in _VALUE_OK:
+    if not has_asof_row and status in RECEIPT_VALUE_OK:
         return "success_without_asof"
     return None
 

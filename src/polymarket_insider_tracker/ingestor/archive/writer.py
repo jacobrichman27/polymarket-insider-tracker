@@ -11,6 +11,10 @@ from typing import Protocol
 from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
+    LABEL_SOURCE_UNKNOWN,
+    REGIME_UNKNOWN,
+)
 from polymarket_insider_tracker.ingestor.archive.state import CollectorState, ensure_archive_start
 from polymarket_insider_tracker.ingestor.trade_rows import OutcomeResolution, TradeObservation
 from polymarket_insider_tracker.storage.repos import TradeArchiveRepository, TradeTapeDTO
@@ -116,8 +120,8 @@ def _to_dto(
         outcome_repaired=repaired,
         outcome_index_repaired=repaired_index,
         receipt_status="not_attempted",
-        info_knowability_regime="unknown",
-        knowability_label_source="unknown",
+        info_knowability_regime=REGIME_UNKNOWN,
+        knowability_label_source=LABEL_SOURCE_UNKNOWN,
         raw_row_json=_raw_json(observation, retain=raw_retention),
     )
 

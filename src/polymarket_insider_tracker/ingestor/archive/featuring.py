@@ -14,6 +14,13 @@ from typing import Protocol
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from polymarket_insider_tracker.config import ArchiveSettings
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
+    REGIME_NO_PRIVATE_EDGE,
+    REGIME_PRIVATE_EDGE,
+    REGIME_PRIVATE_FACTOR_LEGACY,
+    REGIME_PRIVATE_SETTLEMENT_LEGACY,
+    REGIME_UNKNOWN,
+)
 from polymarket_insider_tracker.ingestor.archive.knowability import KNOWABILITY_POLICY_VERSION
 from polymarket_insider_tracker.ingestor.trade_rows import TradeObservation
 from polymarket_insider_tracker.redaction import redact_exception_message
@@ -48,11 +55,6 @@ class SessionFactory(Protocol):
     def get_async_session(self) -> AbstractAsyncContextManager[AsyncSession]: ...
 
 
-REGIME_PRIVATE_EDGE = "private_edge_possible"
-REGIME_PRIVATE_SETTLEMENT_LEGACY = "private_settlement_possible"
-REGIME_PRIVATE_FACTOR_LEGACY = "private_factor_possible"
-REGIME_UNKNOWN = "unknown"
-REGIME_NO_PRIVATE_EDGE = "no_private_edge"
 FEATURING_ELIGIBLE_REGIMES = frozenset(
     {
         REGIME_PRIVATE_EDGE,

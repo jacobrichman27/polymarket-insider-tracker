@@ -20,6 +20,10 @@ from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError
 
 from polymarket_insider_tracker.constants import UNRECORDED_DELIVERY_DISPOSITION
+from polymarket_insider_tracker.ingestor.archive.archive_vocab import (
+    ORDER_AS_OF_FULLY_ENRICHED,
+    ORDER_AS_OF_LIVE,
+)
 from polymarket_insider_tracker.storage.models import (
     ArchiveCollectorStateModel,
     ArchiveWalletModel,
@@ -1389,7 +1393,7 @@ class FeaturingEnrichmentRepository:
             observation_id=observation_id,
             trade_ts=trade_ts,
             feature_version=feature_version,
-            order_as_of_contract="live_as_of",
+            order_as_of_contract=ORDER_AS_OF_LIVE,
             enrichment_budget_version=enrichment_budget_version,
             fingerprint_version=fingerprint_version,
             payload=payload,
@@ -1411,7 +1415,7 @@ class FeaturingEnrichmentRepository:
             observation_id=observation_id,
             trade_ts=trade_ts,
             feature_version=feature_version,
-            order_as_of_contract="fully_enriched",
+            order_as_of_contract=ORDER_AS_OF_FULLY_ENRICHED,
             enrichment_budget_version=enrichment_budget_version,
             fingerprint_version=fingerprint_version,
             payload=payload,
