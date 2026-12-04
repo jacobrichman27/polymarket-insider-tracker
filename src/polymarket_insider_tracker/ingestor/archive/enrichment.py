@@ -16,6 +16,11 @@ from polymarket_insider_tracker.storage.repos import FeaturingEnrichmentReposito
 
 if TYPE_CHECKING:
     from polymarket_insider_tracker.ingestor.archive.core_producers import CoreHonestyReport
+    from polymarket_insider_tracker.ingestor.archive.funding_sync import FundingLookupRunner
+    from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import HydrateWalkRunner
+    from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import (
+        HydrateJsonFetcher,
+    )
 
 ReceiptFetcher = Callable[[str], Awaitable[Mapping[str, object] | None]]
 
@@ -87,6 +92,9 @@ class ArmContext:
     archive: ArchiveSettings
     ledger: BudgetLedger
     fetch_receipt: ReceiptFetcher | None = None
+    fetch_hydrate_json: HydrateJsonFetcher | None = None
+    fetch_hydrate: HydrateWalkRunner | None = None
+    fetch_funding: FundingLookupRunner | None = None
 
 
 @dataclass(frozen=True)
@@ -124,6 +132,9 @@ async def enrich_work_item(
     archive: ArchiveSettings,
     runners: dict[str, ArmRunner],
     fetch_receipt: ReceiptFetcher | None = None,
+    fetch_hydrate_json: HydrateJsonFetcher | None = None,
+    fetch_hydrate: HydrateWalkRunner | None = None,
+    fetch_funding: FundingLookupRunner | None = None,
 ) -> EnrichmentAttemptResult:
     """Claimed work: run arms in order and persist per-arm statuses."""
     from polymarket_insider_tracker.ingestor.archive.shared_arms import (
@@ -145,6 +156,9 @@ async def enrich_work_item(
         archive=archive,
         ledger=ledger,
         fetch_receipt=fetch_receipt,
+        fetch_hydrate_json=fetch_hydrate_json,
+        fetch_hydrate=fetch_hydrate,
+        fetch_funding=fetch_funding,
     )
     reuse = await load_shared_arm_reuse(session, trade)
     statuses = await _execute_arms(context, runners, reuse=reuse)

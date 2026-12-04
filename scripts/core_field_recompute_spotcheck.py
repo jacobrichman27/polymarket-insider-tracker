@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import bindparam, create_engine, text
 from sqlalchemy.engine import Engine
 
 from polymarket_insider_tracker.archive_feature_pin import (
@@ -30,9 +30,19 @@ from polymarket_insider_tracker.archive_feature_pin import (
     report_feature_version,
 )
 from polymarket_insider_tracker.config import ArchiveSettings
+from polymarket_insider_tracker.ingestor.archive.archive_wallet_core import (
+    ArchiveWalletPriorFill,
+    produce_archive_wallet_core,
+)
 from polymarket_insider_tracker.ingestor.archive.core_bias import combine_producer_results
+from polymarket_insider_tracker.ingestor.archive.core_order import sorted_by_tape_order
 from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
 from polymarket_insider_tracker.ingestor.archive.core_v2_audit import end_date_from_raw_market
+from polymarket_insider_tracker.ingestor.archive.funding_cluster_core import ClusterMarketFill
+from polymarket_insider_tracker.ingestor.archive.funding_cluster_query import (
+    exact_funder_cohort_sync,
+    payload_first_funder,
+)
 from polymarket_insider_tracker.ingestor.archive.market_context_core import (
     PRIOR_PRINTS_LIMIT,
     PRIOR_PRINTS_LOOKBACK,
@@ -42,12 +52,26 @@ from polymarket_insider_tracker.ingestor.archive.market_context_core import (
     produce_market_context_core,
     stabilize_prior_prints,
 )
+from polymarket_insider_tracker.ingestor.archive.same_side_burst_core import (
+    SameSideBurstInputs,
+    SameSideFill,
+    produce_same_side_burst_core,
+)
 from polymarket_insider_tracker.ingestor.archive.single_trade_core import (
     SingleTradeCoreInputs,
     compare_core_fields,
     match_once_notionals,
     produce_single_trade_core,
     stringify_core_fields,
+)
+from polymarket_insider_tracker.ingestor.archive.wallet_funding_core import (
+    WalletFundingCoreInputs,
+    produce_wallet_funding_core,
+)
+from polymarket_insider_tracker.ingestor.archive.wallet_in_market_core import (
+    WalletInMarketFill,
+    WalletInMarketInputs,
+    produce_wallet_in_market_core,
 )
 from polymarket_insider_tracker.storage.database_url import normalize_database_url
 
@@ -67,7 +91,14 @@ _FEATURES_SELECT = text("""
       t.notional_usdc,
       t.trade_ts,
       t.condition_id,
-      t.token_id
+      t.token_id,
+      t.proxy_wallet,
+      t.block_number,
+      t.log_index,
+      t.fill_fingerprint,
+      t.archive_start_at,
+      t.wallet_hydrate_status,
+      t.funding_lookup_status
     FROM trade_features tf
     JOIN trades t
       ON t.observation_id = tf.observation_id
@@ -88,8 +119,7 @@ _WINDOW_SELECT = text("""
       AND fill_fingerprint IS NOT NULL
     """)
 
-_PRINTS_SELECT = text(
-    f"""
+_PRINTS_SELECT = text(f"""
     SELECT trade_ts, token_id, price, fill_fingerprint, observation_id
     FROM trades
     WHERE condition_id = :condition_id
@@ -98,8 +128,7 @@ _PRINTS_SELECT = text(
       AND fill_fingerprint IS NOT NULL
     ORDER BY {PRIOR_PRINTS_ORDER_SQL}
     LIMIT {PRIOR_PRINTS_LIMIT}
-    """
-)
+    """)
 
 _MARKET_SELECT = text("""
     SELECT question, info_knowability_regime, token_outcomes, raw_market_json
@@ -159,24 +188,32 @@ def _run_live(database_url: str, *, limit: int, feature_version: str) -> int:
 
 def _synthetic_edge_report() -> dict[str, Any]:
     mismatches = _case_mismatches(_edge_cases(), produce_single_trade_core)
+    mismatches.extend(_case_mismatches(_market_context_edge_cases(), produce_market_context_core))
     mismatches.extend(
-        _case_mismatches(_market_context_edge_cases(), produce_market_context_core)
+        _case_mismatches(_wallet_in_market_edge_cases(), produce_wallet_in_market_core)
+    )
+    mismatches.extend(_case_mismatches(_same_side_burst_edge_cases(), produce_same_side_burst_core))
+    case_count = (
+        len(_edge_cases())
+        + len(_market_context_edge_cases())
+        + len(_wallet_in_market_edge_cases())
+        + len(_same_side_burst_edge_cases())
     )
     return {
         "checked_at": datetime.now(UTC).isoformat(),
         "mode": "dry_run",
-        "case_count": len(_edge_cases()) + len(_market_context_edge_cases()),
+        "case_count": case_count,
         "mismatches": mismatches,
         "notes": [
             "secs_to_deadline uses trade-time markets endDate when present",
             "market-context: knowability/deadline/proposal + FP-once volumes/price_before",
+            "§5 wallet inventory VWAP + first-entry rank by tape order",
+            "§6 same-side windows exclude subject; burst null when <3 wallets",
         ],
     }
 
 
-def _case_mismatches(
-    cases: Sequence[Mapping[str, Any]], producer: Any
-) -> list[dict[str, Any]]:
+def _case_mismatches(cases: Sequence[Mapping[str, Any]], producer: Any) -> list[dict[str, Any]]:
     mismatches: list[dict[str, Any]] = []
     for case in cases:
         result = producer(case["inputs"])
@@ -366,12 +403,100 @@ def _market_context_edge_cases() -> list[dict[str, Any]]:
                 "could_outcome_be_knowable": True,
                 "is_deadline_contract": True,
                 "proposal_pending": False,
+                "outcome_rank_in_event": None,
                 "volume_1h_rebuilt": Decimal("15.000000"),
                 "volume_24h_rebuilt": Decimal("35.000000"),
                 "price_before_1m": Decimal("0.400000"),
                 "price_before_1h": Decimal("0.350000"),
                 "price_before_24h": Decimal("0.310000"),
                 "price_drift_1h": Decimal("0.070000"),
+            },
+        }
+    ]
+
+
+def _wallet_fill(
+    *,
+    minutes: int,
+    obs: str,
+    wallet: str = "w1",
+    side: str = "BUY",
+    price: str = "0.40",
+    size: str = "10",
+) -> WalletInMarketFill:
+    ts = datetime(2026, 11, 30, 12, tzinfo=UTC) + timedelta(minutes=minutes)
+    return WalletInMarketFill(
+        trade_ts=ts,
+        observation_id=obs,
+        proxy_wallet=wallet,
+        side=side,
+        token_id="tok",
+        price=Decimal(price),
+        size_shares=Decimal(size),
+        block_number=minutes,
+    )
+
+
+def _wallet_in_market_edge_cases() -> list[dict[str, Any]]:
+    earlier = _wallet_fill(minutes=0, obs="obs-1", price="0.40")
+    subject = _wallet_fill(minutes=10, obs="obs-2", price="0.50")
+    other = _wallet_fill(minutes=5, obs="obs-o", wallet="w2", price="0.45", size="5")
+    return [
+        {
+            "name": "wallet_in_market_avg_and_rank",
+            "inputs": WalletInMarketInputs(
+                subject_wallet="w1",
+                subject_token_id="tok",
+                subject_side="BUY",
+                subject_observation_id="obs-2",
+                wallet_fills=[earlier, subject],
+                side_first_entries=[earlier, other],
+            ),
+            "expected_status": "ok",
+            "expected_fields": {
+                "fills_in_market_so_far": 2,
+                "avg_entry_price": Decimal("0.450000"),
+                "wallet_entry_rank": 1,
+            },
+        }
+    ]
+
+
+def _same_side_fill(*, minutes: int, obs: str, wallet: str, notional: str = "100") -> SameSideFill:
+    ts = datetime(2026, 11, 30, 12, tzinfo=UTC) + timedelta(minutes=minutes)
+    return SameSideFill(
+        trade_ts=ts,
+        observation_id=obs,
+        proxy_wallet=wallet,
+        notional_usdc=Decimal(notional),
+        fill_fingerprint=obs,
+        block_number=minutes,
+        log_index=0,
+    )
+
+
+def _same_side_burst_edge_cases() -> list[dict[str, Any]]:
+    a = _same_side_fill(minutes=0, obs="a", wallet="w1")
+    b = _same_side_fill(minutes=10, obs="b", wallet="w2")
+    c = _same_side_fill(minutes=20, obs="c", wallet="w3")
+    return [
+        {
+            "name": "same_side_burst_origin",
+            "inputs": SameSideBurstInputs(
+                subject_wallet="w3",
+                subject_observation_id="c",
+                subject_trade_ts=c.trade_ts,
+                matching_side_fills=[a, b, c],
+            ),
+            "expected_status": "ok",
+            "expected_fields": {
+                "same_side_wallets_5m": 0,
+                "same_side_wallets_30m": 2,
+                "same_side_wallets_2h": 2,
+                "burst_notional_2h": Decimal("300.000000"),
+                "burst_id": "a",
+                "is_burst_originator": False,
+                "secs_after_burst_start": float(20 * 60),
             },
         }
     ]
@@ -417,6 +542,8 @@ def _live_report(
             "denominators use fill_fingerprint match-once prior windows admitted tape",
             "market-context fields included under feature_version b.v3+",
             "field_status honesty reasons required under feature_version b.v4+",
+            "§5/§6 wallet-in-market + same-side burst under feature_version b.v6+",
+            "gated wallet/funding Core status fields under feature_version b.v7+",
             "scoped to feature_version so legacy rows are excluded",
         ],
     }
@@ -471,7 +598,31 @@ def _recompute_row(engine: Engine, row: Mapping[str, Any]) -> ProducerResult:
         notionals_1h=notionals_1h,
         notionals_24h=notionals_24h,
     )
-    return combine_producer_results(core, market_context)
+    wallet_fills = _wallet_condition_fills(engine, row=row)
+    side_fills = _side_token_fills(engine, row=row)
+    wallet_in_market = produce_wallet_in_market_core(
+        WalletInMarketInputs(
+            subject_wallet=str(row["proxy_wallet"]),
+            subject_token_id=str(row["token_id"]),
+            subject_side=side,
+            subject_observation_id=str(row["observation_id"]),
+            wallet_fills=wallet_fills,
+            side_first_entries=_first_entries(side_fills),
+        )
+    )
+    same_side = produce_same_side_burst_core(
+        SameSideBurstInputs(
+            subject_wallet=str(row["proxy_wallet"]),
+            subject_observation_id=str(row["observation_id"]),
+            subject_trade_ts=row["trade_ts"],
+            matching_side_fills=_as_same_side(side_fills),
+        )
+    )
+    wallet_funding = _wallet_funding_from_row(engine, row=row)
+    archive_wallet = _archive_wallet_from_row(engine, row=row, market=market)
+    return combine_producer_results(
+        core, market_context, wallet_in_market, same_side, wallet_funding, archive_wallet
+    )
 
 
 def _market_context_from_market(
@@ -508,13 +659,308 @@ def _market_context_from_market(
     )
 
 
-def _asof_market(
-    engine: Engine, *, condition_id: str, trade_ts: datetime
-) -> dict[str, Any] | None:
+_WALLET_FILLS_SELECT = text("""
+    SELECT trade_ts, observation_id, proxy_wallet, side, token_id, price, size_shares,
+           block_number, log_index, notional_usdc, fill_fingerprint
+    FROM trades
+    WHERE condition_id = :condition_id
+      AND proxy_wallet = :proxy_wallet
+      AND trade_ts <= :trade_ts
+    """)
+
+_SIDE_FILLS_SELECT = text("""
+    SELECT trade_ts, observation_id, proxy_wallet, side, token_id, price, size_shares,
+           block_number, log_index, notional_usdc, fill_fingerprint
+    FROM trades
+    WHERE condition_id = :condition_id
+      AND token_id = :token_id
+      AND side = :side
+      AND trade_ts <= :trade_ts
+    """)
+
+
+def _wallet_condition_fills(engine: Engine, *, row: Mapping[str, Any]) -> list[WalletInMarketFill]:
     with engine.connect() as conn:
-        row = conn.execute(
-            _MARKET_SELECT, {"condition_id": condition_id, "trade_ts": trade_ts}
-        ).mappings().first()
+        result = conn.execute(
+            _WALLET_FILLS_SELECT,
+            {
+                "condition_id": str(row["condition_id"]),
+                "proxy_wallet": str(row["proxy_wallet"]),
+                "trade_ts": row["trade_ts"],
+            },
+        )
+        return [_row_to_wallet_fill(item) for item in result.all()]
+
+
+def _side_token_fills(engine: Engine, *, row: Mapping[str, Any]) -> list[WalletInMarketFill]:
+    with engine.connect() as conn:
+        result = conn.execute(
+            _SIDE_FILLS_SELECT,
+            {
+                "condition_id": str(row["condition_id"]),
+                "token_id": str(row["token_id"]),
+                "side": str(row["side"] or ""),
+                "trade_ts": row["trade_ts"],
+            },
+        )
+        return [_row_to_wallet_fill(item) for item in result.all()]
+
+
+def _row_to_wallet_fill(item: tuple[object, ...]) -> WalletInMarketFill:
+    (
+        trade_ts,
+        observation_id,
+        proxy_wallet,
+        side,
+        token_id,
+        price,
+        size_shares,
+        block_number,
+        log_index,
+        notional,
+        fingerprint,
+    ) = item
+    return WalletInMarketFill(
+        trade_ts=trade_ts,  # type: ignore[arg-type]
+        observation_id=str(observation_id),
+        proxy_wallet=str(proxy_wallet),
+        side=str(side or ""),
+        token_id=str(token_id),
+        price=Decimal(str(price)),
+        size_shares=Decimal(str(size_shares)),
+        block_number=int(block_number) if block_number is not None else None,
+        log_index=int(log_index) if log_index is not None else None,
+        notional_usdc=Decimal(str(notional)) if notional is not None else Decimal(0),
+        fill_fingerprint=str(fingerprint) if fingerprint is not None else "",
+    )
+
+
+def _first_entries(fills: Sequence[WalletInMarketFill]) -> list[WalletInMarketFill]:
+    ordered = sorted_by_tape_order(list(fills))
+    seen: set[str] = set()
+    out: list[WalletInMarketFill] = []
+    for fill in ordered:
+        if fill.proxy_wallet in seen:
+            continue
+        seen.add(fill.proxy_wallet)
+        out.append(fill)
+    return out
+
+
+def _as_same_side(fills: Sequence[WalletInMarketFill]) -> list[SameSideFill]:
+    out: list[SameSideFill] = []
+    for fill in fills:
+        if not fill.fill_fingerprint:
+            continue
+        out.append(
+            SameSideFill(
+                trade_ts=fill.trade_ts,
+                observation_id=fill.observation_id,
+                proxy_wallet=fill.proxy_wallet,
+                notional_usdc=fill.notional_usdc,
+                fill_fingerprint=fill.fill_fingerprint,
+                block_number=fill.block_number,
+                log_index=fill.log_index,
+            )
+        )
+    return out
+
+
+_LATEST_WALLET_SELECT = text("""
+    SELECT payload, wallet_hydrate_status, lifetime_is_first_trade
+    FROM wallets
+    WHERE proxy_wallet = :proxy_wallet
+    ORDER BY known_at DESC
+    LIMIT 1
+    """)
+
+_LATEST_FUNDING_SELECT = text("""
+    SELECT payload, funding_lookup_status, funding_source, first_funding_exact,
+           owner_address, wallet_type
+    FROM proxy_funding
+    WHERE proxy_wallet = :proxy_wallet
+    ORDER BY known_at DESC
+    LIMIT 1
+    """)
+
+
+def _archive_wallet_from_row(
+    engine: Engine, *, row: Mapping[str, Any], market: Mapping[str, Any] | None
+) -> ProducerResult:
+    priors = _archive_prior_fills(
+        engine, proxy_wallet=str(row["proxy_wallet"]), trade_ts=row["trade_ts"]
+    )
+    return produce_archive_wallet_core(
+        subject_event_id=_event_id_from_raw(
+            None if market is None else market.get("raw_market_json")
+        ),
+        subject_series_slug=None if market is None else market.get("series_slug"),
+        prior_fills=priors,
+    )
+
+
+def _archive_prior_fills(
+    engine: Engine, *, proxy_wallet: str, trade_ts: datetime
+) -> list[ArchiveWalletPriorFill]:
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text("""
+                SELECT condition_id, fill_fingerprint, notional_usdc
+                FROM trades
+                WHERE proxy_wallet = :proxy_wallet
+                  AND trade_ts < :trade_ts
+                  AND fill_fingerprint IS NOT NULL
+                ORDER BY trade_ts DESC,
+                         block_number DESC NULLS FIRST,
+                         log_index DESC NULLS FIRST,
+                         observation_id DESC
+                LIMIT 200
+                """),
+            {"proxy_wallet": proxy_wallet, "trade_ts": trade_ts},
+        ).all()
+    seen: set[str] = set()
+    out: list[ArchiveWalletPriorFill] = []
+    for cid, fp, notional in rows:
+        if cid is None or fp is None or notional is None or str(fp) in seen:
+            continue
+        seen.add(str(fp))
+        market = _asof_market(engine, condition_id=str(cid), trade_ts=trade_ts)
+        out.append(
+            ArchiveWalletPriorFill(
+                event_id=_event_id_from_raw(
+                    None if market is None else market.get("raw_market_json")
+                ),
+                series_slug=None if market is None else market.get("series_slug"),
+                notional_usdc=Decimal(str(notional)),
+            )
+        )
+    return out
+
+
+def _event_id_from_raw(raw: object | None) -> str | None:
+    if not isinstance(raw, dict):
+        return None
+    events = raw.get("events")
+    if not isinstance(events, list) or not events:
+        return None
+    first = events[0]
+    if not isinstance(first, dict):
+        return None
+    event_id = first.get("id")
+    return str(event_id) if event_id is not None else None
+
+
+def _wallet_funding_from_row(engine: Engine, *, row: Mapping[str, Any]) -> ProducerResult:
+    wallet = _latest_wallet_dim(engine, proxy_wallet=str(row["proxy_wallet"]))
+    funding = _latest_funding_dim(engine, proxy_wallet=str(row["proxy_wallet"]))
+    archive_start = row.get("archive_start_at")
+    cohort: tuple[str, ...] = ()
+    market_fills: tuple[ClusterMarketFill, ...] = ()
+    trade_ts = row.get("trade_ts")
+    if funding is not None and funding.get("first_funding_exact") is True and trade_ts is not None:
+        funder = payload_first_funder(funding.get("payload"))
+        if funder is not None:
+            with engine.connect() as conn:
+                cohort = tuple(exact_funder_cohort_sync(conn, funder=funder, trade_ts=trade_ts))
+            market_fills = _cluster_market_fills_sync(
+                engine,
+                condition_id=str(row["condition_id"]),
+                trade_ts=trade_ts,
+                members=(str(row["proxy_wallet"]), *cohort),
+            )
+    fingerprint = row.get("fill_fingerprint")
+    return produce_wallet_funding_core(
+        WalletFundingCoreInputs(
+            wallet_hydrate_status=row.get("wallet_hydrate_status")
+            or (None if wallet is None else wallet.get("wallet_hydrate_status")),
+            funding_lookup_status=row.get("funding_lookup_status")
+            or (None if funding is None else funding.get("funding_lookup_status")),
+            archive_start_at=archive_start,
+            trade_ts=trade_ts,
+            trade_notional_usdc=row.get("notional_usdc"),
+            hydrate_payload=None if wallet is None else wallet.get("payload"),
+            funding_payload=None if funding is None else funding.get("payload"),
+            funding_source=None if funding is None else funding.get("funding_source"),
+            first_funding_exact=None if funding is None else funding.get("first_funding_exact"),
+            owner_address=None if funding is None else funding.get("owner_address"),
+            wallet_type=None if funding is None else funding.get("wallet_type"),
+            wallet_created_at=None if funding is None else funding.get("wallet_created_at"),
+            lifetime_is_first_trade=(
+                None if wallet is None else wallet.get("lifetime_is_first_trade")
+            ),
+            subject_wallet=str(row["proxy_wallet"]),
+            subject_token_id=str(row["token_id"]) if row.get("token_id") is not None else None,
+            subject_fingerprint=str(fingerprint) if fingerprint else None,
+            exact_funder_cohort=cohort,
+            cluster_market_fills=market_fills,
+        )
+    )
+
+
+_CLUSTER_MARKET_FILLS = text("""
+    SELECT proxy_wallet, token_id, notional_usdc, fill_fingerprint
+    FROM trades
+    WHERE condition_id = :condition_id
+      AND trade_ts <= :trade_ts
+      AND proxy_wallet IN :members
+      AND fill_fingerprint IS NOT NULL
+    """).bindparams(bindparam("members", expanding=True))
+
+
+def _cluster_market_fills_sync(
+    engine: Engine,
+    *,
+    condition_id: str,
+    trade_ts: datetime,
+    members: tuple[str, ...],
+) -> tuple[ClusterMarketFill, ...]:
+    if not members:
+        return ()
+    with engine.connect() as conn:
+        rows = conn.execute(
+            _CLUSTER_MARKET_FILLS,
+            {
+                "condition_id": condition_id,
+                "trade_ts": trade_ts,
+                "members": list(members),
+            },
+        ).all()
+    out: list[ClusterMarketFill] = []
+    for wallet, token_id, notional, fingerprint in rows:
+        if wallet is None or token_id is None or notional is None or fingerprint is None:
+            continue
+        out.append(
+            ClusterMarketFill(
+                proxy_wallet=str(wallet),
+                token_id=str(token_id),
+                notional_usdc=Decimal(str(notional)),
+                fill_fingerprint=str(fingerprint),
+            )
+        )
+    return tuple(out)
+
+
+def _latest_wallet_dim(engine: Engine, *, proxy_wallet: str) -> dict[str, Any] | None:
+    with engine.connect() as conn:
+        row = conn.execute(_LATEST_WALLET_SELECT, {"proxy_wallet": proxy_wallet}).mappings().first()
+        return dict(row) if row is not None else None
+
+
+def _latest_funding_dim(engine: Engine, *, proxy_wallet: str) -> dict[str, Any] | None:
+    with engine.connect() as conn:
+        row = (
+            conn.execute(_LATEST_FUNDING_SELECT, {"proxy_wallet": proxy_wallet}).mappings().first()
+        )
+        return dict(row) if row is not None else None
+
+
+def _asof_market(engine: Engine, *, condition_id: str, trade_ts: datetime) -> dict[str, Any] | None:
+    with engine.connect() as conn:
+        row = (
+            conn.execute(_MARKET_SELECT, {"condition_id": condition_id, "trade_ts": trade_ts})
+            .mappings()
+            .first()
+        )
     return dict(row) if row is not None else None
 
 

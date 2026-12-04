@@ -34,7 +34,7 @@ Null alone is not an explanation (Data.md Partial rule).
 | Class | Codes (initial) | Top-level `core.status` |
 | --- | --- | --- |
 | Bias (can hide or change a value) | `prior_prints_limit`, `rejected_wash_denominator`, `regime_unmapped` | `degraded` (or hard `rejected_*`) |
-| Explained null (producer contract) | `buy_side_exposure_proxy` | does **not** force `degraded` |
+| Explained null (producer contract) | `buy_side_exposure_proxy`, `sibling_prices_missing` | does **not** force `degraded` |
 | Complete | `ok` | `ok` when no bias codes fire |
 
 ### `prior_prints_limit`
@@ -52,6 +52,14 @@ Wash-cleaned volume offered as Core `size_vs_volume_24h` denominator → reject 
 ### `regime_unmapped`
 
 `could_outcome_be_knowable` null because regime is outside the current knowability.v5 map (e.g. legacy labels).
+
+### `sibling_prices_missing`
+
+`outcome_rank_in_event` null when trade-time Gamma `outcomePrices` / token ids are absent or the trade token is not in that map (Data.md: missing siblings → null).
+
+### Sparse §5 / §6 tape Core (`ok` + null)
+
+Under `feature_version` ≥ `b.v6`, wallet-in-market and same-side/burst producers emit `field_status=ok` with null when inventory is flat after the subject fill, no active burst (<3 matching-side wallets in a quiet-bounded 2h span), or a window has no prior matching wallets. No new bias reason codes for those sparse cases.
 
 ## Primary analysis gate
 

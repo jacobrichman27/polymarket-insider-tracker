@@ -138,7 +138,7 @@ Field-family coverage, edge strata, and script list live in the evidence checkli
 
 1. Market-context Core producers in `market_context_core` + shared `core_snapshot_build` (volumes, price_before/drift, knowability/deadline/proposal) — **done**.  
 2. Default `ARCHIVE_FEATURE_VERSION=b.v3`; rematerialize + live recompute on scratch — **done** ([`evidence/core-field-recompute-20261202T001525Z.json`](./evidence/core-field-recompute-20261202T001525Z.json) 500/0; prior-print order stabilized by `trade_ts, fill_fingerprint, observation_id`).  
-3. Defer `outcome_rank_in_event`, §5, §6 derived Core to later waves.
+3. `outcome_rank_in_event` under `b.v5`; §5 + tape-only §6 under `b.v6`; gated wallet/funding status producer under `b.v7` (2026-12-02) — matrix stays `gated_wallet_funding`.
 
 ### Operator rule (ongoing)
 

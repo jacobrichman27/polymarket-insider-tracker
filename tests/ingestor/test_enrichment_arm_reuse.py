@@ -128,6 +128,72 @@ async def test_same_proxy_reuses_funding_and_hydrate_status() -> None:
     engine, factory, _ = await memory_factory()
     ts = stamp()
     later = ts + timedelta(minutes=1)
+    calls = {"funding": 0, "hydrate": 0}
+
+    async def funding_count(context: object) -> str:
+        from datetime import UTC, datetime
+
+        from polymarket_insider_tracker.storage.models import ProxyFundingModel
+
+        calls["funding"] += 1
+        arm = context
+        arm.session.add(
+            ProxyFundingModel(
+                proxy_wallet=arm.trade.proxy_wallet,
+                known_at=datetime.now(UTC),
+                funding_lookup_status="hit",
+                funding_source="transfer_logs",
+                owner_address=None,
+                wallet_type=None,
+                wallet_created_at=None,
+                first_funding_exact=False,
+                payload={
+                    "writer": "transfer_logs",
+                    "writer_schema": "transfer_logs_v2",
+                    "inbound_count": 0,
+                    "truncated": False,
+                    "pruned": False,
+                    "genesis_bound": None,
+                    "creation_block": None,
+                    "covered_from_block": None,
+                    "creation_in_window": False,
+                    "exactness_reason": "missing_wallet_created_at",
+                },
+            )
+        )
+        await arm.session.flush()
+        return "hit"
+
+    async def hydrate_count(context: object) -> str:
+        from datetime import UTC, datetime
+
+        from polymarket_insider_tracker.storage.models import ArchiveWalletModel
+
+        calls["hydrate"] += 1
+        arm = context  # ArmContext
+        arm.session.add(
+            ArchiveWalletModel(
+                proxy_wallet=arm.trade.proxy_wallet,
+                known_at=datetime.now(UTC),
+                wallet_hydrate_status="hit",
+                lifetime_is_first_trade=None,
+                payload={
+                    "source": "data_api_v2",
+                    "trade_count": 0,
+                    "market_count": 0,
+                    "first_trade_ts": None,
+                    "resolved_bets": 0,
+                    "wins": 0,
+                    "expected_wins": 0.0,
+                    "closed_sort": "timestamp_asc",
+                    "truncated": False,
+                },
+                event_horizon_at=arm.trade.trade_ts,
+            )
+        )
+        await arm.session.flush()
+        return "hit"
+
     async with factory() as session:
         from tests.ingestor.featured_enrichment_harness import market_row
 
@@ -143,6 +209,9 @@ async def test_same_proxy_reuses_funding_and_hydrate_status() -> None:
         )
         await session.flush()
         archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
+        runners = default_arm_runners()
+        runners["funding"] = funding_count  # type: ignore[assignment]
+        runners["hydrate"] = hydrate_count  # type: ignore[assignment]
         for obs, when in (("obs-p1", ts), ("obs-p2", later)):
             work = EnrichmentWorkItemModel(
                 observation_id=obs,
@@ -155,10 +224,12 @@ async def test_same_proxy_reuses_funding_and_hydrate_status() -> None:
             session.add(work)
             await session.flush()
             result = await enrich_work_item(
-                session, work, archive=archive, runners=default_arm_runners()
+                session, work, archive=archive, runners=runners
             )
-            assert result.statuses["funding"] == "pending"
-            assert result.statuses["hydrate"] == "pending"
+            assert result.statuses["funding"] == "hit"
+            assert result.statuses["hydrate"] == "hit"
+        assert calls["funding"] == 1
+        assert calls["hydrate"] == 1
     await engine.dispose()
 
 

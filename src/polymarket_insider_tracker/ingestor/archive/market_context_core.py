@@ -16,10 +16,12 @@ from polymarket_insider_tracker.constants import (
 from polymarket_insider_tracker.ingestor.archive.core_bias import (
     BIAS_PRIOR_PRINTS_LIMIT,
     BIAS_REGIME_UNMAPPED,
+    BIAS_SIBLING_PRICES_MISSING,
     FIELD_OK,
     core_status_from_fields,
 )
 from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
+from polymarket_insider_tracker.ingestor.archive.markets import parse_token_outcome_prices
 
 __all__ = [
     "PRIOR_PRINTS_LIMIT",
@@ -31,6 +33,7 @@ __all__ = [
     "is_deadline_contract",
     "lag_blocked_by_prior_prints_limit",
     "match_once_price_prints",
+    "outcome_rank_in_event",
     "price_before_at_lag",
     "produce_market_context_core",
     "proposal_pending",
@@ -92,6 +95,7 @@ def produce_market_context_core(inputs: MarketContextCoreInputs) -> ProducerResu
     field_status["proposal_pending"] = FIELD_OK
     field_status["volume_1h_rebuilt"] = FIELD_OK
     field_status["volume_24h_rebuilt"] = FIELD_OK
+    values["outcome_rank_in_event"] = _outcome_rank(inputs, field_status)
     before = _price_before_fields(inputs, field_status)
     values.update(before)
     values["price_drift_1h"] = _drift(inputs.trade_price, before["price_before_1h"])
@@ -143,6 +147,19 @@ def proposal_pending(raw_market_json: object | None) -> bool:
     if not isinstance(statuses, Sequence) or isinstance(statuses, (str, bytes)):
         return False
     return any(str(item).lower() == "proposed" for item in statuses)
+
+
+def outcome_rank_in_event(
+    trade_token_id: str, sibling_prices: Mapping[str, Decimal]
+) -> int | None:
+    """1 = favourite (highest price); ties broken by token_id ascending."""
+    if trade_token_id not in sibling_prices:
+        return None
+    ordered = sorted(sibling_prices.items(), key=lambda item: (-item[1], item[0]))
+    for rank, (token_id, _price) in enumerate(ordered, start=1):
+        if token_id == trade_token_id:
+            return rank
+    return None
 
 
 def price_before_at_lag(inputs: MarketContextCoreInputs, *, lag: timedelta) -> Decimal | None:
@@ -199,6 +216,16 @@ def match_once_price_prints(rows: Sequence[TapePricePrint]) -> list[TapePricePri
         seen.add(row.fill_fingerprint)
         out.append(row)
     return out
+
+
+def _outcome_rank(inputs: MarketContextCoreInputs, field_status: dict[str, str]) -> int | None:
+    prices = parse_token_outcome_prices(inputs.raw_market_json)
+    rank = outcome_rank_in_event(inputs.trade_token_id, prices)
+    if rank is None:
+        field_status["outcome_rank_in_event"] = BIAS_SIBLING_PRICES_MISSING
+        return None
+    field_status["outcome_rank_in_event"] = FIELD_OK
+    return rank
 
 
 def _could_outcome(regime: str | None, field_status: dict[str, str]) -> bool | None:

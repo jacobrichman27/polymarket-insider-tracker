@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -262,13 +263,56 @@ def parse_token_outcomes(raw: object) -> dict[str, Any]:
     body = _as_dict(raw)
     if not body:
         return {}
+    # Live Gamma encodes outcomes as a JSON string (not a native list).
     labels = _json_encoded_list(body.get("outcomes"))
-    token_ids = _json_encoded_list(body.get("clobTokenIds"))
-    if not token_ids:
-        token_ids = _native_string_list(body.get("positionIds"))
+    token_ids = _token_id_list(body)
     if not token_ids or not labels:
         return {}
     return _zip_token_outcomes(token_ids, labels)
+
+
+def parse_token_outcome_prices(raw: object) -> dict[str, Decimal]:
+    """Build token_id → outcome price from Gamma ``outcomePrices`` (index-aligned)."""
+    body = _as_dict(raw)
+    if not body:
+        return {}
+    token_ids = _token_id_list(body)
+    prices = _flexible_list(body.get("outcomePrices"))
+    if not token_ids or not prices:
+        return {}
+    return _zip_token_prices(token_ids, prices)
+
+
+def _zip_token_prices(token_ids: list[object], prices: list[object]) -> dict[str, Decimal]:
+    out: dict[str, Decimal] = {}
+    for index, token_id in enumerate(token_ids):
+        price = _price_at(prices, index)
+        if price is None:
+            continue
+        out[str(token_id)] = price
+    return out
+
+
+def _price_at(prices: list[object], index: int) -> Decimal | None:
+    if index >= len(prices):
+        return None
+    return _as_decimal(prices[index])
+
+
+def _token_id_list(body: dict[str, Any]) -> list[object]:
+    token_ids = _flexible_list(body.get("clobTokenIds"))
+    if token_ids:
+        return token_ids
+    return _flexible_list(body.get("positionIds"))
+
+
+def _flexible_list(raw: object) -> list[object]:
+    encoded = _json_encoded_list(raw)
+    if encoded:
+        return encoded
+    if isinstance(raw, list):
+        return cast(list[object], raw)
+    return []
 
 
 def _json_encoded_list(raw: object) -> list[object]:
@@ -283,10 +327,13 @@ def _json_encoded_list(raw: object) -> list[object]:
     return []
 
 
-def _native_string_list(raw: object) -> list[object]:
-    if isinstance(raw, list):
-        return cast(list[object], raw)
-    return []
+def _as_decimal(raw: object) -> Decimal | None:
+    if isinstance(raw, bool) or raw is None:
+        return None
+    try:
+        return Decimal(str(raw))
+    except (InvalidOperation, ValueError, TypeError):
+        return None
 
 
 def _zip_token_outcomes(token_ids: list[object], labels: list[object]) -> dict[str, Any]:

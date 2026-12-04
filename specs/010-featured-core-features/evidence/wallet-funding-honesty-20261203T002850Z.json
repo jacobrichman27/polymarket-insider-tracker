@@ -1,0 +1,23 @@
+{
+  "checked_at": "2026-12-03T00:28:50.240103+00:00",
+  "mode": "live",
+  "database_host_hint": "localhost",
+  "row_count": 500,
+  "violation_count": 0,
+  "issues": [],
+  "hydrate_status_counts": {
+    "partial": 411,
+    "hit": 88,
+    "skipped_budget": 1
+  },
+  "funding_status_counts": {
+    "hit": 81,
+    "miss": 419
+  },
+  "notes": [
+    "010-equivalent honesty: stratify hydrate/funding; reject stub success",
+    "joins latest wallets/proxy_funding by known_at (observe-time upgrade path)",
+    "pending stub rates alone do not close A-013/A-014",
+    "Transfer + Data API hydrate runners wired for enrichment drain/workers"
+  ]
+}

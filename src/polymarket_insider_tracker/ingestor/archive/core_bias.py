@@ -17,6 +17,7 @@ __all__ = [
     "BIAS_BUY_SIDE_EXPOSURE_PROXY",
     "BIAS_PRIOR_PRINTS_LIMIT",
     "BIAS_REGIME_UNMAPPED",
+    "BIAS_SIBLING_PRICES_MISSING",
     "BIAS_WASH_DENOMINATOR",
     "CORE_BIAS_REASONS",
     "CORE_EXPLAINED_REASONS",
@@ -35,6 +36,7 @@ BIAS_PRIOR_PRINTS_LIMIT = "prior_prints_limit"
 BIAS_BUY_SIDE_EXPOSURE_PROXY = "buy_side_exposure_proxy"
 BIAS_WASH_DENOMINATOR = "rejected_wash_denominator"
 BIAS_REGIME_UNMAPPED = "regime_unmapped"
+BIAS_SIBLING_PRICES_MISSING = "sibling_prices_missing"
 
 # Caps / rejects that can change or hide a value → top-level degraded.
 CORE_BIAS_REASONS = frozenset(
@@ -45,7 +47,9 @@ CORE_BIAS_REASONS = frozenset(
     }
 )
 # Named nulls that are intentional under the current producer contract.
-CORE_EXPLAINED_REASONS = frozenset({BIAS_BUY_SIDE_EXPOSURE_PROXY})
+CORE_EXPLAINED_REASONS = frozenset(
+    {BIAS_BUY_SIDE_EXPOSURE_PROXY, BIAS_SIBLING_PRICES_MISSING}
+)
 CORE_FIELD_REASONS = CORE_BIAS_REASONS | CORE_EXPLAINED_REASONS | frozenset({FIELD_OK})
 
 
@@ -70,9 +74,7 @@ def combine_producer_results(*parts: ProducerResult) -> ProducerResult:
     for part in parts:
         values.update(part.values)
         field_status.update(part.field_status)
-        if part.status.startswith("rejected_"):
-            base = part.status
-        elif base == FIELD_OK and part.status != FIELD_OK:
+        if part.status.startswith("rejected_") or base == FIELD_OK and part.status != FIELD_OK:
             base = part.status
     status = core_status_from_fields(field_status, base=base)
     return ProducerResult(status=status, values=values, field_status=field_status)

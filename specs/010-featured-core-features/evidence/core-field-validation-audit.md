@@ -71,16 +71,26 @@ G-052 Closed requires matrix ready-or-two-gates **and** V1–V3 complete for eve
 | Section | Fields | Status |
 | --- | --- | --- |
 | market-context wave | `could_outcome_be_knowable`, `is_deadline_contract`, `proposal_pending`, `price_before` (1m/1h/24h), `price_drift_1h`, `volume_24h_rebuilt`/`volume_1h_rebuilt` | **F** in `test_market_context_core.py`; live **R** under `b.v3` ([`core-field-recompute-20261202T001525Z.json`](./core-field-recompute-20261202T001525Z.json) 500/0) |
-| §3 deferred | `outcome_rank_in_event` | still **D** / `not_ready` |
-| §5 | `avg_entry_price`, `fills_in_market_so_far`, `wallet_entry_rank` | still **D**; wallet path uses every leg; market ranks use FP-once where Data.md says match grain |
-| §6 | cluster + burst Core set (non-gated) | still **D**; Cluster IDs stable; burst windows; originator rules; no double-count shared FP |
+| §3 | `outcome_rank_in_event` | **ready** under `b.v5` (fixtures + scratch **R** 500/0) |
+| §5 | `avg_entry_price`, `fills_in_market_so_far`, `wallet_entry_rank` | **ready** under `b.v6`; scratch **R** 500/0 ([`core-field-recompute-20261202T010650Z.json`](./core-field-recompute-20261202T010650Z.json)) |
+| §6 | `same_side_wallets_*`, `burst_*` | **ready** under `b.v6`; same receipt (subject excluded from window counts; FP match-once burst notional) |
+| §6 | cluster / funded-by-winner set | **gated_wallet_funding** until A-013/A-014 honesty |
 
 ### F. Wallet / funding Core (`gated_wallet_funding`) — V4 **G** then **R**
 
 All §4 Core rows + `wallet_history_complete`/`archive_start_at` + §6 `wallets_same_first_funder` / `funder_fanout` / funding cluster.  
 
 **Until A-013/A-014 (or 010 equivalent):** only **G** — readiness false; draft values must not flip matrix to `ready`.  
-**After honesty:** stratified **R** (hydrate status × lifetime vs archive path); funding exactness / miss-top-up rates.
+**2026-12-02 progress:** Data API hydrate walk + Transfer lookup helpers + honesty spot-check ([`wallet-funding-honesty-20261202T223505Z.json`](./wallet-funding-honesty-20261202T223505Z.json)); scratch cohort still mostly `pending` stubs until workers process with hydrate JSON + Transfer runner.  
+**2026-12-03 progress:** pending hydrate/funding drained on scratch; honesty receipt [`wallet-funding-honesty-20261203T002850Z.json`](./wallet-funding-honesty-20261203T002850Z.json) (N=500, 0 violations, stratified non-stub statuses). Recompute [`core-field-recompute-20261203T002859Z.json`](./core-field-recompute-20261203T002859Z.json) under `b.v7` — wallet/funding field diffs not in sample; volume rebuilt drift present (rematerialize/tape growth). Matrix remains `gated_wallet_funding` (lifetime/cluster still deferred).  
+**2026-12-03 lifetime expansion (still gated):** hydrate walk now records `first_trade_ts` + `market_count`; `wallet_funding_core` emits `lifetime_first_trade_ts` / `lifetime_markets` / `wallet_age_at_trade` on `hit` plus funding identity from Transfer payload; cluster/`wallets_same_first_funder` stay null while `first_funding_exact=false`. No matrix ready flip.  
+**2026-12-03 closed-positions (still gated):** hydrate walk pulls `/v2/positions?status=CLOSED` under the same page budget; Core emits `lifetime_resolved_bets` / `lifetime_wins` / `lifetime_expected_wins` on hydrate `hit`. Stale wallet payloads are non-reusable until refresh.  
+**2026-12-03 producer freeze (still gated):** funding Transfer schema `transfer_logs_v1` (block timestamps → `first_funded_at` / `last_deposit_at` + derived secs/ratio); archive-path `event_concentration` / `category_concentration` (series_slug bucket); cluster null while `first_funding_exact=false`. One final stale-arm refresh started (`--refresh-stale-hydrate`) instead of mid-flight drains.  
+**2026-12-03 final refresh + R (still gated):** stale-arm drain finished (`processed=1091`; hydrate hit/partial/miss/skipped_budget/failed mixed; funding mostly miss). Honesty [`wallet-funding-honesty-20261203T025318Z.json`](./wallet-funding-honesty-20261203T025318Z.json) N=500 / 0 violations. Scratch rematerialize of the live recompute cohort under `b.v7` + archive prior-fill tape-order tiebreaks; recompute [`core-field-recompute-20261203T025813Z.json`](./core-field-recompute-20261203T025813Z.json) 500/0. Matrix remains `gated_wallet_funding` — funding exactness / fanout still gate cluster ready flip.
+
+**2026-12-03 market-level cluster (still gated):** exact-only path wires `cluster_wallets_in_this_market` / `cluster_same_side_share` / `counterparty_in_same_cluster` when low-fanout `funding_cluster_id` exists; FP match-once notionals from cohort fills on the subject condition ≤ `trade_ts`. Producer + recompute spotcheck updated; fixtures in `tests/ingestor/test_funding_cluster_core.py`. No ready flip.  
+**2026-12-04 genesis Transfer (still gated):** archive funding `transfer_logs_v2` + `TransferScanOutcome.pruned`; `first_funding_exact=true` only when prior `wallet_created_at` yields an in-lookback creation block and the oldest-first walk is unpruned/untruncated; otherwise false with `exactness_reason`. Owner/creation carried forward on Transfer append; v1 payloads non-reusable. Cluster/fanout Core still null unless exact. No matrix ready flip.  
+**2026-12-04 exact fanout/cluster (still gated):** `funding_cluster_core` + `funding_cluster_query` emit `funder_fanout` / `wallets_same_first_funder` / low-fanout (`LOW_FANOUT_MAX=10`) `funding_cluster_id|size` from exact `proxy_funding` edges with `first_funded_at` before `trade_ts`. Inexact → null. Market/counterparty/`funded_by_prior_winner` still null. No matrix ready flip.
 
 ### G. λ / signed overweight — V5 **G**
 

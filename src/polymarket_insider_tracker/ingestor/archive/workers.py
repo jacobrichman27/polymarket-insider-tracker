@@ -437,12 +437,19 @@ def start_archive_workers(
     warm: MarketWarmCoordinator | None = None,
     repair_health: OutcomeRepairHealthSignals | None = None,
     receipt_fetcher: Callable[[str], Awaitable[Any]] | None = None,
+    polygon_rpc_url: str | None = None,
 ) -> ArchiveWorkerHandles:
     coord = warm if warm is not None else build_warm_coordinator(archive)
     handles = ArchiveWorkerHandles(stop_event=asyncio.Event(), warm=coord)
     assert handles.stop_event is not None
     _maybe_start_repair(handles, db_manager, source_id, archive, repair_health)
-    _maybe_start_enrichment(handles, db_manager, archive, receipt_fetcher=receipt_fetcher)
+    _maybe_start_enrichment(
+        handles,
+        db_manager,
+        archive,
+        receipt_fetcher=receipt_fetcher,
+        polygon_rpc_url=polygon_rpc_url,
+    )
     return handles
 
 
@@ -474,6 +481,7 @@ def _maybe_start_enrichment(
     archive: ArchiveSettings,
     *,
     receipt_fetcher: Callable[[str], Awaitable[Any]] | None = None,
+    polygon_rpc_url: str | None = None,
 ) -> None:
     from polymarket_insider_tracker.ingestor.archive.featuring import should_run_featuring_workers
 
@@ -486,6 +494,7 @@ def _maybe_start_enrichment(
             archive=archive,
             stop_event=handles.stop_event,
             receipt_fetcher=receipt_fetcher,
+            polygon_rpc_url=polygon_rpc_url,
         )
     )
 
@@ -497,6 +506,7 @@ async def enrichment_loop(
     stop_event: asyncio.Event,
     interval_seconds: float = 2.0,
     receipt_fetcher: Callable[[str], Awaitable[Any]] | None = None,
+    polygon_rpc_url: str | None = None,
 ) -> None:
     from polymarket_insider_tracker.ingestor.archive.enrichment_arms import default_arm_runners
     from polymarket_insider_tracker.ingestor.archive.enrichment_health import enrichment_health
@@ -510,6 +520,7 @@ async def enrichment_loop(
                 archive=archive,
                 runners=runners,
                 receipt_fetcher=receipt_fetcher,
+                polygon_rpc_url=polygon_rpc_url,
             )
         except Exception as exc:
             health.record_loop_error()
@@ -526,14 +537,25 @@ async def _enrichment_pass(
     archive: ArchiveSettings,
     runners: dict[str, Any],
     receipt_fetcher: Callable[[str], Awaitable[Any]] | None = None,
+    polygon_rpc_url: str | None = None,
 ) -> None:
     from datetime import UTC, datetime
 
     from polymarket_insider_tracker.ingestor.archive.enrichment import ArmRunner, enrich_work_item
     from polymarket_insider_tracker.ingestor.archive.enrichment_health import enrichment_health
+    from polymarket_insider_tracker.ingestor.archive.funding_transfer import (
+        build_transfer_funding_runner,
+    )
+    from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import (
+        build_http_hydrate_fetcher,
+    )
     from polymarket_insider_tracker.storage.repos import FeaturingEnrichmentRepository
 
     typed_runners = cast(dict[str, ArmRunner], runners)
+    hydrate_json = build_http_hydrate_fetcher()
+    funding = (
+        build_transfer_funding_runner(polygon_rpc_url) if polygon_rpc_url else None
+    )
     async with db_manager.get_async_session() as session:
         repo = FeaturingEnrichmentRepository(session)
         work = await repo.claim_next_pending(now=datetime.now(UTC))
@@ -545,6 +567,8 @@ async def _enrichment_pass(
             archive=archive,
             runners=typed_runners,
             fetch_receipt=receipt_fetcher,
+            fetch_hydrate_json=hydrate_json,
+            fetch_funding=funding,
         )
         enrichment_health().record_attempt(result.statuses)
         finished = datetime.now(UTC)

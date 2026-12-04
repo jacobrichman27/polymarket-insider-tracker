@@ -479,7 +479,8 @@ class Pipeline:
             build_http_receipt_fetcher,
         )
 
-        receipt_fetcher = build_http_receipt_fetcher(str(self._settings.polygon.rpc_url))
+        rpc_url = str(self._settings.polygon.rpc_url)
+        receipt_fetcher = build_http_receipt_fetcher(rpc_url)
         self._archive_workers = start_archive_workers(
             self._db_manager,
             source_id=source,
@@ -487,6 +488,7 @@ class Pipeline:
             warm=self._archive_workers.warm,
             repair_health=self._outcome_repair_health,
             receipt_fetcher=receipt_fetcher,
+            polygon_rpc_url=rpc_url,
         )
 
     def _record_processing_error(self, message: str) -> None:

@@ -5,21 +5,43 @@ alwaysApply: true
 
 # Domain naming (no internal labels)
 
-Do not name modules, types, functions, variables, test files, or script identifiers after **internal** planning or document structure.
+**Principle:** If an identifier only makes sense because of how a doc, checklist, plan, or Spec Kit artifact is numbered or titled, it is wrong. Name the *domain concept* the code implements.
 
-Forbidden as identifiers (non-exhaustive):
-- Data.md / spec section numbers: `section3`, `Section3Core`, `§2`, `secs2_`
-- Spec Kit story/task labels: `US3`, `T025`, `wave_a` as a type/module name
-- Validation-wave shorthand used as a producer name: prefer the domain (`market_context`) over `v3_fields`
+This applies to modules, types, functions, variables, constants, test files, script names, and CLI flag/identifiers — not only to “rule 6” or “section 3”.
 
-Prefer durable domain language:
-- `market_context_core`, `MarketContextCoreInputs`, `produce_market_context_core`
-- `single_trade_core`, `SingleTradeCoreInputs`
-- Shared vocabulary constants (`REGIME_PRIVATE_EDGE`) over duplicated string sets
+## Forbidden as identifiers (non-exhaustive)
 
-Allowed (not “internal names”):
-- Citing Data.md §§ / FR-IDs in **comments, specs, matrix `section` columns, and evidence prose**
-- Product terms that are real domain vocabulary (e.g. Priority=`Core` in `trade_features` / producer names when that is the field family)
-- Version pins that are runtime contracts (`feature_version=b.v3`, `knowability.v5`)
+Any label whose meaning is “where it sits in our paperwork”:
 
-When renaming or adding producers, grep for `section[0-9]`, `Section[0-9]`, and story-id prefixes before landing.
+- Data.md / spec **section** numbers: `section3`, `Section3Core`, `§2`, `secs2_`
+- Collection / constitution / checklist **rule or principle numbers**: `rule6`, `rule6_sort_key`, `Rule6Leg`, `sorted_by_rule6`, `principle4_…`
+- Spec Kit **story / task / wave** labels: `US3`, `T025`, `wave_a`, `v3_fields`, `core_v2_…` as a type/module/producer name
+- Gap / FR / audit-ticket ids as type or module names: `G052Producer`, `fr011_helper` (citing them in comments is fine)
+- Plan-todo or internal shorthand recycled as API: `tape_only_wave`, `gate_reclass`
+
+## Prefer durable domain language
+
+| Avoid | Prefer |
+| --- | --- |
+| `sorted_by_rule6` / `rule6_sort_key` | `sorted_by_tape_order` / `tape_order_key` |
+| `Section3Core` / `produce_v3_fields` | `market_context_core` / `produce_market_context_core` |
+| `US4WalletFunding` | `wallet_funding_core` |
+| Shared magic strings for regimes | Shared vocabulary constants (`REGIME_PRIVATE_EDGE`) |
+
+## Allowed (not “internal names”)
+
+- Citing Data.md §§, Collection rule numbers, FR-IDs, task ids in **comments, specs, matrix columns, and evidence prose**
+- Real product/domain vocabulary (`Core` Priority family, `trade_features`, `live_as_of`, fingerprint strength)
+- Runtime version pins that are contracts (`feature_version=b.v3`, `knowability.v5`)
+
+## Before landing
+
+Grep for internal-label patterns in identifiers (not only comments):
+
+```bash
+rg -n --glob '*.py' \
+  '\b(section[0-9]|Section[0-9]|rule[0-9]|Rule[0-9]|wave_[a-z0-9]+|US[0-9]+|T0[0-9]{2,}|secs[0-9]+_)\b' \
+  src tests scripts
+```
+
+If a hit is an identifier (def/class/import/filename), rename to domain language before merge.

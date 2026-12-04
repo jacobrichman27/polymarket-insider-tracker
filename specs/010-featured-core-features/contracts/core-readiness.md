@@ -31,3 +31,10 @@ Wallet/funding Core readiness stays **`gated_wallet_funding`** until honesty evi
 2. **010 equivalent**: fixtures + disposable spot-check proving (a) `wallet_hydrate_status` / funding status stratification on every primary cohort and (b) no silent lifetime↔archive hybrid.
 
 Draft producers MAY emit candidate values with status `draft`. They MUST NOT flip matrix readiness to `ready` or return `wallet_funding_dualism_ready(...).ready is True` without the honesty receipt hook above. Missing A-013/A-014 is not an excuse to invent Core-ready funding fields.
+
+### 010-equivalent tooling (in progress)
+
+- Fixtures: `tests/ingestor/test_wallet_funding_honesty.py`, hydrate walk fakes, Transfer result mapping.
+- Disposable latch: `scripts/core_wallet_funding_honesty_spotcheck.py` (dry-run + live; rejects stub payload + success status; joins latest dimension rows).
+- Workers + `requeue_wallet_funding_honesty.py --process-limit` wire Data API hydrate + Transfer funding runners; stub `pending` is upgradeable.
+- Scratch evidence: [`../evidence/wallet-funding-honesty-20261203T025318Z.json`](../evidence/wallet-funding-honesty-20261203T025318Z.json) — honesty strata after final stale-arm refresh (N=500 / 0). Rematerialize **R** [`../evidence/core-field-recompute-20261203T025813Z.json`](../evidence/core-field-recompute-20261203T025813Z.json) under `b.v7` (500/0). Genesis Transfer (`transfer_logs_v2`) + exact-only fanout/cluster Core (`funder_fanout`, `wallets_same_first_funder`, low-fanout `funding_cluster_*`, market-local `cluster_wallets_in_this_market` / `cluster_same_side_share` / `counterparty_in_same_cluster`); inexact or high-fanout stays null. Matrix stays `gated_wallet_funding`.

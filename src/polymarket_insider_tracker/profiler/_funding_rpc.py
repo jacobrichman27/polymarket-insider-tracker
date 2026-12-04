@@ -120,6 +120,16 @@ def parse_transfer_log(log: Mapping[str, object]) -> TransferLogFields:
     )
 
 
+@dataclass(frozen=True)
+class TransferScanOutcome:
+    """Logs plus walk honesty for genesis / empty-prefix proofs."""
+
+    logs: list[dict[str, object]]
+    pruned: bool
+    start_block: int
+    end_block: int
+
+
 class TransferLogScanner:
     """Walk ``eth_getLogs`` over a block range in provider-safe chunks."""
 
@@ -134,6 +144,10 @@ class TransferLogScanner:
         self._chunk_size_blocks = chunk_size_blocks
         self._max_lookback_blocks = max_lookback_blocks
 
+    @property
+    def max_lookback_blocks(self) -> int:
+        return self._max_lookback_blocks
+
     async def get_transfer_logs(
         self,
         to_address: str,
@@ -142,48 +156,45 @@ class TransferLogScanner:
         from_block: int | str = 0,
         to_block: int | str = "latest",
     ) -> list[dict[str, object]]:
-        """Get ERC20 Transfer event logs.
+        """Get ERC20 Transfer event logs (oldest first, capped at ``limit``)."""
+        return (
+            await self.scan_transfer_logs(
+                to_address,
+                token_address,
+                limit=limit,
+                from_block=from_block,
+                to_block=to_block,
+            )
+        ).logs
 
-        Public Polygon RPCs (publicnode, ankr, llamarpc) cap ``eth_getLogs`` at
-        10_000 blocks per call. To work around this we resolve the requested
-        range into a concrete block window (defaulting to the last
-        ``max_lookback_blocks`` when caller passes ``from_block=0``) and walk
-        the window in chunks of ``chunk_size_blocks``, oldest-first, stopping
-        once ``limit`` matches are collected. Walking oldest-first preserves
-        the "first transfer" semantics expected by the funding chain tracer.
+    async def scan_transfer_logs(
+        self,
+        to_address: str,
+        token_address: str,
+        limit: int = 10,
+        from_block: int | str = 0,
+        to_block: int | str = "latest",
+    ) -> TransferScanOutcome:
+        """Chunked oldest-first Transfer walk with prune / covered-range metadata.
 
-        If a chunk comes back with a "history has been pruned" style error
-        the rest of the walk is short-circuited — every subsequent chunk
-        would hit the same archive cutoff and there's no point burning quota
-        on guaranteed failures.
-
-        Args:
-            to_address: Filter by recipient address.
-            token_address: ERC20 token contract address.
-            limit: Maximum logs to return.
-            from_block: Starting block number (0 means
-                ``latest - max_lookback_blocks``).
-            to_block: Ending block number ("latest" resolves to current head).
-
-        Returns:
-            List of log dictionaries, oldest first, capped at ``limit``.
+        Public Polygon RPCs cap ``eth_getLogs`` at ~10_000 blocks per call.
+        ``from_block=0`` rewrites to ``latest - max_lookback_blocks``. Pruned
+        history short-circuits the walk (``pruned=True``).
         """
-        # Pad address to 32 bytes for topic filter
         padded_to = HexStr("0x" + to_address.lower().replace("0x", "").zfill(64))
-        topics = [
-            TRANSFER_EVENT_TOPIC,  # Transfer event (must be 0x-prefixed for drpc)
-            None,  # from (any)
-            padded_to,  # to (target address)
+        topics: list[HexStr | None] = [
+            TRANSFER_EVENT_TOPIC,
+            None,
+            padded_to,
         ]
         contract_address = AsyncWeb3.to_checksum_address(token_address)
-
         start_block, end_block = await self._resolve_block_range(from_block, to_block)
         if start_block > end_block:
-            return []
-
-        return await self._scan_log_chunks(
+            return TransferScanOutcome([], False, start_block, end_block)
+        logs, pruned = await self._scan_log_chunks(
             contract_address, topics, start_block, end_block, to_address, limit
         )
+        return TransferScanOutcome(logs, pruned, start_block, end_block)
 
     async def _fetch_chunk_with_handling(
         self,
@@ -242,21 +253,25 @@ class TransferLogScanner:
         end_block: int,
         to_address: str,
         limit: int,
-    ) -> list[dict[str, object]]:
+    ) -> tuple[list[dict[str, object]], bool]:
         results: list[dict[str, object]] = []
         chunk_size = max(1, self._chunk_size_blocks)
         chunk_start = start_block
+        pruned = False
 
         while chunk_start <= end_block:
             chunk_end = min(chunk_start + chunk_size - 1, end_block)
             chunk_logs, should_stop = await self._fetch_chunk_with_handling(
                 contract_address, topics, chunk_start, chunk_end, to_address
             )
-            if should_stop or self._append_chunk_logs(results, chunk_logs, limit):
+            if should_stop:
+                pruned = True
+                break
+            if self._append_chunk_logs(results, chunk_logs, limit):
                 break
             chunk_start = chunk_end + 1
 
-        return results
+        return results, pruned
 
     async def _resolve_block_range(
         self,

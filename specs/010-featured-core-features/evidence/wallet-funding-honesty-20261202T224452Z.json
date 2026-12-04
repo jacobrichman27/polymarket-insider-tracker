@@ -1,0 +1,224 @@
+{
+  "checked_at": "2026-12-02T22:44:52.152335+00:00",
+  "mode": "live",
+  "database_host_hint": "localhost",
+  "row_count": 500,
+  "violation_count": 144,
+  "issues": [
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=hit with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=hit with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=hit with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=hit with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=hit with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=hit with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=hit with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=hit with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    },
+    {
+      "code": "stub_hydrate_success",
+      "detail": "hydrate status=partial with stub"
+    },
+    {
+      "code": "stub_funding_success",
+      "detail": "funding status=miss with stub"
+    }
+  ],
+  "hydrate_status_counts": {
+    "partial": 91,
+    "hit": 24,
+    "pending": 385
+  },
+  "funding_status_counts": {
+    "hit": 31,
+    "miss": 84,
+    "pending": 385
+  },
+  "notes": [
+    "010-equivalent honesty: stratify hydrate/funding; reject stub success",
+    "pending stub rates alone do not close A-013/A-014",
+    "Transfer runner not yet wired in enrichment workers (hydrate JSON is)"
+  ]
+}

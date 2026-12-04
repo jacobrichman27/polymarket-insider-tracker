@@ -65,7 +65,7 @@ Inventory authored for US1 (T004/T013). Rows with `not_ready` are staged until l
 | `title`, `slug`, `event_slug` | 1 | markets | a1+010-honesty | null when markets snapshot missing at trade_ts | ready | tests/ingestor/test_core_producer_honesty.py |
 | `source` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
 | `raw_row_json` | 1 | trades | a0 | required on admitted trade or null with documented miss | ready | tests/ingestor (trades insert) |
-| `wallet_history_complete`, `archive_start_at` | 1 | trades | wallet_funding_core | required on admitted trade or null with documented miss | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
+| `wallet_history_complete`, `archive_start_at` | 1 | trades | wallet_funding_core | required on admitted trade or null with documented miss | gated_wallet_funding | tests/ingestor/test_wallet_funding_core.py; producer under `b.v7` still gated; A-013/A-014 |
 | `bet_outcome_prob` | 2 | trade_features | single_trade_core | null + `field_status=buy_side_exposure_proxy` when not BUY; never fake-ok | ready | tests/ingestor/test_core_snapshots.py; core-field-honesty |
 | `payoff_multiple` | 2 | trade_features | single_trade_core | null + `field_status=buy_side_exposure_proxy` when not BUY; never fake-ok | ready | tests/ingestor/test_core_snapshots.py; core-field-honesty |
 | `max_profit_usdc` | 2 | trade_features | single_trade_core | null + `field_status=buy_side_exposure_proxy` when not BUY; never fake-ok | ready | tests/ingestor/test_core_snapshots.py; core-field-honesty |
@@ -87,7 +87,7 @@ Inventory authored for US1 (T004/T013). Rows with `not_ready` are staged until l
 | `uma_resolution_status` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
 | `proposal_pending` | 3 | trade_features | market_context_core | false when UMA statuses missing; true on proposed | ready | tests/ingestor/test_market_context_core.py; rematerialize `b.v3` |
 | `market_created_at`, `end_date` | 3 | markets | a1 | null when markets snapshot missing at trade_ts | ready | tests/ingestor (markets/knowability) |
-| `outcome_rank_in_event` | 3 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending:US3+ wave B |
+| `outcome_rank_in_event` | 3 | trade_features | market_context_core | null + `sibling_prices_missing` when Gamma prices absent; 1=favourite | ready | tests/ingestor/test_market_context_core.py; core-field-honesty `b.v5` |
 | `price_before` (1 min, 1 h, 24 h) | 3 | trade_features | market_context_core | null when no prior FP-once print ≤ lag (`ok`); cap-bind → null + `prior_prints_limit` | ready | tests/ingestor/test_market_context_core.py; core-field-honesty `b.v4` |
 | `price_drift_1h` | 3 | trade_features | market_context_core | null when `price_before_1h` null; inherits `prior_prints_limit` when 1h blocked | ready | tests/ingestor/test_market_context_core.py; core-field-honesty `b.v4` |
 | `volume_24h_rebuilt`, `volume_1h_rebuilt` | 3 | trade_features | market_context_core | null when empty FP-once window; never wash-cleaned | ready | tests/ingestor/test_market_context_core.py; rematerialize `b.v3` |
@@ -111,18 +111,18 @@ Inventory authored for US1 (T004/T013). Rows with `not_ready` are staged until l
 | `lifetime_expected_wins` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
 | `event_concentration` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
 | `category_concentration` | 4 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
-| `avg_entry_price` | 5 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
-| `fills_in_market_so_far` | 5 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
-| `wallet_entry_rank` | 5 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
+| `avg_entry_price` | 5 | trade_features | wallet_in_market_core | null when inventory ≤ 0 after fills; inventory=buys−sells | ready | tests/ingestor/test_wallet_in_market_core.py; `b.v6` |
+| `fills_in_market_so_far` | 5 | trade_features | wallet_in_market_core | count of wallet legs in market ≤ subject (tape order) | ready | tests/ingestor/test_wallet_in_market_core.py; `b.v6` |
+| `wallet_entry_rank` | 5 | trade_features | wallet_in_market_core | first-entry rank on (token, side) by tape order; 1=first | ready | tests/ingestor/test_wallet_in_market_core.py; `b.v6` |
 | `wallets_same_first_funder` | 6 | trade_features | wallet_funding_core | null when producer status not ok; never fake-ok | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
 | `funder_fanout` | 6 | trade_features | wallet_funding_core | null when producer status not ok; never fake-ok | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
 | `funding_cluster_id`, `funding_cluster_size` | 6 | trade_features | wallet_funding_core | null when producer status not ok; never fake-ok | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 or 010 equivalent |
-| `cluster_wallets_in_this_market` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
-| `cluster_same_side_share` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
-| `counterparty_in_same_cluster` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
-| `funded_by_prior_winner` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
-| `same_side_wallets_5m`, `_30m`, `_2h` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
-| `burst_notional_2h` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
-| `burst_id` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
-| `is_burst_originator` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
-| `secs_after_burst_start` | 6 | trade_features | 010-todo | null when producer status not ok; never fake-ok | not_ready | pending |
+| `cluster_wallets_in_this_market` | 6 | trade_features | wallet_funding_core | exact low-fanout only; FP match-once notionals ≤ trade_ts | gated_wallet_funding | tests/ingestor/test_funding_cluster_core.py; A-013/A-014 |
+| `cluster_same_side_share` | 6 | trade_features | wallet_funding_core | exact low-fanout only; same-token share of FP-once notional | gated_wallet_funding | tests/ingestor/test_funding_cluster_core.py; A-013/A-014 |
+| `counterparty_in_same_cluster` | 6 | trade_features | wallet_funding_core | exact low-fanout only; other cluster wallet shares subject FP | gated_wallet_funding | tests/ingestor/test_funding_cluster_core.py; A-013/A-014 |
+| `funded_by_prior_winner` | 6 | trade_features | wallet_funding_core | null + status until wallet/funding honesty | gated_wallet_funding | tests/ingestor/test_core_wallet_funding_gates.py; A-013/A-014 |
+| `same_side_wallets_5m`, `_30m`, `_2h` | 6 | trade_features | same_side_burst_core | distinct matching-side wallets before subject; subject excluded | ready | tests/ingestor/test_same_side_burst_core.py; `b.v6` |
+| `burst_notional_2h` | 6 | trade_features | same_side_burst_core | FP match-once matching-side notional in 2h incl. subject | ready | tests/ingestor/test_same_side_burst_core.py; `b.v6` |
+| `burst_id` | 6 | trade_features | same_side_burst_core | null when <3 wallets in 2h; else origin observation_id | ready | tests/ingestor/test_same_side_burst_core.py; `b.v6` |
+| `is_burst_originator` | 6 | trade_features | same_side_burst_core | null when no burst; else subject==origin | ready | tests/ingestor/test_same_side_burst_core.py; `b.v6` |
+| `secs_after_burst_start` | 6 | trade_features | same_side_burst_core | null when no burst; else seconds since origin | ready | tests/ingestor/test_same_side_burst_core.py; `b.v6` |

@@ -5,12 +5,19 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from polymarket_insider_tracker.storage.models import TradeModel
+from polymarket_insider_tracker.ingestor.archive.funding_sync import funding_payload_current
+from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import hydrate_payload_current
+from polymarket_insider_tracker.storage.models import (
+    ArchiveWalletModel,
+    ProxyFundingModel,
+    TradeModel,
+)
 
 __all__ = ["apply_tape_pair_assist", "load_shared_arm_reuse"]
 
-_FUNDING_REUSE = frozenset({"ok", "partial", "pending", "miss", "hit", "failed", "skipped_budget"})
-_HYDRATE_REUSE = frozenset({"ok", "partial", "pending", "miss", "failed", "skipped_budget"})
+# Do not reuse ``pending``: stub pending must be upgradeable when real runners land.
+_FUNDING_REUSE = frozenset({"ok", "partial", "miss", "hit", "failed", "skipped_budget"})
+_HYDRATE_REUSE = frozenset({"ok", "partial", "miss", "hit", "failed", "skipped_budget"})
 
 
 async def load_shared_arm_reuse(session: AsyncSession, trade: TradeModel) -> dict[str, str]:
@@ -20,17 +27,64 @@ async def load_shared_arm_reuse(session: AsyncSession, trade: TradeModel) -> dic
     observation decodes its own wallet/token fields from the cached receipt.
     """
     reuse: dict[str, str] = {}
-    funding = await _sibling_status(
-        session, trade, column="funding_lookup_status", allowed=_FUNDING_REUSE
+    await _maybe_reuse_arm(
+        session,
+        trade,
+        reuse=reuse,
+        arm="funding",
+        allowed=_FUNDING_REUSE,
+        column="funding_lookup_status",
+        allowed_dim=_funding_reuse_allowed,
     )
-    if funding is not None:
-        reuse["funding"] = funding
-    hydrate = await _sibling_status(
-        session, trade, column="wallet_hydrate_status", allowed=_HYDRATE_REUSE
+    await _maybe_reuse_arm(
+        session,
+        trade,
+        reuse=reuse,
+        arm="hydrate",
+        allowed=_HYDRATE_REUSE,
+        column="wallet_hydrate_status",
+        allowed_dim=_hydrate_reuse_allowed,
     )
-    if hydrate is not None:
-        reuse["hydrate"] = hydrate
     return reuse
+
+
+async def _maybe_reuse_arm(
+    session: AsyncSession,
+    trade: TradeModel,
+    *,
+    reuse: dict[str, str],
+    arm: str,
+    allowed: frozenset[str],
+    column: str,
+    allowed_dim,
+) -> None:
+    if not await allowed_dim(session, trade):
+        return
+    status = await _sibling_status(session, trade, column=column, allowed=allowed)
+    if status is not None:
+        reuse[arm] = status
+
+
+async def _hydrate_reuse_allowed(session: AsyncSession, trade: TradeModel) -> bool:
+    result = await session.execute(
+        select(ArchiveWalletModel.payload)
+        .where(ArchiveWalletModel.proxy_wallet == trade.proxy_wallet)
+        .order_by(ArchiveWalletModel.known_at.desc())
+        .limit(1)
+    )
+    payload = result.scalar_one_or_none()
+    return hydrate_payload_current(payload)
+
+
+async def _funding_reuse_allowed(session: AsyncSession, trade: TradeModel) -> bool:
+    result = await session.execute(
+        select(ProxyFundingModel.payload)
+        .where(ProxyFundingModel.proxy_wallet == trade.proxy_wallet)
+        .order_by(ProxyFundingModel.known_at.desc())
+        .limit(1)
+    )
+    payload = result.scalar_one_or_none()
+    return funding_payload_current(payload)
 
 
 async def apply_tape_pair_assist(session: AsyncSession, trade: TradeModel) -> list[str]:

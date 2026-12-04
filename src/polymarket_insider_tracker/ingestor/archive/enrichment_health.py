@@ -171,9 +171,9 @@ def _unexpected_kinds(statuses: dict[str, str]) -> list[str]:
     kinds: list[str] = []
     if statuses.get("receipt") == "pending":
         kinds.append("receipt_still_pending")
-    if statuses.get("hydrate") == "ok":
+    if statuses.get("hydrate") in {"ok", "hit"}:
         kinds.append("hydrate_ok_unverified")
-    allowed = {None, "ok", "partial", "failed", "pending", "skipped_budget", "miss"}
+    allowed = {None, "ok", "hit", "partial", "failed", "pending", "skipped_budget", "miss"}
     if statuses.get("markets") not in allowed:
         kinds.append("markets_unknown_status")
     return kinds
