@@ -1,0 +1,277 @@
+{
+  "mark": "2026-12-18T21:59:56+00:00",
+  "wall_end": "2026-12-18T22:29:56+00:00",
+  "tree": "b91465e",
+  "feature_version": "b.v20",
+  "baseline_labeled_latest": 2,
+  "history": [
+    {
+      "at": "2026-12-18T22:00:32.964120+00:00",
+      "funding": {
+        "funding_rows_since_mark": 0,
+        "labeled_since_mark": 0,
+        "pusd_since_mark": 0,
+        "hits_since_mark": 0,
+        "labeled_latest": 2,
+        "hit_missing_token_latest": 27
+      },
+      "useful": {
+        "fe_rows": 1722,
+        "ok_null": 0,
+        "ok_labeled": 2
+      },
+      "work": {
+        "pending": 0,
+        "completed_since_mark": 0,
+        "insert_completed": 0
+      },
+      "labeled_samples": []
+    },
+    {
+      "at": "2026-12-18T22:05:33.067539+00:00",
+      "funding": {
+        "funding_rows_since_mark": 2,
+        "labeled_since_mark": 0,
+        "pusd_since_mark": 0,
+        "hits_since_mark": 0,
+        "labeled_latest": 2,
+        "hit_missing_token_latest": 27
+      },
+      "useful": {
+        "fe_rows": 1727,
+        "ok_null": 0,
+        "ok_labeled": 2
+      },
+      "work": {
+        "pending": 11,
+        "completed_since_mark": 8,
+        "insert_completed": 0
+      },
+      "labeled_samples": []
+    },
+    {
+      "at": "2026-12-18T22:10:33.169011+00:00",
+      "funding": {
+        "funding_rows_since_mark": 6,
+        "labeled_since_mark": 1,
+        "pusd_since_mark": 0,
+        "hits_since_mark": 1,
+        "labeled_latest": 3,
+        "hit_missing_token_latest": 27
+      },
+      "useful": {
+        "fe_rows": 1735,
+        "ok_null": 0,
+        "ok_labeled": 3
+      },
+      "work": {
+        "pending": 9,
+        "completed_since_mark": 22,
+        "insert_completed": 3
+      },
+      "labeled_samples": [
+        {
+          "proxy_wallet": "0x60a92c86\u20265a71",
+          "known_at": "2026-12-18T22:06:24.539675+00:00",
+          "funding_lookup_status": "hit",
+          "token": "USDC.e",
+          "funder": "0x834ba1d9\u2026adf9",
+          "amt": "7500"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-18T22:15:33.251158+00:00",
+      "funding": {
+        "funding_rows_since_mark": 11,
+        "labeled_since_mark": 1,
+        "pusd_since_mark": 0,
+        "hits_since_mark": 1,
+        "labeled_latest": 3,
+        "hit_missing_token_latest": 27
+      },
+      "useful": {
+        "fe_rows": 1744,
+        "ok_null": 0,
+        "ok_labeled": 3
+      },
+      "work": {
+        "pending": 10,
+        "completed_since_mark": 36,
+        "insert_completed": 6
+      },
+      "labeled_samples": [
+        {
+          "proxy_wallet": "0x60a92c86\u20265a71",
+          "known_at": "2026-12-18T22:06:24.539675+00:00",
+          "funding_lookup_status": "hit",
+          "token": "USDC.e",
+          "funder": "0x834ba1d9\u2026adf9",
+          "amt": "7500"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-18T22:20:33.375497+00:00",
+      "funding": {
+        "funding_rows_since_mark": 16,
+        "labeled_since_mark": 1,
+        "pusd_since_mark": 0,
+        "hits_since_mark": 1,
+        "labeled_latest": 3,
+        "hit_missing_token_latest": 27
+      },
+      "useful": {
+        "fe_rows": 1754,
+        "ok_null": 0,
+        "ok_labeled": 3
+      },
+      "work": {
+        "pending": 15,
+        "completed_since_mark": 50,
+        "insert_completed": 13
+      },
+      "labeled_samples": [
+        {
+          "proxy_wallet": "0x60a92c86\u20265a71",
+          "known_at": "2026-12-18T22:06:24.539675+00:00",
+          "funding_lookup_status": "hit",
+          "token": "USDC.e",
+          "funder": "0x834ba1d9\u2026adf9",
+          "amt": "7500"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-18T22:25:33.447369+00:00",
+      "funding": {
+        "funding_rows_since_mark": 23,
+        "labeled_since_mark": 1,
+        "pusd_since_mark": 0,
+        "hits_since_mark": 1,
+        "labeled_latest": 3,
+        "hit_missing_token_latest": 27
+      },
+      "useful": {
+        "fe_rows": 1772,
+        "ok_null": 0,
+        "ok_labeled": 3
+      },
+      "work": {
+        "pending": 17,
+        "completed_since_mark": 72,
+        "insert_completed": 26
+      },
+      "labeled_samples": [
+        {
+          "proxy_wallet": "0x60a92c86\u20265a71",
+          "known_at": "2026-12-18T22:06:24.539675+00:00",
+          "funding_lookup_status": "hit",
+          "token": "USDC.e",
+          "funder": "0x834ba1d9\u2026adf9",
+          "amt": "7500"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-18T22:29:56.082282+00:00",
+      "funding": {
+        "funding_rows_since_mark": 27,
+        "labeled_since_mark": 1,
+        "pusd_since_mark": 0,
+        "hits_since_mark": 1,
+        "labeled_latest": 3,
+        "hit_missing_token_latest": 27
+      },
+      "useful": {
+        "fe_rows": 1782,
+        "ok_null": 0,
+        "ok_labeled": 3
+      },
+      "work": {
+        "pending": 20,
+        "completed_since_mark": 86,
+        "insert_completed": 35
+      },
+      "labeled_samples": [
+        {
+          "proxy_wallet": "0x60a92c86\u20265a71",
+          "known_at": "2026-12-18T22:06:24.539675+00:00",
+          "funding_lookup_status": "hit",
+          "token": "USDC.e",
+          "funder": "0x834ba1d9\u2026adf9",
+          "amt": "7500"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-18T22:30:16.155011+00:00",
+      "funding": {
+        "funding_rows_since_mark": 27,
+        "labeled_since_mark": 1,
+        "pusd_since_mark": 0,
+        "hits_since_mark": 1,
+        "labeled_latest": 3,
+        "hit_missing_token_latest": 27
+      },
+      "useful": {
+        "fe_rows": 1782,
+        "ok_null": 0,
+        "ok_labeled": 3
+      },
+      "work": {
+        "pending": 20,
+        "completed_since_mark": 86,
+        "insert_completed": 35
+      },
+      "labeled_samples": [
+        {
+          "proxy_wallet": "0x60a92c86\u20265a71",
+          "known_at": "2026-12-18T22:06:24.539675+00:00",
+          "funding_lookup_status": "hit",
+          "token": "USDC.e",
+          "funder": "0x834ba1d9\u2026adf9",
+          "amt": "7500"
+        }
+      ]
+    }
+  ],
+  "final": {
+    "at": "2026-12-18T22:30:16.155011+00:00",
+    "funding": {
+      "funding_rows_since_mark": 27,
+      "labeled_since_mark": 1,
+      "pusd_since_mark": 0,
+      "hits_since_mark": 1,
+      "labeled_latest": 3,
+      "hit_missing_token_latest": 27
+    },
+    "useful": {
+      "fe_rows": 1782,
+      "ok_null": 0,
+      "ok_labeled": 3
+    },
+    "work": {
+      "pending": 20,
+      "completed_since_mark": 86,
+      "insert_completed": 35
+    },
+    "labeled_samples": [
+      {
+        "proxy_wallet": "0x60a92c86\u20265a71",
+        "known_at": "2026-12-18T22:06:24.539675+00:00",
+        "funding_lookup_status": "hit",
+        "token": "USDC.e",
+        "funder": "0x834ba1d9\u2026adf9",
+        "amt": "7500"
+      }
+    ]
+  },
+  "pass": {
+    "ok_null_zero": true,
+    "no_pusd": true,
+    "organic_label_ge1": true
+  },
+  "finished_at": "2026-12-18T22:30:16.156100+00:00",
+  "verdict": "PASS"
+}
