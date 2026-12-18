@@ -29,8 +29,9 @@ Proposed execution order:
 8. `010-featured-core-features` (Phase B.1 — **US1–US5 + polish** 2026-12-01; G-052 Open with staged `not_ready`; activate for converge/close)
 9. `011-featured-useful-features` (Phase B.2 — **implemented**; **G-053 Closed** 2026-12-18)
 10. `012-funding-token-label` (transfer_logs `first_funding_token` — **merged** fork `b91465e`; organic soak PASS 2026-12-18; T020 pUSD deferred)
-11. `008-labels-resolutions` (Phase C — proposed)
-12. `009-archive-retention` (Phase D — proposed)
+11. `013-signed-flow-honesty` (G-050 aggressor-gate / λ KPI publish — **spec drafted** 2026-12-18)
+12. `008-labels-resolutions` (Phase C — proposed)
+13. `009-archive-retention` (Phase D — proposed)
 
 Numeric prefixes record creation order, not dependency order. Archive phases A0–D (including
 B.1/B.2 field delivery) and the prerequisite 001/003 contract amendments are sequenced in
