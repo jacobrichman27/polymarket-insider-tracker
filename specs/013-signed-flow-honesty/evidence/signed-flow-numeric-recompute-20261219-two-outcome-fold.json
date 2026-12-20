@@ -1,0 +1,2024 @@
+{
+  "database": "featuring_audit_scratch",
+  "feature_version": "b.v22",
+  "latch": "",
+  "samples": [
+    {
+      "observation_id": "a6d04053dd8228a6a3abc8eb137ef327b7c2561a927ab7cb4456113bc6150bfe",
+      "kind": "named_binary",
+      "subject_label": "fnatic",
+      "side": "BUY",
+      "price": "0.3100000000",
+      "log_index": 290,
+      "producer": {
+        "buy_imbalance_1h": -0.38,
+        "kyle_lambda_1h": -0.0,
+        "kyle_lambda_24h": -0.0,
+        "lambda_percentile": 1.0,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.38,
+        "kyle_lambda_1h": -0.0,
+        "kyle_lambda_24h": -0.0
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 2,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 60,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "5a1e1e304d3366b91d519b4e02478f432f2a06235ab95438311d3b7fef9cacf0",
+      "kind": "named_binary",
+      "subject_label": "100 thieves",
+      "side": "BUY",
+      "price": "0.6900000000",
+      "log_index": 280,
+      "producer": {
+        "buy_imbalance_1h": 0.38,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0,
+        "lambda_percentile": 1.0,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.38,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 2,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 60,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "7c7226eba9f905af220522a77a06b01890f1536e0ba187140477bac8ee4d71cb",
+      "kind": "named_binary",
+      "subject_label": "warriors",
+      "side": "BUY",
+      "price": "0.5000000000",
+      "log_index": 148,
+      "producer": {
+        "buy_imbalance_1h": -0.0018235306525774422,
+        "kyle_lambda_1h": -0.0,
+        "kyle_lambda_24h": -0.0,
+        "lambda_percentile": 0.75,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.0018235306525774422,
+        "kyle_lambda_1h": -0.0,
+        "kyle_lambda_24h": -0.0
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 43,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 135,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "3fd467bcdb3deed52236aa18300d1d0cd167ff1d5ecd16c479e4c2fa80cbf5c9",
+      "kind": "named_binary",
+      "subject_label": "raptors",
+      "side": "BUY",
+      "price": "0.5000000000",
+      "log_index": 138,
+      "producer": {
+        "buy_imbalance_1h": 0.0018235306525774422,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0,
+        "lambda_percentile": 0.75,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.9991773948294478,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.9991773948294478,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.0018235306525774422,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 62,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 135,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "381a093ca5a3ed5c338e3c269ff9b5bed055855bd1ca16a4c8a70720ad54931a",
+      "kind": "named_binary",
+      "subject_label": "raptors",
+      "side": "BUY",
+      "price": "0.5000000000",
+      "log_index": 441,
+      "producer": {
+        "buy_imbalance_1h": 0.0032523405032960817,
+        "kyle_lambda_1h": -8.391132103287264e-05,
+        "kyle_lambda_24h": -4.8154722436797634e-05,
+        "lambda_percentile": 0.25,
+        "size_over_implied_depth": 112.06675786960065
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.9985354104322826,
+        "kyle_lambda_1h": -5.444459373248262e-07,
+        "kyle_lambda_24h": -5.241053897359736e-07
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.9985354104322826,
+        "kyle_lambda_1h": -5.444459373248262e-07
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.0032523405032960817,
+        "kyle_lambda_1h": -8.391132103287264e-05,
+        "kyle_lambda_24h": -4.8154722436797634e-05
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 60,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 131,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "0574fee7cfe82df32a3c2a53134f0a4d48e0c708a4e922c39af06609535d3bf1",
+      "kind": "named_binary",
+      "subject_label": "warriors",
+      "side": "BUY",
+      "price": "0.5000000000",
+      "log_index": 451,
+      "producer": {
+        "buy_imbalance_1h": -0.0032523405032960817,
+        "kyle_lambda_1h": -8.391132103287264e-05,
+        "kyle_lambda_24h": -4.8154722436797634e-05,
+        "lambda_percentile": 0.25,
+        "size_over_implied_depth": 112.06675786960065
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 5.480015627255598e-07,
+        "kyle_lambda_24h": 5.298724042442865e-07
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 5.480015627255598e-07
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.0032523405032960817,
+        "kyle_lambda_1h": -8.391132103287264e-05,
+        "kyle_lambda_24h": -4.8154722436797634e-05
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 41,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 131,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "a8556c728890a24eefb056428c1970765e688bc082dbe62b844f713c197ffee8",
+      "kind": "named_binary",
+      "subject_label": "arias/zeballos",
+      "side": "BUY",
+      "price": "0.5617478094",
+      "log_index": 218,
+      "producer": {
+        "buy_imbalance_1h": 0.22302504810967372,
+        "kyle_lambda_1h": 5.074357285778845e-05,
+        "kyle_lambda_24h": 5.074357285778845e-05,
+        "lambda_percentile": null,
+        "size_over_implied_depth": 23.97501884348803
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.8168339484456417,
+        "kyle_lambda_1h": 2.1162878633292094e-05,
+        "kyle_lambda_24h": 2.1162878633292094e-05
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.8168339484456417,
+        "kyle_lambda_1h": 2.1162878633292094e-05
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.22302504810967372,
+        "kyle_lambda_1h": 5.074357285778845e-05,
+        "kyle_lambda_24h": 5.074357285778845e-05
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 75,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 152,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "0df3f9bee661252f51519ee34b589086f8f631ad46f401c9f08e3eeb4d865fd4",
+      "kind": "yes_no",
+      "subject_label": "yes",
+      "side": "BUY",
+      "price": "0.3269982224",
+      "log_index": 316,
+      "producer": {
+        "buy_imbalance_1h": -0.750655759256019,
+        "kyle_lambda_1h": -0.001053624550122687,
+        "kyle_lambda_24h": -1.1040429540016963e-05,
+        "lambda_percentile": 0.02857142857142857,
+        "size_over_implied_depth": 335.1168780799497
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": -0.750655759256019,
+        "kyle_lambda_1h": -0.001053624550122687,
+        "kyle_lambda_24h": -1.1040429540016963e-05
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": -0.6613484557011353,
+        "kyle_lambda_1h": -0.0016242395358497372
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.750655759256019,
+        "kyle_lambda_1h": -0.001053624550122687,
+        "kyle_lambda_24h": -1.1040429540016963e-05
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 1,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 647,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "827791ddc915e9933092168923e03d15c17b156833d7c63b61f06ba6b61ff15a",
+      "kind": "yes_no",
+      "subject_label": "no",
+      "side": "BUY",
+      "price": "0.8372949100",
+      "log_index": 47,
+      "producer": {
+        "buy_imbalance_1h": 0.6541153762497954,
+        "kyle_lambda_1h": 0.0015669881705256713,
+        "kyle_lambda_24h": 5.344131156471604e-07,
+        "lambda_percentile": 1.0,
+        "size_over_implied_depth": 1086.2361995572228
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.6541153762497954,
+        "kyle_lambda_1h": 0.0015669881705256713,
+        "kyle_lambda_24h": 5.344131156471604e-07
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 0.0012393236447426762
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.6541153762497954,
+        "kyle_lambda_1h": 0.0015669881705256713,
+        "kyle_lambda_24h": 5.344131156471604e-07
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 4,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 352,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "2101aa5c8490e21f3205a023a682ffa288dbbd788a44c60de6b8607713b2d741",
+      "kind": "named_binary",
+      "subject_label": "marsborne",
+      "side": "BUY",
+      "price": "0.7500000000",
+      "log_index": 87,
+      "producer": {
+        "buy_imbalance_1h": 0.31143984865092234,
+        "kyle_lambda_1h": -0.0001576364644388102,
+        "kyle_lambda_24h": -2.429752454351493e-06,
+        "lambda_percentile": 0.0,
+        "size_over_implied_depth": 55.82837260918458
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": -8.370016944632722e-05,
+        "kyle_lambda_24h": -1.497946688559128e-06
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": -8.370016944632722e-05
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.31143984865092234,
+        "kyle_lambda_1h": -0.0001576364644388102,
+        "kyle_lambda_24h": -2.429752454351493e-06
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 10,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 197,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "1bc88bfdfbe0537064291a329c39bdcdad7a0d58384ff45b424da739550bb74a",
+      "kind": "yes_no",
+      "subject_label": "yes",
+      "side": "BUY",
+      "price": "0.5201521168",
+      "log_index": 247,
+      "producer": {
+        "buy_imbalance_1h": 0.039999958400001666,
+        "kyle_lambda_1h": 0.0001977790777790778,
+        "kyle_lambda_24h": 1.133227209444911e-05,
+        "lambda_percentile": 0.8571428571428571,
+        "size_over_implied_depth": 98.88953889641964
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.039999958400001666,
+        "kyle_lambda_1h": 0.0001977790777790778,
+        "kyle_lambda_24h": 1.133227209444911e-05
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 1.521376e-05
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.039999958400001666,
+        "kyle_lambda_1h": 0.0001977790777790778,
+        "kyle_lambda_24h": 1.133227209444911e-05
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 2,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 84,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "a2e55dfebf5e8a71037bee4f7b3d7a31434374a4a31f92f3ec14fdf30deca85d",
+      "kind": "up_down",
+      "subject_label": "up",
+      "side": "BUY",
+      "price": "0.6800000000",
+      "log_index": 1959,
+      "producer": {
+        "buy_imbalance_1h": 0.2547096971549091,
+        "kyle_lambda_1h": -4.796238521276792e-05,
+        "kyle_lambda_24h": -4.796238521276792e-05,
+        "lambda_percentile": null,
+        "size_over_implied_depth": 0.011720807886370161
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.9056357231161465,
+        "kyle_lambda_1h": -1.5873018232955756e-05,
+        "kyle_lambda_24h": -1.5873018232955756e-05
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.9056357231161465,
+        "kyle_lambda_1h": -1.5873018232955756e-05
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.2547096971549091,
+        "kyle_lambda_1h": -4.796238521276792e-05,
+        "kyle_lambda_24h": -4.796238521276792e-05
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 178,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 357,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "2fcfb978a3d1c4e6cae0d92265f3d722d016ebe1b1d9a4b4c7a0575272abc420",
+      "kind": "up_down",
+      "subject_label": "up",
+      "side": "BUY",
+      "price": "0.0200000000",
+      "log_index": 52,
+      "producer": {
+        "buy_imbalance_1h": -0.22405613557226964,
+        "kyle_lambda_1h": -0.0,
+        "kyle_lambda_24h": -0.0,
+        "lambda_percentile": null,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.5893961104014674,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.5893961104014674,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.22405613557226964,
+        "kyle_lambda_1h": -0.0,
+        "kyle_lambda_24h": -0.0
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 249,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 483,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "9b5807ef0959c6ef25b67ce737840e7c168d3204974312ae3e721c80635bf190",
+      "kind": "up_down",
+      "subject_label": "down",
+      "side": "SELL",
+      "price": "0.4400000000",
+      "log_index": 57,
+      "producer": {
+        "buy_imbalance_1h": -0.08073039351109038,
+        "kyle_lambda_1h": 8.308048468677333e-05,
+        "kyle_lambda_24h": 8.308048468677333e-05,
+        "lambda_percentile": null,
+        "size_over_implied_depth": 0.07676636785057855
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.8289012481760267,
+        "kyle_lambda_1h": -1.9117874407831393e-05,
+        "kyle_lambda_24h": -1.9117874407831393e-05
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.8289012481760267,
+        "kyle_lambda_1h": -1.9117874407831393e-05
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.08073039351109038,
+        "kyle_lambda_1h": 8.308048468677333e-05,
+        "kyle_lambda_24h": 8.308048468677333e-05
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 284,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 517,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "6690836b2af271e5358ee5aef3550ba4089d7b578916db4013043d599254abbd",
+      "kind": "up_down",
+      "subject_label": "down",
+      "side": "BUY",
+      "price": "0.5000000000",
+      "log_index": 530,
+      "producer": {
+        "buy_imbalance_1h": -0.19765808199008833,
+        "kyle_lambda_1h": -0.00022584990017314026,
+        "kyle_lambda_24h": -0.00022584990017314026,
+        "lambda_percentile": null,
+        "size_over_implied_depth": 0.8017671456146479
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.4373740725004778,
+        "kyle_lambda_1h": 0.0003334611865188422,
+        "kyle_lambda_24h": 0.0003334611865188422
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.4373740725004778,
+        "kyle_lambda_1h": 0.0003334611865188422
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.19765808199008833,
+        "kyle_lambda_1h": -0.00022584990017314026,
+        "kyle_lambda_24h": -0.00022584990017314026
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 274,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 495,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "1e01b09028b6f74b746f193f253d7e8f03b16e940b64e3490b6828728b059bc1",
+      "kind": "up_down",
+      "subject_label": "down",
+      "side": "BUY",
+      "price": "0.9600000000",
+      "log_index": 413,
+      "producer": {
+        "buy_imbalance_1h": 0.3134208318532922,
+        "kyle_lambda_1h": -1.6411494384411424e-06,
+        "kyle_lambda_24h": -1.6411494384411424e-06,
+        "lambda_percentile": null,
+        "size_over_implied_depth": 0.0031510069218069927
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.8478866167489904,
+        "kyle_lambda_1h": -8.754005702661814e-07,
+        "kyle_lambda_24h": -8.754005702661814e-07
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.8478866167489904,
+        "kyle_lambda_1h": -8.754005702661814e-07
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.3134208318532922,
+        "kyle_lambda_1h": -1.6411494384411424e-06,
+        "kyle_lambda_24h": -1.6411494384411424e-06
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 1547,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 3104,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "8e673c7610507b765e44c1e95dd34602000aeae0ab38fef99f512b3126e1ac6c",
+      "kind": "over_under",
+      "subject_label": "under",
+      "side": "BUY",
+      "price": "0.5299999999",
+      "log_index": 294,
+      "producer": {
+        "buy_imbalance_1h": 0.03981042654028436,
+        "kyle_lambda_1h": 0.00023809523571428573,
+        "kyle_lambda_24h": 5.8618956971316034e-05,
+        "lambda_percentile": 0.8571428571428571,
+        "size_over_implied_depth": 84.41335150827362
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 1.8231540382862354e-05,
+        "kyle_lambda_24h": 4.0766221525359634e-06
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 1.8231540382862354e-05
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.03981042654028436,
+        "kyle_lambda_1h": 0.00023809523571428573,
+        "kyle_lambda_24h": 5.8618956971316034e-05
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 7,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 382,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "d87404a53975415cd2518fe6e1413e94b35bbb017f3f4b638131d1f005893cc1",
+      "kind": "up_down",
+      "subject_label": "down",
+      "side": "BUY",
+      "price": "0.7600000000",
+      "log_index": 38,
+      "producer": {
+        "buy_imbalance_1h": 0.23724748326248335,
+        "kyle_lambda_1h": 1.3083284798413654e-12,
+        "kyle_lambda_24h": 1.3083284798413654e-12,
+        "lambda_percentile": null,
+        "size_over_implied_depth": 9.247265695518771e-09
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.8707039558277192,
+        "kyle_lambda_1h": -1.2737800062082244e-11,
+        "kyle_lambda_24h": -1.2737800062082244e-11
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.8707039558277192,
+        "kyle_lambda_1h": -1.2737800062082244e-11
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.23724748326248335,
+        "kyle_lambda_1h": 1.3083284798413654e-12,
+        "kyle_lambda_24h": 1.3083284798413654e-12
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 1189,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 2364,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "b35e8f141916b67eba2740aee8c3acad471b49f822c307b7a3907c72a532a1fe",
+      "kind": "up_down",
+      "subject_label": "up",
+      "side": "BUY",
+      "price": "0.5600000000",
+      "log_index": 65,
+      "producer": {
+        "buy_imbalance_1h": 0.14471498721537174,
+        "kyle_lambda_1h": 0.00013320261716564307,
+        "kyle_lambda_24h": 0.00013320261716564307,
+        "lambda_percentile": null,
+        "size_over_implied_depth": 0.03729673280638005
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.5872414523887434,
+        "kyle_lambda_1h": 5.664412031003791e-05,
+        "kyle_lambda_24h": 5.664412031003791e-05
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.5872414523887434,
+        "kyle_lambda_1h": 5.664412031003791e-05
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.14471498721537174,
+        "kyle_lambda_1h": 0.00013320261716564307,
+        "kyle_lambda_24h": 0.00013320261716564307
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 138,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 309,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "237edc2e931ae340b3a9b290d1dac936314d4ee1f77d33c1e6377ce7e10906f8",
+      "kind": "up_down",
+      "subject_label": "up",
+      "side": "BUY",
+      "price": "0.3900000678",
+      "log_index": 24,
+      "producer": {
+        "buy_imbalance_1h": -0.0908504377986856,
+        "kyle_lambda_1h": 0.00025346238813685505,
+        "kyle_lambda_24h": 0.00025346238813685505,
+        "lambda_percentile": null,
+        "size_over_implied_depth": 0.049587229540196065
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.6764833024387747,
+        "kyle_lambda_1h": -8.695088070624498e-05,
+        "kyle_lambda_24h": -8.695088070624498e-05
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.6764833024387747,
+        "kyle_lambda_1h": -8.695088070624498e-05
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.0908504377986856,
+        "kyle_lambda_1h": 0.00025346238813685505,
+        "kyle_lambda_24h": 0.00025346238813685505
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 57,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 109,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "886cf26ba4ad44443b88cc9485e59054b50412a030a1e00e780760825c1d5238",
+      "kind": "up_down",
+      "subject_label": "up",
+      "side": "BUY",
+      "price": "0.3900000000",
+      "log_index": 888,
+      "producer": {
+        "buy_imbalance_1h": -0.13389826234359967,
+        "kyle_lambda_1h": 0.0001040069628963435,
+        "kyle_lambda_24h": 0.0001040069628963435,
+        "lambda_percentile": null,
+        "size_over_implied_depth": 0.02940796875894113
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.9830267371080054,
+        "kyle_lambda_1h": -3.3822418135419304e-05,
+        "kyle_lambda_24h": -3.3822418135419304e-05
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.9830267371080054,
+        "kyle_lambda_1h": -3.3822418135419304e-05
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.13389826234359967,
+        "kyle_lambda_1h": 0.0001040069628963435,
+        "kyle_lambda_24h": 0.0001040069628963435
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 117,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 228,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "47c341b3e6845c704c934fa0e7b502e346278f7b8bfb450b87b8d2ffb31866d9",
+      "kind": "up_down",
+      "subject_label": "up",
+      "side": "BUY",
+      "price": "0.4500000193",
+      "log_index": 478,
+      "producer": {
+        "buy_imbalance_1h": -0.17815127557413316,
+        "kyle_lambda_1h": 6.607814422331577e-05,
+        "kyle_lambda_24h": 6.607814422331577e-05,
+        "lambda_percentile": null,
+        "size_over_implied_depth": 0.05406393498723913
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.7231224292966365,
+        "kyle_lambda_1h": -4.223740577373683e-05,
+        "kyle_lambda_24h": -4.223740577373683e-05
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.7231224292966365,
+        "kyle_lambda_1h": -4.223740577373683e-05
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.17815127557413316,
+        "kyle_lambda_1h": 6.607814422331577e-05,
+        "kyle_lambda_24h": 6.607814422331577e-05
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 257,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 586,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "f9741de61c3fe4c8f22ddb6883eb88e307ea33e8aa33a454d5b79e88bddc9e1a",
+      "kind": "up_down",
+      "subject_label": "down",
+      "side": "BUY",
+      "price": "0.6200000000",
+      "log_index": 461,
+      "producer": {
+        "buy_imbalance_1h": 0.19705546353143658,
+        "kyle_lambda_1h": -1.421286097632111e-05,
+        "kyle_lambda_24h": -1.421286097632111e-05,
+        "lambda_percentile": null,
+        "size_over_implied_depth": 0.004405986902659544
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.7563578798264816,
+        "kyle_lambda_1h": -5.86227046517898e-06,
+        "kyle_lambda_24h": -5.86227046517898e-06
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.7563578798264816,
+        "kyle_lambda_1h": -5.86227046517898e-06
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.19705546353143658,
+        "kyle_lambda_1h": -1.421286097632111e-05,
+        "kyle_lambda_24h": -1.421286097632111e-05
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 872,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 1491,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "df97308176641072bedc8bc7a2d5ec554106f18cf54320b5a01b4e83c5fb0a1c",
+      "kind": "up_down",
+      "subject_label": "down",
+      "side": "BUY",
+      "price": "0.4500000000",
+      "log_index": 63,
+      "producer": {
+        "buy_imbalance_1h": -0.03528693140628976,
+        "kyle_lambda_1h": -0.0,
+        "kyle_lambda_24h": -0.0,
+        "lambda_percentile": null,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.8785716667403545,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.8785716667403545,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.03528693140628976,
+        "kyle_lambda_1h": -0.0,
+        "kyle_lambda_24h": -0.0
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 102,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 207,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "f73668152addc7538655f6cac8b9599862388573d00a33f711a111428505743d",
+      "kind": "yes_no",
+      "subject_label": "no",
+      "side": "SELL",
+      "price": "0.7970000000",
+      "log_index": 744,
+      "producer": {
+        "buy_imbalance_1h": 0.0883000869055559,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0,
+        "lambda_percentile": 0.8333333333333334,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.0883000869055559,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.24454976303317535,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.0883000869055559,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 4,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 319,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "d393da215504a2a426f2c6b113e1f9c0d20d319cc5ab9e66aff98227f8f08aeb",
+      "kind": "yes_no",
+      "subject_label": "no",
+      "side": "SELL",
+      "price": "0.0250000000",
+      "log_index": 154,
+      "producer": {
+        "buy_imbalance_1h": -0.9784,
+        "kyle_lambda_1h": -0.0006132461161079312,
+        "kyle_lambda_24h": -0.00047513462147156984,
+        "lambda_percentile": 0.5,
+        "size_over_implied_depth": 0.00766557645134914
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": -0.9784,
+        "kyle_lambda_1h": -0.0006132461161079312,
+        "kyle_lambda_24h": -0.00047513462147156984
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 0.05555555555555555
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.9784,
+        "kyle_lambda_1h": -0.0006132461161079312,
+        "kyle_lambda_24h": -0.00047513462147156984
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 1,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 22,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "2d163488a6a0dc51b3c7688866946d1e2e159332fa16f68681c0905d3bfe5408",
+      "kind": "over_under",
+      "subject_label": "under",
+      "side": "BUY",
+      "price": "0.4200000000",
+      "log_index": 623,
+      "producer": {
+        "buy_imbalance_1h": -0.2324383473088109,
+        "kyle_lambda_1h": -5.962365244943138e-08,
+        "kyle_lambda_24h": -5.9523371883187674e-08,
+        "lambda_percentile": 0.0,
+        "size_over_implied_depth": 0.03313161156956683
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.9991848749953101,
+        "kyle_lambda_1h": 3.6126026181177195e-08,
+        "kyle_lambda_24h": 3.608688722532762e-08
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.9991848749953101,
+        "kyle_lambda_1h": 3.6126026181177195e-08
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.2324383473088109,
+        "kyle_lambda_1h": -5.962365244943138e-08,
+        "kyle_lambda_24h": -5.9523371883187674e-08
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 120,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 291,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "467cbc2a79f4f06e854f9a340e41428345acb62eeb9d7dbe00aed5de64ff94e9",
+      "kind": "over_under",
+      "subject_label": "over",
+      "side": "BUY",
+      "price": "0.5800000000",
+      "log_index": 613,
+      "producer": {
+        "buy_imbalance_1h": 0.2324383473088109,
+        "kyle_lambda_1h": -5.962365244943138e-08,
+        "kyle_lambda_24h": -5.9523371883187674e-08,
+        "lambda_percentile": 0.0,
+        "size_over_implied_depth": 0.045753177881782764
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": -2.2495795593447326e-08,
+        "kyle_lambda_24h": -2.2466341989296853e-08
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": -2.2495795593447326e-08
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.2324383473088109,
+        "kyle_lambda_1h": -5.962365244943138e-08,
+        "kyle_lambda_24h": -5.9523371883187674e-08
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 157,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 291,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "1d60674c6b826f7024707a2c11b0b5a0a82c61656d42f28631dabc48036b4b59",
+      "kind": "over_under",
+      "subject_label": "under",
+      "side": "BUY",
+      "price": "0.4200000000",
+      "log_index": 58,
+      "producer": {
+        "buy_imbalance_1h": -0.23402573908433139,
+        "kyle_lambda_1h": -0.0,
+        "kyle_lambda_24h": -0.0,
+        "lambda_percentile": 1.0,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.9991652674456012,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.9991652674456012,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.23402573908433139,
+        "kyle_lambda_1h": -0.0,
+        "kyle_lambda_24h": -0.0
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 107,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 261,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "d68a60397d0ec0707448fc6a21dd7109c28e627d6f238f7e6da62d88fe0099c7",
+      "kind": "over_under",
+      "subject_label": "over",
+      "side": "BUY",
+      "price": "0.5800000000",
+      "log_index": 48,
+      "producer": {
+        "buy_imbalance_1h": 0.23402573908433139,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0,
+        "lambda_percentile": 1.0,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.23402573908433139,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 140,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 261,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "23befbaacec7500ed175848046ac78fab724b9a1b4582893978cd974a1184247",
+      "kind": "over_under",
+      "subject_label": "over",
+      "side": "BUY",
+      "price": "0.5995967414",
+      "log_index": 979,
+      "producer": {
+        "buy_imbalance_1h": 0.14288594959290785,
+        "kyle_lambda_1h": 6.478350239684749e-05,
+        "kyle_lambda_24h": 6.478350239684749e-05,
+        "lambda_percentile": null,
+        "size_over_implied_depth": 31.568871149893862
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.974441624572282,
+        "kyle_lambda_1h": 1.641116932296811e-05,
+        "kyle_lambda_24h": 1.641116932296811e-05
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.974441624572282,
+        "kyle_lambda_1h": 1.641116932296811e-05
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.14288594959290785,
+        "kyle_lambda_1h": 6.478350239684749e-05,
+        "kyle_lambda_24h": 6.478350239684749e-05
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 5,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 14,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "d0e56b597ed93e9f237ee41a93c89b274adada73774cedea8d576992a3bf2387",
+      "kind": "yes_no",
+      "subject_label": "no",
+      "side": "BUY",
+      "price": "0.9790000000",
+      "log_index": 169,
+      "producer": {
+        "buy_imbalance_1h": 0.7681352192383616,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0,
+        "lambda_percentile": 0.625,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.7681352192383616,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.8326242781516111,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.7681352192383616,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 313,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 660,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "c06dfc1d36bbacbc97c041320bda667171836a7bb27c2a8e1ff0f724f0bffa54",
+      "kind": "yes_no",
+      "subject_label": "no",
+      "side": "BUY",
+      "price": "0.9780000000",
+      "log_index": 166,
+      "producer": {
+        "buy_imbalance_1h": 0.7382294353069704,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0,
+        "lambda_percentile": 0.625,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.7382294353069704,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.806098808340602,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.7382294353069704,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 303,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 643,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "81ee2f92a015dbc03409aae78a7ee7b936f5548cbb91686624dfd84da2d64795",
+      "kind": "over_under",
+      "subject_label": "over",
+      "side": "BUY",
+      "price": "0.9590000000",
+      "log_index": 451,
+      "producer": {
+        "buy_imbalance_1h": 0.9249345167628875,
+        "kyle_lambda_1h": -5.747343377500532e-07,
+        "kyle_lambda_24h": -3.2745702564797417e-07,
+        "lambda_percentile": 0.0,
+        "size_over_implied_depth": 0.3001121901818029
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": -5.538022223345553e-07,
+        "kyle_lambda_24h": -3.1638647254542405e-07
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": -5.538022223345553e-07
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.9249345167628875,
+        "kyle_lambda_1h": -5.747343377500532e-07,
+        "kyle_lambda_24h": -3.2745702564797417e-07
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 30,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 82,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "af3a7b541de2309183a50f0a268355d67013575e48bd1be03449dbcf957dcc89",
+      "kind": "yes_no",
+      "subject_label": "yes",
+      "side": "BUY",
+      "price": "0.9193812637",
+      "log_index": 186,
+      "producer": {
+        "buy_imbalance_1h": 0.46838317446237593,
+        "kyle_lambda_1h": -1.2119029499596483e-08,
+        "kyle_lambda_24h": -6.427695073116162e-09,
+        "lambda_percentile": 0.1111111111111111,
+        "size_over_implied_depth": 0.011794674097208219
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.46838317446237593,
+        "kyle_lambda_1h": -1.2119029499596483e-08,
+        "kyle_lambda_24h": -6.427695073116162e-09
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.6784184158715878,
+        "kyle_lambda_1h": -9.702663470470035e-09
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.46838317446237593,
+        "kyle_lambda_1h": -1.2119029499596483e-08,
+        "kyle_lambda_24h": -6.427695073116162e-09
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 397,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 1161,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "5864037d53a99157d8fae544e2cfee4fbbbfb9c331f848ad540ef78e58867d6e",
+      "kind": "yes_no",
+      "subject_label": "no",
+      "side": "BUY",
+      "price": "0.9990000000",
+      "log_index": 405,
+      "producer": {
+        "buy_imbalance_1h": 0.6592500393874328,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0,
+        "lambda_percentile": 1.0,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.6592500393874328,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.6778520690897036,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.6592500393874328,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 40,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 117,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "d1e5996611c4153bc4a95855cbc98c062f9990120c8b115ea8326a88f94f0f65",
+      "kind": "over_under",
+      "subject_label": "under",
+      "side": "BUY",
+      "price": "0.3900000000",
+      "log_index": 70,
+      "producer": {
+        "buy_imbalance_1h": -0.23483115769993348,
+        "kyle_lambda_1h": -6.297563125193581e-08,
+        "kyle_lambda_24h": -6.286376896041346e-08,
+        "lambda_percentile": 0.0,
+        "size_over_implied_depth": 0.06799743590412503
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 3.865458073102439e-08,
+        "kyle_lambda_24h": 3.860977454841389e-08
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 1.0,
+        "kyle_lambda_1h": 3.865458073102439e-08
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": -0.23483115769993348,
+        "kyle_lambda_1h": -6.297563125193581e-08,
+        "kyle_lambda_24h": -6.286376896041346e-08
+      },
+      "match_yes_no_contract": false,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 78,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 201,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "22fc1f9d6b8cc1db19b49dcd2aae77aa45d1fbd70dcbd71f832cce1c55b0f4d0",
+      "kind": "yes_no",
+      "subject_label": "yes",
+      "side": "SELL",
+      "price": "0.9100000001",
+      "log_index": 61,
+      "producer": {
+        "buy_imbalance_1h": 0.5603975576001301,
+        "kyle_lambda_1h": -1.9473499435561112e-07,
+        "kyle_lambda_24h": -1.0356481226841587e-07,
+        "lambda_percentile": 0.1111111111111111,
+        "size_over_implied_depth": 0.16432168605664788
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.5603975576001301,
+        "kyle_lambda_1h": -1.9473499435561112e-07,
+        "kyle_lambda_24h": -1.0356481226841587e-07
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.8358012726071968,
+        "kyle_lambda_1h": -1.560790273983849e-07
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.5603975576001301,
+        "kyle_lambda_1h": -1.9473499435561112e-07,
+        "kyle_lambda_24h": -1.0356481226841587e-07
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 386,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 1110,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "86e0431ca58aaa28331392180bfa98d411c79fb5b50f76c26cc386bcbde21967",
+      "kind": "yes_no",
+      "subject_label": "yes",
+      "side": "BUY",
+      "price": "0.9100000000",
+      "log_index": 75,
+      "producer": {
+        "buy_imbalance_1h": 0.5603975576001301,
+        "kyle_lambda_1h": -1.9473499630296107e-07,
+        "kyle_lambda_24h": -1.03564813304064e-07,
+        "lambda_percentile": 0.1111111111111111,
+        "size_over_implied_depth": 0.06175728305253956
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.5603975576001301,
+        "kyle_lambda_1h": -1.9473499630296107e-07,
+        "kyle_lambda_24h": -1.03564813304064e-07
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.8358012726071968,
+        "kyle_lambda_1h": -1.5607902895917519e-07
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.5603975576001301,
+        "kyle_lambda_1h": -1.9473499630296107e-07,
+        "kyle_lambda_24h": -1.03564813304064e-07
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 386,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 1110,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "3c3c9ea56a27543ab7fb007dfcef8742103b57b6fb08d7fc3d56acbe55e50f0f",
+      "kind": "yes_no",
+      "subject_label": "yes",
+      "side": "BUY",
+      "price": "0.7700000000",
+      "log_index": 983,
+      "producer": {
+        "buy_imbalance_1h": 0.5383376935262565,
+        "kyle_lambda_1h": 3.25027797794793e-07,
+        "kyle_lambda_24h": 3.099566524075252e-07,
+        "lambda_percentile": 0.8,
+        "size_over_implied_depth": 0.13001098908177094
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.5383376935262565,
+        "kyle_lambda_1h": 3.25027797794793e-07,
+        "kyle_lambda_24h": 3.099566524075252e-07
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.9992747821304359,
+        "kyle_lambda_1h": 2.2788419593439505e-07
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.5383376935262565,
+        "kyle_lambda_1h": 3.25027797794793e-07,
+        "kyle_lambda_24h": 3.099566524075252e-07
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 170,
+      "last_raw_other_token": false,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 444,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "230238369fa7b9c55fe5dc63bfa3775e920979c4b1ec2c86ae95b29a5befece3",
+      "kind": "yes_no",
+      "subject_label": "no",
+      "side": "BUY",
+      "price": "0.9770000000",
+      "log_index": 363,
+      "producer": {
+        "buy_imbalance_1h": 0.6728622236422915,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0,
+        "lambda_percentile": 0.625,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.6728622236422915,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.7470622878880401,
+        "kyle_lambda_1h": 3.7338565122848535e-08
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.6728622236422915,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 262,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 568,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "9935164e942477f1b16b8fe55f4f69c96102168db1448c2af9b4f3190000522d",
+      "kind": "yes_no",
+      "subject_label": "yes",
+      "side": "BUY",
+      "price": "0.9200000000",
+      "log_index": 449,
+      "producer": {
+        "buy_imbalance_1h": 0.5226966755449794,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0,
+        "lambda_percentile": 0.7777777777777778,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.5226966755449794,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.811120622120858,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.5226966755449794,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 364,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 1084,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "1ce9068e1fbf75ba0a17850f8fbec61b74c1b8d250cf622c8eb878d6dce9cac1",
+      "kind": "yes_no",
+      "subject_label": "no",
+      "side": "BUY",
+      "price": "0.9761344226",
+      "log_index": 137,
+      "producer": {
+        "buy_imbalance_1h": 0.6333952121509466,
+        "kyle_lambda_1h": 6.253378284976541e-08,
+        "kyle_lambda_24h": 5.025450253594393e-08,
+        "lambda_percentile": 0.625,
+        "size_over_implied_depth": 0.024694899889768692
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.6333952121509466,
+        "kyle_lambda_1h": 6.253378284976541e-08,
+        "kyle_lambda_24h": 5.025450253594393e-08
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.710178871515877,
+        "kyle_lambda_1h": 5.898371318893438e-08
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.6333952121509466,
+        "kyle_lambda_1h": 6.253378284976541e-08,
+        "kyle_lambda_24h": 5.025450253594393e-08
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 257,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 562,
+      "market_at_trade_time": true
+    },
+    {
+      "observation_id": "413d1034cef333c09fae5d31074ab6d0fca2c689b0ac7cda2c1da8f026c4b19f",
+      "kind": "yes_no",
+      "subject_label": "yes",
+      "side": "BUY",
+      "price": "0.9200000000",
+      "log_index": 550,
+      "producer": {
+        "buy_imbalance_1h": 0.47379736417542406,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0,
+        "lambda_percentile": 0.8333333333333334,
+        "size_over_implied_depth": null
+      },
+      "producer_status": {
+        "buy_imbalance_1h": "gated_lambda",
+        "kyle_lambda_1h": "gated_lambda",
+        "kyle_lambda_24h": "gated_lambda",
+        "lambda_percentile": "gated_lambda",
+        "size_over_implied_depth": "gated_lambda"
+      },
+      "independent_yes_no": {
+        "buy_imbalance_1h": 0.47379736417542406,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "independent_token_only": {
+        "buy_imbalance_1h": 0.7780831731777056,
+        "kyle_lambda_1h": 0.0
+      },
+      "independent_any_binary": {
+        "buy_imbalance_1h": 0.47379736417542406,
+        "kyle_lambda_1h": 0.0,
+        "kyle_lambda_24h": 0.0
+      },
+      "match_yes_no_contract": true,
+      "match_token_only": false,
+      "match_any_binary": true,
+      "other_token_1h": 357,
+      "last_raw_other_token": true,
+      "same_tx_other_token_1h": 0,
+      "ok_plus_null": 0,
+      "priors_7d": 1069,
+      "market_at_trade_time": true
+    }
+  ],
+  "census": {
+    "receipt_n": 10757,
+    "kind_census_until_sample_filled_or_exhausted": {
+      "named_binary": 28,
+      "yes_no": 24,
+      "over_under": 28,
+      "up_down": 22
+    },
+    "mixed_1h_other_token": {
+      "named_binary": 26,
+      "yes_no": 17,
+      "up_down": 22,
+      "over_under": 26
+    },
+    "no_market_at_trade_time_in_walk": 0,
+    "picked_counts": {
+      "yes": 8,
+      "no": 8,
+      "up": 6,
+      "down": 6,
+      "over": 4,
+      "under": 4,
+      "named": 8
+    },
+    "picked_n": 44
+  },
+  "results": {
+    "compared": 44,
+    "producer_matches_independent_yes_no_fold": 16,
+    "producer_matches_token_only": 0,
+    "producer_matches_any_binary_fold": 44,
+    "yes_no_fold_changes_imbalance_vs_token_only": 16,
+    "non_yes_no_binary_with_mixed_1h": 28,
+    "non_yes_no_fold_changes_imbalance_vs_token_only": 28,
+    "last_raw_1h_print_is_other_token": 20,
+    "disagreement_n": 0
+  }
+}

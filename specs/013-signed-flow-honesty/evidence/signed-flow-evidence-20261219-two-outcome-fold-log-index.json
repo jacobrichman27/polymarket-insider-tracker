@@ -1,0 +1,47 @@
+{
+  "decoded_receipts": false,
+  "feature_version": "b.v22",
+  "generated_at": "2026-12-19T23:17:07.129108+00:00",
+  "pack": {
+    "a007_note": "A-007 mint/merge deferred/not blocking; mint_merge unobserved in this cohort",
+    "a008_note": "A-008 true_mismatch residual unobserved/sparse; non-blocking for publish latch",
+    "aggressor_none_observed_note": null,
+    "aggressor_stratum_counts": {
+      "agree": 2301,
+      "disagree": 7422,
+      "unavailable": 0
+    },
+    "aggressor_stratum_rates": {
+      "agree": 0.23665535328602283,
+      "disagree": 0.7633446467139772,
+      "unavailable": 0.0
+    },
+    "classifiable_n": 10757,
+    "feature_version": "b.v22",
+    "proof_cohort_id": "featuring_audit_scratch",
+    "recorded_at": "2026-12-19T23:17:07.129080+00:00",
+    "shortfall_note": null,
+    "wallet_side_counts": {
+      "agree": 10757,
+      "complement": 0,
+      "mint_merge": 0,
+      "true_mismatch": 0,
+      "unavailable": 0
+    },
+    "wallet_side_rates": {
+      "agree": 1.0,
+      "complement": 0.0,
+      "mint_merge": 0.0,
+      "true_mismatch": 0.0,
+      "unavailable": 0.0
+    },
+    "worked_aggressor_example": {
+      "convention_side": "BUY",
+      "label": "disagree",
+      "observation_id": "5a1e1e304d3366b91d519b4e02478f432f2a06235ab95438311d3b7fef9cacf0",
+      "receipt_aggressor_side": "sell"
+    }
+  },
+  "proof_cohort_id": "featuring_audit_scratch",
+  "row_count": 10757
+}

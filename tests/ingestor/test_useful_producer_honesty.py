@@ -44,3 +44,47 @@ def test_build_useful_explains_gated_and_missing() -> None:
     assert "gated_hydrate" in result.field_status["lifetime_is_first_trade"]
     assert result.field_status["kyle_lambda_1h"] == "gated_lambda"
     assert result.status in {"gated", "partial"}
+
+
+def test_published_lambda_family_never_ok_plus_null() -> None:
+    inputs = UsefulBuildInputs(
+        trade_ts=datetime(2026, 12, 17, 12, 0, tzinfo=UTC),
+        side="BUY",
+        proxy_wallet="w1",
+        notional_usdc=Decimal("100"),
+        price=Decimal("0.5"),
+        market_open_ts=None,
+        receipt_status="ok",
+        fills_in_tx=1,
+        wallet_hydrate_status="hit",
+        exact_external_funder=True,
+        protocol_only_inbound=False,
+        owner_address="0xabc",
+        signed_flow_kpi_published=True,
+        wash_exclusions_complete=False,
+        market_count_priors=(),
+        tape_peer_priors=(),
+        wallet_priors=(),
+        kyle_lambda_1h=None,
+        kyle_lambda_24h=0.02,
+        buy_imbalance_1h=None,
+        lambda_percentile=None,
+        size_over_implied_depth=None,
+    )
+    result = build_useful_producer_result(inputs)
+    family = (
+        "kyle_lambda_1h",
+        "kyle_lambda_24h",
+        "lambda_percentile",
+        "size_over_implied_depth",
+        "buy_imbalance_1h",
+    )
+    for key in family:
+        status = result.field_status[key]
+        value = result.values[key]
+        assert not (status == "ok" and value is None)
+        if value is None:
+            assert status != "ok"
+            assert status != "gated_lambda"
+    assert result.field_status["kyle_lambda_24h"] == "ok"
+    assert result.values["kyle_lambda_24h"] == 0.02

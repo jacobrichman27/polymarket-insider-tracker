@@ -33,5 +33,8 @@
 
 - Author-owned specify checklist (not reviewer domain checklist).
 - Defaults locked in specify session: new slice 013; λ stays Useful; A-007 deferred; wash out of scope.
-- Clarify should lock publish criteria (cohort floor / shortfall policy) and whether convention-vs-aggressor stratum is required before flipping `signed_flow_kpi_published`.
-- Ready for `$speckit-clarify` with `SPECIFY_FEATURE_DIRECTORY=specs/013-signed-flow-honesty`.
+- Clarify complete (5/5): dual-stratum; shortfall-ok; explicit latch; A-008 residual note non-blocking; latch keyed by `feature_version` (proof cohort cited).
+- Plan artifacts landed 2026-12-18 (`plan.md`, `research.md`, `data-model.md`, `contracts/signed-flow-honesty.md`, `quickstart.md`).
+- Tasks landed 2026-12-18 (`tasks.md` T001–T026 after analyze remediations).
+- Analyze remediations 2026-12-18: US1 Independent Test dual-stratum; evidence pack vs publish latch wording; T011 scripts lock; T012 SC-002 worked example; T026 `/ready` boundary; reviewer checklist stub [signed-flow-honesty.md](./signed-flow-honesty.md) (human `[x]` only).
+- Next: human validation of reviewer checklist → `$speckit-implement`.

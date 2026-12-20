@@ -1,0 +1,1288 @@
+{
+  "database": "featuring_audit_scratch",
+  "samples": [
+    {
+      "observation_id": "a6d04053dd8228a6a3abc8eb137ef327b7c2561a927ab7cb4456113bc6150bfe",
+      "kind": "named_binary",
+      "producer": {
+        "price_before_1m": "0.310000",
+        "price_before_1h": "0.310000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.310000",
+        "price_before_1h": "0.310000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.310000",
+        "price_before_1h": "0.310000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 60,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "5a1e1e304d3366b91d519b4e02478f432f2a06235ab95438311d3b7fef9cacf0",
+      "kind": "named_binary",
+      "producer": {
+        "price_before_1m": "0.690000",
+        "price_before_1h": "0.690000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.690000",
+        "price_before_1h": "0.690000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.690000",
+        "price_before_1h": "0.690000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 60,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "7c7226eba9f905af220522a77a06b01890f1536e0ba187140477bac8ee4d71cb",
+      "kind": "named_binary",
+      "producer": {
+        "price_before_1m": "0.490000",
+        "price_before_1h": "0.510000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.490000",
+        "price_before_1h": "0.510000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.490000",
+        "price_before_1h": "0.510000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 133,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "3fd467bcdb3deed52236aa18300d1d0cd167ff1d5ecd16c479e4c2fa80cbf5c9",
+      "kind": "named_binary",
+      "producer": {
+        "price_before_1m": "0.510000",
+        "price_before_1h": "0.490000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.510000",
+        "price_before_1h": "0.490000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.510000",
+        "price_before_1h": "0.490000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 133,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "381a093ca5a3ed5c338e3c269ff9b5bed055855bd1ca16a4c8a70720ad54931a",
+      "kind": "named_binary",
+      "producer": {
+        "price_before_1m": "0.510000",
+        "price_before_1h": "0.490000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.510000",
+        "price_before_1h": "0.490000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.510000",
+        "price_before_1h": "0.490000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 129,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "0574fee7cfe82df32a3c2a53134f0a4d48e0c708a4e922c39af06609535d3bf1",
+      "kind": "named_binary",
+      "producer": {
+        "price_before_1m": "0.490000",
+        "price_before_1h": "0.510000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.490000",
+        "price_before_1h": "0.510000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.490000",
+        "price_before_1h": "0.510000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 129,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "a8556c728890a24eefb056428c1970765e688bc082dbe62b844f713c197ffee8",
+      "kind": "named_binary",
+      "producer": {
+        "price_before_1m": "0.570000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.570000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.570000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "prior_print_absent",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 145,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "0df3f9bee661252f51519ee34b589086f8f631ad46f401c9f08e3eeb4d865fd4",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.321000",
+        "price_before_1h": "0.321000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.321000",
+        "price_before_1h": "0.321000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.321000",
+        "price_before_1h": "0.321000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 45,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "827791ddc915e9933092168923e03d15c17b156833d7c63b61f06ba6b61ff15a",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.828000",
+        "price_before_1h": "0.849000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.828000",
+        "price_before_1h": "0.849000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.828000",
+        "price_before_1h": "0.849000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 319,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "2101aa5c8490e21f3205a023a682ffa288dbbd788a44c60de6b8607713b2d741",
+      "kind": "named_binary",
+      "producer": {
+        "price_before_1m": "0.740000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.740000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.746269",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": false,
+      "fold_changes_vs_token_only": true,
+      "prior_prints": 196,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "1bc88bfdfbe0537064291a329c39bdcdad7a0d58384ff45b424da739550bb74a",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.520000",
+        "price_before_1h": "0.520000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.520000",
+        "price_before_1h": "0.520000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.520000",
+        "price_before_1h": "0.520000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 38,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "a2e55dfebf5e8a71037bee4f7b3d7a31434374a4a31f92f3ec14fdf30deca85d",
+      "kind": "up_down",
+      "producer": {
+        "price_before_1m": "0.490000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.490000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.490000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "prior_print_absent",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 330,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "2fcfb978a3d1c4e6cae0d92265f3d722d016ebe1b1d9a4b4c7a0575272abc420",
+      "kind": "up_down",
+      "producer": {
+        "price_before_1m": "0.230000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.230000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.230000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "prior_print_absent",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 390,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "9b5807ef0959c6ef25b67ce737840e7c168d3204974312ae3e721c80635bf190",
+      "kind": "up_down",
+      "producer": {
+        "price_before_1m": "0.200000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.200000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.200000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "prior_print_absent",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 440,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "6690836b2af271e5358ee5aef3550ba4089d7b578916db4013043d599254abbd",
+      "kind": "up_down",
+      "producer": {
+        "price_before_1m": "0.200000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.200000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.200000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "prior_print_absent",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 419,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "1e01b09028b6f74b746f193f253d7e8f03b16e940b64e3490b6828728b059bc1",
+      "kind": "up_down",
+      "producer": {
+        "price_before_1m": "0.800000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.800000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.770000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "prior_print_absent",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": false,
+      "fold_changes_vs_token_only": true,
+      "prior_prints": 2789,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "8e673c7610507b765e44c1e95dd34602000aeae0ab38fef99f512b3126e1ac6c",
+      "kind": "over_under",
+      "producer": {
+        "price_before_1m": "0.510000",
+        "price_before_1h": "0.520000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.510000",
+        "price_before_1h": "0.520000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.510000",
+        "price_before_1h": "0.520000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 382,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "d87404a53975415cd2518fe6e1413e94b35bbb017f3f4b638131d1f005893cc1",
+      "kind": "up_down",
+      "producer": {
+        "price_before_1m": "0.590000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.590000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.540000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "prior_print_absent",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": false,
+      "fold_changes_vs_token_only": true,
+      "prior_prints": 2113,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "b35e8f141916b67eba2740aee8c3acad471b49f822c307b7a3907c72a532a1fe",
+      "kind": "up_down",
+      "producer": {
+        "price_before_1m": "0.590000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.590000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.740000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "prior_print_absent",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": false,
+      "fold_changes_vs_token_only": true,
+      "prior_prints": 259,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "237edc2e931ae340b3a9b290d1dac936314d4ee1f77d33c1e6377ce7e10906f8",
+      "kind": "up_down",
+      "producer": {
+        "price_before_1m": "0.430000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.430000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.470000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "prior_print_absent",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": false,
+      "fold_changes_vs_token_only": true,
+      "prior_prints": 87,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "886cf26ba4ad44443b88cc9485e59054b50412a030a1e00e780760825c1d5238",
+      "kind": "up_down",
+      "producer": {
+        "price_before_1m": "0.470000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.470000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.470000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "prior_print_absent",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 211,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "47c341b3e6845c704c934fa0e7b502e346278f7b8bfb450b87b8d2ffb31866d9",
+      "kind": "up_down",
+      "producer": {
+        "price_before_1m": "0.420000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.420000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.420000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "prior_print_absent",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 496,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "f9741de61c3fe4c8f22ddb6883eb88e307ea33e8aa33a454d5b79e88bddc9e1a",
+      "kind": "up_down",
+      "producer": {
+        "price_before_1m": "0.730000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.730000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.730000",
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "prior_print_absent",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 1315,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "df97308176641072bedc8bc7a2d5ec554106f18cf54320b5a01b4e83c5fb0a1c",
+      "kind": "up_down",
+      "producer": {
+        "price_before_1m": "0.485149",
+        "price_before_1h": "0.500000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.485149",
+        "price_before_1h": "0.500000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.490000",
+        "price_before_1h": "0.500000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": false,
+      "fold_changes_vs_token_only": true,
+      "prior_prints": 185,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "f73668152addc7538655f6cac8b9599862388573d00a33f711a111428505743d",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.798000",
+        "price_before_1h": "0.926000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.798000",
+        "price_before_1h": "0.926000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.798000",
+        "price_before_1h": "0.926000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 293,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "d393da215504a2a426f2c6b113e1f9c0d20d319cc5ab9e66aff98227f8f08aeb",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.680000",
+        "price_before_1h": "0.680000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.680000",
+        "price_before_1h": "0.680000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.600000",
+        "price_before_1h": "0.600000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": false,
+      "fold_changes_vs_token_only": true,
+      "prior_prints": 19,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "2d163488a6a0dc51b3c7688866946d1e2e159332fa16f68681c0905d3bfe5408",
+      "kind": "over_under",
+      "producer": {
+        "price_before_1m": "0.410000",
+        "price_before_1h": "0.340000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.410000",
+        "price_before_1h": "0.340000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.410000",
+        "price_before_1h": "0.340000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 284,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "467cbc2a79f4f06e854f9a340e41428345acb62eeb9d7dbe00aed5de64ff94e9",
+      "kind": "over_under",
+      "producer": {
+        "price_before_1m": "0.590000",
+        "price_before_1h": "0.660000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.590000",
+        "price_before_1h": "0.660000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.590000",
+        "price_before_1h": "0.660000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 284,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "1d60674c6b826f7024707a2c11b0b5a0a82c61656d42f28631dabc48036b4b59",
+      "kind": "over_under",
+      "producer": {
+        "price_before_1m": "0.420000",
+        "price_before_1h": "0.340000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.420000",
+        "price_before_1h": "0.340000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.420000",
+        "price_before_1h": "0.340000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 255,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "d68a60397d0ec0707448fc6a21dd7109c28e627d6f238f7e6da62d88fe0099c7",
+      "kind": "over_under",
+      "producer": {
+        "price_before_1m": "0.580000",
+        "price_before_1h": "0.660000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.580000",
+        "price_before_1h": "0.660000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.580000",
+        "price_before_1h": "0.660000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 255,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "23befbaacec7500ed175848046ac78fab724b9a1b4582893978cd974a1184247",
+      "kind": "over_under",
+      "producer": {
+        "price_before_1m": null,
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": null,
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": null,
+        "price_before_1h": null,
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "prior_print_absent",
+        "price_before_1h": "prior_print_absent",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 14,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "d0e56b597ed93e9f237ee41a93c89b274adada73774cedea8d576992a3bf2387",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.977000",
+        "price_before_1h": "0.890000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.977000",
+        "price_before_1h": "0.890000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.977000",
+        "price_before_1h": "0.890000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 620,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "c06dfc1d36bbacbc97c041320bda667171836a7bb27c2a8e1ff0f724f0bffa54",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.977776",
+        "price_before_1h": "0.890000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.977776",
+        "price_before_1h": "0.890000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.977000",
+        "price_before_1h": "0.890000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": false,
+      "fold_changes_vs_token_only": true,
+      "prior_prints": 603,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "81ee2f92a015dbc03409aae78a7ee7b936f5548cbb91686624dfd84da2d64795",
+      "kind": "over_under",
+      "producer": {
+        "price_before_1m": "0.961000",
+        "price_before_1h": "0.969000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.961000",
+        "price_before_1h": "0.969000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.961000",
+        "price_before_1h": "0.969000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 75,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "af3a7b541de2309183a50f0a268355d67013575e48bd1be03449dbcf957dcc89",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.920000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.920000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.920000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 1066,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "5864037d53a99157d8fae544e2cfee4fbbbfb9c331f848ad540ef78e58867d6e",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.999000",
+        "price_before_1h": "0.900000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.999000",
+        "price_before_1h": "0.900000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.999000",
+        "price_before_1h": "0.900000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 115,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "d1e5996611c4153bc4a95855cbc98c062f9990120c8b115ea8326a88f94f0f65",
+      "kind": "over_under",
+      "producer": {
+        "price_before_1m": "0.390000",
+        "price_before_1h": "0.340000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.390000",
+        "price_before_1h": "0.340000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.390000",
+        "price_before_1h": "0.340000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 197,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "22fc1f9d6b8cc1db19b49dcd2aae77aa45d1fbd70dcbd71f832cce1c55b0f4d0",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.920000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.920000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.920000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 1018,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "86e0431ca58aaa28331392180bfa98d411c79fb5b50f76c26cc386bcbde21967",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.920000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.920000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.920000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 1018,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "3c3c9ea56a27543ab7fb007dfcef8742103b57b6fb08d7fc3d56acbe55e50f0f",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.780000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.780000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.780000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 414,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "230238369fa7b9c55fe5dc63bfa3775e920979c4b1ec2c86ae95b29a5befece3",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.975000",
+        "price_before_1h": "0.890000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.975000",
+        "price_before_1h": "0.890000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.975000",
+        "price_before_1h": "0.890000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 529,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "9935164e942477f1b16b8fe55f4f69c96102168db1448c2af9b4f3190000522d",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.900000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.900000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.900000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": true,
+      "fold_changes_vs_token_only": false,
+      "prior_prints": 992,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "1ce9068e1fbf75ba0a17850f8fbec61b74c1b8d250cf622c8eb878d6dce9cac1",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.976000",
+        "price_before_1h": "0.890000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.976000",
+        "price_before_1h": "0.890000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.976773",
+        "price_before_1h": "0.890000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": false,
+      "fold_changes_vs_token_only": true,
+      "prior_prints": 523,
+      "truncated_cap_would_hit": false
+    },
+    {
+      "observation_id": "413d1034cef333c09fae5d31074ab6d0fca2c689b0ac7cda2c1da8f026c4b19f",
+      "kind": "yes_no",
+      "producer": {
+        "price_before_1m": "0.920000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_any_binary": {
+        "price_before_1m": "0.920000",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "independent_token_only": {
+        "price_before_1m": "0.924086",
+        "price_before_1h": "0.760000",
+        "price_before_24h": null
+      },
+      "producer_status": {
+        "price_before_1m": "ok",
+        "price_before_1h": "ok",
+        "price_before_24h": "prior_print_absent"
+      },
+      "match_any_binary": true,
+      "match_token_only": false,
+      "fold_changes_vs_token_only": true,
+      "prior_prints": 977,
+      "truncated_cap_would_hit": false
+    }
+  ],
+  "results": {
+    "compared": 44,
+    "producer_matches_any_binary": 44,
+    "producer_matches_token_only": 34,
+    "fold_changes_vs_token_only": 10,
+    "disagreement_n": 0
+  }
+}

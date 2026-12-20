@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 from polymarket_insider_tracker.constants import (
     REGIME_NO_PRIVATE_EDGE,
@@ -227,16 +227,36 @@ def yes_equivalent_price(
 ) -> Decimal | None:
     if source_token_id == target_token_id:
         return price
-    source = _outcome_label(token_outcomes, source_token_id)
-    target = _outcome_label(token_outcomes, target_token_id)
-    if source is None or target is None:
+    if not _two_outcome_complement(token_outcomes, source_token_id, target_token_id):
         return None
-    pair = {source.lower(), target.lower()}
-    if pair != {"yes", "no"}:
-        return None
-    if source.lower() == target.lower():
-        return price
     return Decimal(1) - price
+
+
+def _two_outcome_complement(
+    token_outcomes: object | None, source_token_id: str, target_token_id: str
+) -> bool:
+    labels = _outcome_labels(token_outcomes)
+    if labels is None or len(labels) != 2:
+        return False
+    source = labels.get(source_token_id)
+    target = labels.get(target_token_id)
+    if source is None or target is None:
+        return False
+    return source != target
+
+
+def _outcome_labels(token_outcomes: object | None) -> dict[str, str] | None:
+    if not isinstance(token_outcomes, Mapping):
+        return None
+    mapping = cast(Mapping[object, object], token_outcomes)
+    labels: dict[str, str] = {}
+    for raw_token_id in mapping:
+        token_id = str(raw_token_id)
+        label = _outcome_label(mapping, token_id)
+        if label is None:
+            return None
+        labels[token_id] = label.lower()
+    return labels
 
 
 def stabilize_prior_prints(rows: Sequence[TapePricePrint]) -> list[TapePricePrint]:

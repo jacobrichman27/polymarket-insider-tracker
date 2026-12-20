@@ -111,6 +111,8 @@ def apply_decoded_fill(trade: TradeModel, fill: DecodedFill) -> str:
     trade.log_index = fill.log_index
     trade.fee_usdc = fill.fee_usdc
     trade.counterparty_wallets = list(fill.counterparty_wallets) or None
+    trade.maker_wallet = fill.maker
+    trade.taker_wallet = fill.taker
     return fill.status
 
 

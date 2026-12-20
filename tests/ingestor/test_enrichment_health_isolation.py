@@ -24,3 +24,9 @@ def test_featured_enrichment_degraded_leaves_tape_up() -> None:
     enrichment.record_enqueue_error(now=500.0)
     assert enrichment.evaluate(now=510.0).status == "degraded"
     assert ArchiveHealthSignals().evaluate(now=510.0).status == "up"
+
+
+def test_unpublished_signed_flow_kpi_leaves_tape_up() -> None:
+    kpi = SignedFlowKpi(publish_min_sample=1000)
+    assert kpi.published is False
+    assert ArchiveHealthSignals().evaluate(now=1_000.0).status == "up"

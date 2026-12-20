@@ -10,6 +10,10 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from polymarket_insider_tracker.config import ArchiveSettings
+from polymarket_insider_tracker.ingestor.archive.convention_canonical import (
+    fingerprint_strength_from_log_index,
+)
 from polymarket_insider_tracker.ingestor.archive.core_bias import FIELD_OK
 from polymarket_insider_tracker.ingestor.archive.funding_cluster_query import (
     payload_first_funder,
@@ -18,6 +22,12 @@ from polymarket_insider_tracker.ingestor.archive.funding_transfer import (
     funding_payload_has_protocol_funder,
 )
 from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
+from polymarket_insider_tracker.ingestor.archive.signed_flow_latch import (
+    signed_flow_latch_published,
+)
+from polymarket_insider_tracker.ingestor.archive.signed_flow_yes_fold import (
+    fold_signed_flow_fills,
+)
 from polymarket_insider_tracker.ingestor.archive.useful_cotrade_metrics import (
     co_trading_score_v1,
 )
@@ -52,15 +62,29 @@ from polymarket_insider_tracker.storage.models import (
 )
 from polymarket_insider_tracker.storage.repos import MarketsRepository
 
-__all__ = ["build_useful_producer_result_for_trade", "hydrate_ts"]
+__all__ = [
+    "build_useful_producer_result_for_trade",
+    "hydrate_ts",
+    "market_fill_from_row",
+]
 
 # Newest-N contract for cadence / round-trip only (explicit formula window).
 _ARCHIVE_CADENCE_FILL_LIMIT = 500
 
 
-async def build_useful_producer_result_for_trade(session: AsyncSession, trade: TradeModel) -> Any:
+async def build_useful_producer_result_for_trade(
+    session: AsyncSession,
+    trade: TradeModel,
+    *,
+    archive: ArchiveSettings | None = None,
+) -> Any:
     """Async Useful snapshot builder (same pass as Core materialize)."""
-    market_open, market_end, event_id = await _market_context_ts(session, trade)
+    settings = archive if archive is not None else ArchiveSettings()
+    latch_published = signed_flow_latch_published(
+        active_feature_version=settings.feature_version,
+        latched_feature_version=settings.signed_flow_publish_feature_version,
+    )
+    market_open, market_end, event_id, token_outcomes = await _market_context_ts(session, trade)
     market_priors = await _load_market_priors(session, trade)
     wallet_priors = await _load_wallet_priors_for_split(session, trade)
     archive_wallet = await _load_archive_wallet_fills(session, trade)
@@ -71,7 +95,7 @@ async def build_useful_producer_result_for_trade(session: AsyncSession, trade: T
     exact, protocol_only, owner, token = _funding_fields(funding)
     lifetime = await _lifetime_fields(session, trade)
     _align_trade_hydrate_status(trade, lifetime["hydrate_status"])
-    wash, signed = _wash_and_signed(trade, market_priors)
+    wash, signed = _wash_and_signed(trade, market_priors, token_outcomes)
     fills_in_tx = await _fills_in_tx_count(session, trade)
     side_prior, wallet_prior = await _outcome_share_priors(session, trade)
     wallet_median = await load_wallet_prior_median_notional(
@@ -91,7 +115,7 @@ async def build_useful_producer_result_for_trade(session: AsyncSession, trade: T
         exact_external_funder=exact,
         protocol_only_inbound=protocol_only,
         owner_address=owner,
-        signed_flow_kpi_published=False,
+        signed_flow_kpi_published=latch_published,
         wash_exclusions_complete=False,
         market_count_priors=market_priors,
         tape_peer_priors=_to_tape_peers(market_priors),
@@ -156,14 +180,17 @@ async def _outcome_share_priors(
 
 async def _market_context_ts(
     session: AsyncSession, trade: TradeModel
-) -> tuple[datetime | None, datetime | None, str | None]:
+) -> tuple[datetime | None, datetime | None, str | None, object | None]:
     row = await MarketsRepository(session).latest_at_or_before(trade.condition_id, trade.trade_ts)
-    raw = None if row is None else json_object(row.raw_market_json)
+    if row is None:
+        return None, None, None, None
+    outcomes = row.token_outcomes
+    raw = json_object(row.raw_market_json)
     if raw is None:
-        return None, None, None
+        return None, None, None, outcomes
     open_ts = _first_ts(raw, ("createdAt", "created_at", "startDate", "start_date"))
     end_ts = _first_ts(raw, ("endDate", "end_date", "closedTime", "closed_time"))
-    return open_ts, end_ts, _event_id_from_raw(raw)
+    return open_ts, end_ts, _event_id_from_raw(raw), outcomes
 
 
 def _event_id_from_raw(raw: object | None) -> str | None:
@@ -210,6 +237,14 @@ async def _load_market_priors(session: AsyncSession, trade: TradeModel) -> list[
             TradeModel.fill_fingerprint,
             TradeModel.side,
             TradeModel.price,
+            TradeModel.observation_id,
+            TradeModel.block_number,
+            TradeModel.log_index,
+            TradeModel.maker_wallet,
+            TradeModel.taker_wallet,
+            TradeModel.transaction_hash,
+            TradeModel.token_id,
+            TradeModel.size_shares,
         )
         .where(TradeModel.condition_id == trade.condition_id)
         .where(TradeModel.trade_ts >= start)
@@ -377,19 +412,69 @@ async def _event_id_cached(
     return event_by_cid[cid]
 
 
-def _row_to_market_fill(row: tuple[object, ...]) -> MarketCountFill:
-    trade_ts, wallet, notional, fp, side, price = row
-    if not isinstance(trade_ts, datetime):
-        raise TypeError("market fill trade_ts must be a datetime")
+def market_fill_from_row(row: Sequence[object]) -> MarketCountFill:
+    return _row_to_market_fill(row)
+
+
+def _row_to_market_fill(row: Sequence[object]) -> MarketCountFill:
+    log_index = _optional_int(row[8]) if len(row) > 8 else None
     return MarketCountFill(
-        trade_ts=trade_ts,
-        proxy_wallet=str(wallet or ""),
-        notional_usdc=Decimal(str(notional)) if notional is not None else None,
-        fill_fingerprint=str(fp) if fp is not None else None,
-        strength="strong" if fp is not None else "weak",
-        side=str(side or ""),
-        price=Decimal(str(price)) if price is not None else None,
+        trade_ts=_row_trade_ts(row[0]),
+        proxy_wallet=str(row[1] or ""),
+        notional_usdc=_optional_decimal(row[2]),
+        fill_fingerprint=str(row[3]) if row[3] is not None else None,
+        strength=fingerprint_strength_from_log_index(log_index),
+        side=str(row[4] or ""),
+        price=_optional_decimal(row[5]),
+        observation_id=_row_observation_id(row),
+        block_number=_optional_int(row[7]) if len(row) > 7 else None,
+        log_index=log_index,
+        maker_wallet=_row_wallet(row, 9),
+        taker_wallet=_row_wallet(row, 10),
+        transaction_hash=_row_text(row, 11),
+        token_id=_row_text(row, 12),
+        size_shares=_optional_decimal(row[13]) if len(row) > 13 else None,
     )
+
+
+def _row_trade_ts(value: object) -> datetime:
+    if isinstance(value, datetime):
+        return value
+    raise TypeError("market fill trade_ts must be datetime")
+
+
+def _row_observation_id(row: Sequence[object]) -> str:
+    if len(row) <= 6 or row[6] is None:
+        return ""
+    return str(row[6])
+
+
+def _row_wallet(row: Sequence[object], index: int) -> str | None:
+    if len(row) <= index or not row[index]:
+        return None
+    return str(row[index])
+
+
+def _optional_decimal(value: object) -> Decimal | None:
+    if value is None or value == "":
+        return None
+    return Decimal(str(value))
+
+
+def _row_text(row: Sequence[object], index: int) -> str:
+    if len(row) <= index or row[index] is None:
+        return ""
+    return str(row[index])
+
+
+def _optional_int(value: object) -> int | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    return int(str(value))
 
 
 def _to_tape_peers(fills: list[MarketCountFill]) -> list[TapePeerFill]:
@@ -569,10 +654,11 @@ def _nonempty_str_list(items: list[object]) -> list[str] | None:
 
 
 def _wash_and_signed(
-    trade: TradeModel, priors: list[MarketCountFill]
+    trade: TradeModel,
+    priors: list[MarketCountFill],
+    token_outcomes: object | None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     day = window_fills(priors, trade.trade_ts, timedelta(hours=24))
-    hour = window_fills(priors, trade.trade_ts, timedelta(hours=1))
     vol = admitted_volume(day)
     size_vs = None
     if vol > 0:
@@ -582,14 +668,21 @@ def _wash_and_signed(
         "share": 0.0 if vol > 0 else None,
         "size_vs": size_vs,
     }
-    prior_price = _latest_price(hour) or _latest_price(day)
-    flow_1h = signed_flow_usdc(hour)
-    flow_24h = signed_flow_usdc(day)
+    signed_priors = fold_signed_flow_fills(
+        priors,
+        subject_token_id=str(trade.token_id or ""),
+        token_outcomes=token_outcomes,
+    )
+    signed_day = window_fills(signed_priors, trade.trade_ts, timedelta(hours=24))
+    signed_hour = window_fills(signed_priors, trade.trade_ts, timedelta(hours=1))
+    prior_price = _latest_price(signed_hour) or _latest_price(signed_day)
+    flow_1h = signed_flow_usdc(signed_hour)
+    flow_24h = signed_flow_usdc(signed_day)
     lambda_1h = convention_kyle_lambda(
         trade_price=trade.price, prior_price=prior_price, signed_flow_usdc=flow_1h
     )
     signed = {
-        "imbalance": buy_imbalance(hour),
+        "imbalance": buy_imbalance(signed_hour),
         "lambda_1h": lambda_1h,
         "lambda_24h": convention_kyle_lambda(
             trade_price=trade.price, prior_price=prior_price, signed_flow_usdc=flow_24h
@@ -597,7 +690,7 @@ def _wash_and_signed(
         "lambda_pct": lambda_percentile_v1(
             trade_ts=trade.trade_ts,
             trade_price=trade.price,
-            market_priors=priors,
+            market_priors=signed_priors,
             subject_lambda=lambda_1h,
         ),
         "depth": size_over_implied_depth_v1(

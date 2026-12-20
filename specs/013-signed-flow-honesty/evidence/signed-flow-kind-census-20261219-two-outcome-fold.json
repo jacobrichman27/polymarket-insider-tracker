@@ -1,0 +1,40 @@
+{
+  "database": "featuring_audit_scratch",
+  "receipt_n": 10757,
+  "kind_census": {
+    "named_binary": 5569,
+    "up_down": 1797,
+    "yes_no": 2272,
+    "over_under": 637,
+    "no_trade_time_snapshot": 482
+  },
+  "mixed_1h_other_token": 9551,
+  "last_raw_1h_print_is_other_token": 4275,
+  "no_trade_time_snapshot": 482,
+  "missing_snapshot_with_later_row": 482,
+  "missing_snapshot_later_yes_no": 219,
+  "missing_log_index": 0,
+  "roles_missing": 0,
+  "same_tx_other_token_1h": 0,
+  "distinct_fp_opposite_pairs": 151,
+  "receipt_linkable_pairs": 0,
+  "same_price_size_pairs": 0,
+  "trade_features_versions": {
+    "b.v1": 5684,
+    "b.v11": 1002,
+    "b.v13": 806,
+    "b.v14": 6660,
+    "b.v16": 852,
+    "b.v18": 28,
+    "b.v19": 86,
+    "b.v2": 1000,
+    "b.v20": 3564,
+    "b.v3": 1000,
+    "b.v4": 1000,
+    "b.v5": 1000,
+    "b.v6": 1010,
+    "b.v7": 5222,
+    "b.v8": 1017,
+    "b.v9": 329
+  }
+}
