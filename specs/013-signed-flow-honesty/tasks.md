@@ -2,7 +2,7 @@
 
 **Input**: Design documents from `specs/013-signed-flow-honesty/`  
 **Prerequisites**: [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/signed-flow-honesty.md](./contracts/signed-flow-honesty.md), [quickstart.md](./quickstart.md)  
-**Gaps**: **G-050** Open — 013 owns publishable dual-stratum KPI + Useful λ latch; does **not** close G-047–G-049 / G-051 / G-052; wash out of scope; A-007 deferred/not blocking  
+**Gaps**: **G-050** Closed — 013 owns publishable dual-stratum KPI + Useful λ latch; does **not** close G-047–G-049 / G-051 / G-052; wash out of scope; A-007 deferred/not blocking  
 **Tests**: Included — Spec SC-001–SC-005 / Independent Tests and constitution III  
 **Analyze remediations**: 2026-12-18 (I1/U1/U2/T1/U3 + C1 checklist stub)  
 **Activate**: `SPECIFY_FEATURE_DIRECTORY=specs/013-signed-flow-honesty`
