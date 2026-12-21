@@ -145,9 +145,16 @@ def test_evidence_pack_shortfall_and_honesty_notes() -> None:
     assert pack.wallet_side_counts["complement"] == 0
     assert pack.wallet_side_counts["mint_merge"] == 0
     assert pack.wallet_side_counts["true_mismatch"] == 0
+    assert pack.wallet_side_rates["agree"] == 0.5
+    assert pack.wallet_side_rates["unavailable"] == 0.5
+    assert pack.wallet_side_rates["complement"] == 0.0
     assert pack.aggressor_stratum_counts["unavailable"] >= 1
     assert pack.aggressor_stratum_counts["agree"] == 0
     assert pack.aggressor_stratum_counts["disagree"] == 0
+    assert pack.aggressor_stratum_rates["unavailable"] == 1.0
+    assert pack.aggressor_stratum_rates["agree"] == 0.0
+    assert pack.to_dict()["wallet_side_rates"]["agree"] == 0.5
+    assert pack.to_dict()["aggressor_stratum_rates"]["unavailable"] == 1.0
     assert "A-007" in pack.a007_note
     assert "unobserved" in pack.a007_note.lower() or "deferred" in pack.a007_note.lower()
     assert "A-008" in pack.a008_note
@@ -184,6 +191,7 @@ def test_evidence_pack_worked_aggressor_example_when_maker_taker_present() -> No
         "disagree", 0
     )
     assert scored >= 1
+    assert pack.aggressor_stratum_rates["agree"] + pack.aggressor_stratum_rates["disagree"] == 1.0
     assert pack.worked_aggressor_example is not None
     assert pack.worked_aggressor_example["label"] in {"agree", "disagree"}
     assert pack.shortfall_note is None
