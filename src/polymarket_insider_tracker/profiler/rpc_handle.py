@@ -12,7 +12,7 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol, TypeVar, runtime_checkable
 
-from eth_typing import ABI, ChecksumAddress
+from eth_typing import ABI, ChecksumAddress, HexStr
 from web3 import AsyncWeb3
 from web3.types import FilterParams
 
@@ -74,6 +74,14 @@ class EthRpc(Protocol):
     @abstractmethod
     def get_logs(self, filter_params: FilterParams) -> Awaitable[Sequence[Mapping[str, object]]]:
         """Fetch the logs matching ``filter_params``."""
+
+    @abstractmethod
+    def get_code(self, account: ChecksumAddress, block_identifier: int) -> Awaitable[bytes]:
+        """Contract bytecode at ``account`` for the given block."""
+
+    @abstractmethod
+    def get_transaction(self, transaction_hash: HexStr) -> Awaitable[Mapping[str, object]]:
+        """The transaction identified by ``transaction_hash``."""
 
     # web3 overloads ``contract`` and resolves ``functions`` dynamically, so no structural proxy
     # type matches every overload; the result is ``object`` and ``erc20_balance_of`` — the only

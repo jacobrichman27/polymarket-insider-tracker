@@ -5,18 +5,19 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-import pytest
-
 from polymarket_insider_tracker.ingestor.archive.useful_lifetime import produce_lifetime_useful
 from polymarket_insider_tracker.ingestor.archive.useful_lifetime_metrics import (
     BOT_CADENCE_FORMULA_VERSION,
     ROUND_TRIP_FORMULA_VERSION,
 )
 from polymarket_insider_tracker.ingestor.archive.useful_wallet_size import ratio_to_median
+from tests.closeness import is_close
 
 
 def test_ratio_to_median() -> None:
-    assert ratio_to_median(Decimal("100"), Decimal("50")) == pytest.approx(2.0)
+    ratio = ratio_to_median(Decimal("100"), Decimal("50"))
+    assert ratio is not None
+    assert is_close(ratio, 2.0)
     assert ratio_to_median(Decimal("100"), None) is None
     assert ratio_to_median(None, Decimal("50")) is None
 
@@ -46,7 +47,9 @@ def test_lifetime_uses_sql_median_over_fill_list() -> None:
         prior_trade_count=10,
         lifetime_volume_usdc=Decimal("1000"),
     )
-    assert result.values["size_vs_wallet_median"] == pytest.approx(2.0)
+    size = result.values["size_vs_wallet_median"]
+    assert isinstance(size, float)
+    assert is_close(size, 2.0)
 
 
 def test_cadence_round_trip_formula_versions_are_v2() -> None:

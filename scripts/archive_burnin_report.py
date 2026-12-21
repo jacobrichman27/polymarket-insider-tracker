@@ -15,6 +15,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Connection, Engine
 
 from polymarket_insider_tracker.config import get_settings
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 
 EARLY_CUTOFF = 500.0
 PROD_CUTOFF = 3000.0
@@ -117,14 +118,21 @@ def _parse_mark(raw: str) -> datetime:
 
 def _load_mark(raw: str) -> datetime:
     for line in raw.splitlines():
-        text_value = line.strip()
-        if not text_value or text_value.startswith("#"):
-            continue
-        if text_value.startswith("RUN_MARK="):
-            return _parse_mark(text_value.split("=", 1)[1])
-        if "=" not in text_value:
-            return _parse_mark(text_value)
+        parsed = _mark_from_line(line)
+        if parsed is not None:
+            return parsed
     return _parse_mark(raw)
+
+
+def _mark_from_line(line: str) -> datetime | None:
+    text_value = line.strip()
+    if not text_value or text_value.startswith("#"):
+        return None
+    if text_value.startswith("RUN_MARK="):
+        return _parse_mark(text_value.split("=", 1)[1])
+    if "=" not in text_value:
+        return _parse_mark(text_value)
+    return None
 
 
 def _engine() -> Engine:
@@ -157,13 +165,17 @@ def _unexpected(field: str, buckets: Mapping[str, int]) -> list[str]:
     allowed = ALLOWED.get(field)
     if allowed is None:
         return []
-    bad: list[str] = []
-    for value, count in buckets.items():
-        if value == "null" or count <= 0:
-            continue
-        if value not in allowed:
-            bad.append(f"{field}={value}({count})")
-    return bad
+    return [
+        f"{field}={value}({count})"
+        for value, count in buckets.items()
+        if _is_unexpected_bucket(value, count, allowed)
+    ]
+
+
+def _is_unexpected_bucket(value: str, count: int, allowed: frozenset[str]) -> bool:
+    if value == "null" or count <= 0:
+        return False
+    return value not in allowed
 
 
 def _window_params(
@@ -455,15 +467,7 @@ def _completed_arm_mix(
     *,
     min_notional: float | None = None,
 ) -> dict[str, Any]:
-    where = [
-        "w.status = 'completed'",
-        "w.finished_at >= :mark",
-        "w.finished_at < :ended",
-    ]
-    params: dict[str, Any] = {"mark": mark, "ended": ended}
-    if min_notional is not None:
-        where.append("t.notional_usdc >= :min_notional")
-        params["min_notional"] = min_notional
+    where, params = _arm_mix_window(mark, ended, min_notional)
     sql = f"""
         SELECT
           COUNT(*) AS completed,
@@ -481,22 +485,46 @@ def _completed_arm_mix(
         FROM enrichment_work_items w
         JOIN trades t
           ON t.observation_id = w.observation_id AND t.trade_ts = w.trade_ts
-        WHERE {' AND '.join(where)}
+        WHERE {" AND ".join(where)}
     """
-    row = _rows(conn, sql, params)[0]
-    completed = int(row["completed"] or 0)
+    return _arm_mix_from_row(_rows(conn, sql, params)[0])
+
+
+def _arm_mix_window(
+    mark: datetime, ended: datetime, min_notional: float | None
+) -> tuple[list[str], dict[str, Any]]:
+    where = [
+        "w.status = 'completed'",
+        "w.finished_at >= :mark",
+        "w.finished_at < :ended",
+    ]
+    params: dict[str, Any] = {"mark": mark, "ended": ended}
+    if min_notional is not None:
+        where.append("t.notional_usdc >= :min_notional")
+        params["min_notional"] = min_notional
+    return where, params
+
+
+def _arm_mix_from_row(row: Mapping[str, Any]) -> dict[str, Any]:
+    completed = _row_int(row, "completed")
+    stub_mix = _row_int(row, "expected_partial_stub_mix")
     return {
         "completed": completed,
-        "gamma_ok": int(row["gamma_ok"] or 0),
-        "gamma_partial": int(row["gamma_partial"] or 0),
-        "receipt_pending": int(row["receipt_pending"] or 0),
-        "funding_pending": int(row["funding_pending"] or 0),
-        "hydrate_pending": int(row["hydrate_pending"] or 0),
-        "expected_partial_stub_mix": int(row["expected_partial_stub_mix"] or 0),
-        "pct_expected_partial_stub_mix": _pct(
-            int(row["expected_partial_stub_mix"] or 0), completed
-        ),
+        "gamma_ok": _row_int(row, "gamma_ok"),
+        "gamma_partial": _row_int(row, "gamma_partial"),
+        "receipt_pending": _row_int(row, "receipt_pending"),
+        "funding_pending": _row_int(row, "funding_pending"),
+        "hydrate_pending": _row_int(row, "hydrate_pending"),
+        "expected_partial_stub_mix": stub_mix,
+        "pct_expected_partial_stub_mix": _pct(stub_mix, completed),
     }
+
+
+def _row_int(row: Mapping[str, Any], key: str) -> int:
+    value = row[key]
+    if value:
+        return int(value)
+    return 0
 
 
 def _price_size_sanity(conn: Connection, mark: datetime, ended: datetime) -> dict[str, int]:
@@ -617,76 +645,192 @@ def _gallery_bundle(conn: Connection, observation_id: str, trade_ts: datetime) -
 
 
 def _jsonable(value: Any) -> Any:
-    if isinstance(value, datetime):
-        return value.astimezone(UTC).isoformat()
-    if isinstance(value, dict):
-        return {k: _jsonable(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_jsonable(v) for v in value]
-    if isinstance(value, float) and (math.isnan(value) or math.isinf(value)):
+    converted = _jsonable_container(value)
+    if converted is not _JSONABLE_UNCHANGED:
+        return converted
+    if _nonfinite_float(value):
         return None
     return value
 
 
+_JSONABLE_UNCHANGED = object()
+
+
+def _jsonable_container(value: Any) -> Any:
+    converted = _jsonable_datetime(value)
+    if converted is not _JSONABLE_UNCHANGED:
+        return converted
+    return _jsonable_sequence(value)
+
+
+def _jsonable_datetime(value: Any) -> Any:
+    if isinstance(value, datetime):
+        return value.astimezone(UTC).isoformat()
+    return _JSONABLE_UNCHANGED
+
+
+def _jsonable_sequence(value: object) -> object:
+    mapping = json_object(value)
+    if mapping is not None:
+        return {key: _jsonable(item) for key, item in mapping.items()}
+    return _jsonable_list(value)
+
+
+def _jsonable_list(value: object) -> object:
+    items = json_array(value)
+    if items is None:
+        return _JSONABLE_UNCHANGED
+    return [_jsonable(item) for item in items]
+
+
+def _nonfinite_float(value: Any) -> bool:
+    return isinstance(value, float) and (math.isnan(value) or math.isinf(value))
+
+
 def _issue_flags(pack: Mapping[str, Any]) -> list[str]:
     flags: list[str] = []
-    for gap in pack["acquisition"]["gaps_by_class_reason"]:
-        if gap["reason"] == "restart-beyond-horizon" and gap["n"] > 0:
-            flags.append("restart_beyond_horizon_gaps")
-        if gap["reason"] == "horizon-expired" and gap["n"] > 0:
-            flags.append("horizon_expired_gaps")
-    if pack["acquisition"]["inserts"] == 0:
+    flags.extend(_gap_issue_flags(pack["acquisition"]))
+    flags.extend(_sanity_issue_flags(pack["price_size_sanity"]))
+    flags.extend(_unexpected_value_flags(pack))
+    flags.extend(_queue_issue_flags(pack["featuring_queue"]))
+    flags.extend(_early_lens_issue_flags(pack))
+    flags.extend(_knowability_issue_flags(pack))
+    return flags
+
+
+def _gap_issue_flags(acquisition: Mapping[str, Any]) -> list[str]:
+    flags: list[str] = []
+    for gap in acquisition["gaps_by_class_reason"]:
+        _append_gap_flag(flags, gap)
+    if acquisition["inserts"] == 0:
         flags.append("zero_inserts_in_window")
-    sanity = pack["price_size_sanity"]
+    return flags
+
+
+def _append_gap_flag(flags: list[str], gap: Mapping[str, Any]) -> None:
+    if gap["n"] <= 0:
+        return
+    if gap["reason"] == "restart-beyond-horizon":
+        flags.append("restart_beyond_horizon_gaps")
+    if gap["reason"] == "horizon-expired":
+        flags.append("horizon_expired_gaps")
+
+
+def _sanity_issue_flags(sanity: Mapping[str, Any]) -> list[str]:
+    flags: list[str] = []
     if sanity["price_out_of_unit"] > 0:
         flags.append("price_outside_unit_interval")
     if sanity["nonpositive_size"] > 0:
         flags.append("nonpositive_size")
-    for label in (
-        "window_trades",
-        "completed_enrichment_trades",
-        "early_lens",
-        "production_lens",
-    ):
-        unexpected = pack[label].get("unexpected_values") or []
-        if unexpected:
-            flags.append(f"unexpected_values:{label}")
-    if pack["markets"].get("unexpected_values"):
-        flags.append("unexpected_values:markets")
-    queue = pack["featuring_queue"]
-    insert_done = sum(
-        r["n"]
-        for r in queue["work_items_by_trigger_status"]
-        if r["trigger"] == "insert_time" and r["status"] == "completed"
-    )
-    upgrade_done = sum(
-        r["n"]
-        for r in queue["work_items_by_trigger_status"]
-        if r["trigger"] == "regime_upgrade" and r["status"] == "completed"
-    )
-    if upgrade_done > insert_done and insert_done + upgrade_done > 0:
-        flags.append("regime_upgrade_outpaces_insert_time")
-    early_n = pack["early_lens"]["cohort_n"]
-    if early_n == 0 and pack["acquisition"]["inserts"] > 100:
-        flags.append("early_lens_empty_despite_volume")
-    arms = pack["early_lens"]["completed_arm_mix"]
-    if (
-        arms["completed"] > 0
-        and arms["pct_expected_partial_stub_mix"] is not None
-        and arms["pct_expected_partial_stub_mix"] < 80
-    ):
-        flags.append("completed_arm_mix_unexpected")
-    regime = pack["window_trades"]["categorical"].get("info_knowability_regime") or {}
-    trade_n = sum(regime.values())
-    unknown_n = int(regime.get("unknown") or 0)
-    markets_classified = sum(
-        int(v)
-        for k, v in (pack["markets"]["categorical"].get("info_knowability_regime") or {}).items()
-        if k != "unknown"
-    )
-    if trade_n > 100 and unknown_n == trade_n and markets_classified > 0:
-        flags.append("trades_all_unknown_while_markets_classified")
     return flags
+
+
+def _unexpected_value_flags(pack: Mapping[str, Any]) -> list[str]:
+    flags = [
+        f"unexpected_values:{label}"
+        for label in (
+            "window_trades",
+            "completed_enrichment_trades",
+            "early_lens",
+            "production_lens",
+        )
+        if _lens_has_unexpected_values(pack, label)
+    ]
+    if _markets_have_unexpected_values(pack):
+        flags.append("unexpected_values:markets")
+    return flags
+
+
+def _lens_has_unexpected_values(pack: Mapping[str, Any], label: str) -> bool:
+    lens = json_object(pack[label])
+    unexpected = [] if lens is None else json_array(lens.get("unexpected_values")) or []
+    return bool(unexpected)
+
+
+def _markets_have_unexpected_values(pack: Mapping[str, Any]) -> bool:
+    markets = json_object(pack["markets"])
+    return markets is not None and bool(markets.get("unexpected_values"))
+
+
+def _queue_issue_flags(queue: Mapping[str, Any]) -> list[str]:
+    insert_done = _completed_trigger_count(queue, "insert_time")
+    upgrade_done = _completed_trigger_count(queue, "regime_upgrade")
+    if upgrade_done > insert_done and insert_done + upgrade_done > 0:
+        return ["regime_upgrade_outpaces_insert_time"]
+    return []
+
+
+def _completed_trigger_count(queue: Mapping[str, Any], trigger: str) -> int:
+    return sum(
+        r["n"]
+        for r in queue["work_items_by_trigger_status"]
+        if r["trigger"] == trigger and r["status"] == "completed"
+    )
+
+
+def _early_lens_issue_flags(pack: Mapping[str, Any]) -> list[str]:
+    flags: list[str] = []
+    if pack["early_lens"]["cohort_n"] == 0 and pack["acquisition"]["inserts"] > 100:
+        flags.append("early_lens_empty_despite_volume")
+    if _arm_mix_unexpected(pack["early_lens"]["completed_arm_mix"]):
+        flags.append("completed_arm_mix_unexpected")
+    return flags
+
+
+def _arm_mix_unexpected(arms: Mapping[str, Any]) -> bool:
+    pct = arms["pct_expected_partial_stub_mix"]
+    return arms["completed"] > 0 and pct is not None and pct < 80
+
+
+def _knowability_issue_flags(pack: Mapping[str, Any]) -> list[str]:
+    regime = _info_knowability_regime(pack, "window_trades")
+    trade_n = _int_regime_total(regime)
+    unknown_raw = regime.get("unknown")
+    unknown_n = unknown_raw if isinstance(unknown_raw, int) else 0
+    if not _all_trades_unknown(trade_n, unknown_n):
+        return []
+    if _classified_market_count(pack) <= 0:
+        return []
+    return ["trades_all_unknown_while_markets_classified"]
+
+
+def _all_trades_unknown(trade_n: int, unknown_n: int) -> bool:
+    return trade_n > 100 and unknown_n == trade_n
+
+
+def _classified_market_count(pack: Mapping[str, Any]) -> int:
+    return _classified_regime_total(_info_knowability_regime(pack, "markets"))
+
+
+def _info_knowability_regime(pack: Mapping[str, Any], section: str) -> dict[str, object]:
+    categorical = _nested_json_object(json_object(pack[section]), "categorical")
+    regimes = _nested_json_object(categorical, "info_knowability_regime")
+    if regimes is None:
+        return {}
+    return regimes
+
+
+def _nested_json_object(parent: Mapping[str, object] | None, key: str) -> dict[str, object] | None:
+    if parent is None:
+        return None
+    return json_object(parent.get(key))
+
+
+def _int_regime_total(regime: Mapping[str, object]) -> int:
+    total = 0
+    for value in regime.values():
+        if isinstance(value, int):
+            total += int(value)
+    return total
+
+
+def _classified_regime_total(regimes: Mapping[str, object]) -> int:
+    total = 0
+    for key, value in regimes.items():
+        if key == "unknown" or not isinstance(value, int):
+            continue
+        total += int(value)
+    return total
 
 
 def build_report(mark: datetime, ended: datetime) -> dict[str, Any]:

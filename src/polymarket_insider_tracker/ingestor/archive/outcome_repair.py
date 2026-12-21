@@ -8,6 +8,7 @@ from typing import Any, cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.ingestor.archive.markets import snapshot_at
 from polymarket_insider_tracker.storage.repos import TradeArchiveRepository
 
@@ -39,19 +40,27 @@ def api_outcome_usable(
 
 def raw_outcome_index(raw_row: object | None) -> int | None:
     """Read provider ``outcomeIndex`` from retained raw JSON when present."""
-    if not isinstance(raw_row, dict):
+    mapping = json_object(raw_row)
+    if mapping is None:
         return None
-    value = raw_row.get("outcomeIndex")
+    return _coerce_outcome_index(mapping.get("outcomeIndex"))
+
+
+def _coerce_outcome_index(value: object) -> int | None:
     if isinstance(value, bool):
         return None
     if isinstance(value, int):
         return value
     if isinstance(value, str):
-        try:
-            return int(value)
-        except ValueError:
-            return None
+        return _int_or_none(value)
     return None
+
+
+def _int_or_none(value: str) -> int | None:
+    try:
+        return int(value)
+    except ValueError:
+        return None
 
 
 def _map_token(token_id: str, token_outcomes: dict[str, Any]) -> RepairDecision:

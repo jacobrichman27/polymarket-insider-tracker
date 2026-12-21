@@ -9,18 +9,18 @@ from sqlalchemy import select
 
 from polymarket_insider_tracker.config import ArchiveSettings
 from polymarket_insider_tracker.ingestor.archive.enrichment_health import enrichment_health
-from polymarket_insider_tracker.ingestor.archive.workers import _enrichment_pass
+from polymarket_insider_tracker.ingestor.archive.workers import enrichment_pass
 from polymarket_insider_tracker.storage.models import EnrichmentWorkItemModel
 from tests.ingestor.featured_enrichment_harness import market_row, memory_factory, stamp, trade_row
 
 
 @pytest.mark.asyncio
 async def test_enrichment_pass_empty_queue_noop() -> None:
-    engine, factory, db = await memory_factory()
+    engine, _factory, db = await memory_factory()
     archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
     from polymarket_insider_tracker.ingestor.archive.enrichment_arms import default_arm_runners
 
-    await _enrichment_pass(db, archive=archive, runners=default_arm_runners())
+    await enrichment_pass(db, archive=archive, runners=default_arm_runners())
     await engine.dispose()
 
 
@@ -45,7 +45,7 @@ async def test_enrichment_pass_claims_and_completes() -> None:
     from polymarket_insider_tracker.ingestor.archive.enrichment_arms import default_arm_runners
 
     before = enrichment_health().attempt_count
-    await _enrichment_pass(db, archive=archive, runners=default_arm_runners())
+    await enrichment_pass(db, archive=archive, runners=default_arm_runners())
     assert enrichment_health().attempt_count >= before
     async with factory() as session:
         from sqlalchemy import select
@@ -83,7 +83,7 @@ async def test_enrichment_pass_abandons_when_trade_missing() -> None:
     archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
     from polymarket_insider_tracker.ingestor.archive.enrichment_arms import default_arm_runners
 
-    await _enrichment_pass(db, archive=archive, runners=default_arm_runners())
+    await enrichment_pass(db, archive=archive, runners=default_arm_runners())
     async with factory() as session:
         work = (
             await session.execute(

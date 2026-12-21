@@ -357,6 +357,11 @@ class TradePoller:
         return self._state
 
     @property
+    def monitor_workers(self) -> tuple[asyncio.Task[None], ...]:
+        """Monitor fan-out workers currently owned by this poller."""
+        return tuple(self._monitor_workers)
+
+    @property
     def is_running(self) -> bool:
         """Return True if poller loop is running."""
         return self._running
@@ -939,6 +944,10 @@ class TradePoller:
             return await asyncio.wait_for(queue.get(), timeout=0.25)
         except TimeoutError:
             return None
+
+    async def drain_monitor_tasks(self) -> None:
+        """Join queued monitor work and cancel the fan-out workers."""
+        await self._drain_monitor_tasks()
 
     async def _drain_monitor_tasks(self) -> None:
         workers = list(self._monitor_workers)

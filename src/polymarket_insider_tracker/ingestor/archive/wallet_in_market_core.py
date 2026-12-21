@@ -103,9 +103,7 @@ def _apply_buy(
     return new_inv, new_avg
 
 
-def _apply_sell(
-    inventory: Decimal, avg: Decimal, size: Decimal
-) -> tuple[Decimal, Decimal]:
+def _apply_sell(inventory: Decimal, avg: Decimal, size: Decimal) -> tuple[Decimal, Decimal]:
     remaining = max(Decimal(0), inventory - size)
     if remaining <= 0:
         return Decimal(0), Decimal(0)
@@ -113,7 +111,12 @@ def _apply_sell(
 
 
 def _wallet_entry_rank(inputs: WalletInMarketInputs) -> int | None:
-    entries = sorted_by_tape_order(list(inputs.side_first_entries))
+    subject_side = inputs.subject_side.upper()
+    entries = [
+        entry
+        for entry in sorted_by_tape_order(list(inputs.side_first_entries))
+        if entry.side.upper() == subject_side
+    ]
     for rank, entry in enumerate(entries, start=1):
         if entry.proxy_wallet == inputs.subject_wallet:
             return rank

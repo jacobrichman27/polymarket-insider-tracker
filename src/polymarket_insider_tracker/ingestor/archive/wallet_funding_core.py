@@ -37,6 +37,7 @@ from polymarket_insider_tracker.ingestor.archive.funding_cluster_core import (
     exact_market_cluster_values,
 )
 from polymarket_insider_tracker.ingestor.archive.funding_sync import is_stub_funding_payload
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import is_stub_hydrate_payload
 
 __all__ = [
@@ -224,9 +225,9 @@ def _core_values(inputs: WalletFundingCoreInputs) -> dict[str, Any]:
 def _field_status(
     inputs: WalletFundingCoreInputs,
     values: Mapping[str, Any],
-    funding: dict[str, Any] | None,
+    funding: dict[str, object] | None,
 ) -> dict[str, str]:
-    status = dict.fromkeys(_STATUS_ECHO, FIELD_OK)
+    status: dict[str, str] = dict.fromkeys(_STATUS_ECHO, FIELD_OK)
     _stamp_identity(status, values)
     status["funding_route"] = _route_status(values["funding_route"])
     _stamp_lifetime(status, inputs, values)
@@ -309,9 +310,7 @@ def _protocol_only_external_reason(key: str, values: Mapping[str, Any]) -> str |
     return EXPLAINED_FUNDING_PROTOCOL_ONLY
 
 
-def _hit_null_funding_detail(
-    key: str, values: Mapping[str, Any], status: Mapping[str, str]
-) -> str:
+def _hit_null_funding_detail(key: str, values: Mapping[str, Any], status: Mapping[str, str]) -> str:
     if key == "funding_to_notional_ratio":
         # Null ratio with a deposit present is incomputable/sparse, not missing evidence.
         if values["last_deposit_usdc"] is not None:
@@ -363,7 +362,7 @@ def _genesis_meta_status(
 def _clock_status(
     inputs: WalletFundingCoreInputs,
     clock: object,
-    funding: dict[str, Any] | None,
+    funding: dict[str, object] | None,
     block_key: str,
     tx_key: str,
 ) -> str:
@@ -378,7 +377,7 @@ def _clock_status(
     return EXPLAINED_FUNDING_HIT_NO_EVIDENCE
 
 
-def _has_block_or_tx(funding: dict[str, Any] | None, block_key: str, tx_key: str) -> bool:
+def _has_block_or_tx(funding: dict[str, object] | None, block_key: str, tx_key: str) -> bool:
     if funding is None:
         return False
     block = funding.get(block_key)
@@ -467,7 +466,7 @@ def _history_complete(hydrate_status: str | None) -> bool | None:
 
 
 def _hit_int(
-    inputs: WalletFundingCoreInputs, hydrate: dict[str, Any] | None, key: str
+    inputs: WalletFundingCoreInputs, hydrate: dict[str, object] | None, key: str
 ) -> int | None:
     if inputs.wallet_hydrate_status != "hit" or hydrate is None:
         return None
@@ -476,7 +475,7 @@ def _hit_int(
 
 
 def _hit_float(
-    inputs: WalletFundingCoreInputs, hydrate: dict[str, Any] | None, key: str
+    inputs: WalletFundingCoreInputs, hydrate: dict[str, object] | None, key: str
 ) -> float | None:
     if inputs.wallet_hydrate_status != "hit" or hydrate is None:
         return None
@@ -487,7 +486,7 @@ def _hit_float(
 
 
 def _lifetime_first_trade_ts(
-    inputs: WalletFundingCoreInputs, hydrate: dict[str, Any] | None
+    inputs: WalletFundingCoreInputs, hydrate: dict[str, object] | None
 ) -> str | None:
     if inputs.wallet_hydrate_status != "hit" or hydrate is None:
         return None
@@ -558,60 +557,58 @@ def _funding_ratio(notional: Decimal | None, last_deposit_usdc: str | None) -> f
     return float(notional / deposit)
 
 
-def _funding_str(funding: dict[str, Any] | None, key: str) -> str | None:
+def _funding_str(funding: dict[str, object] | None, key: str) -> str | None:
     if funding is None:
         return None
     value = funding.get(key)
     return value if isinstance(value, str) and value else None
 
 
-def _funding_exactness_reason(funding: dict[str, Any] | None) -> str | None:
+def _funding_exactness_reason(funding: dict[str, object] | None) -> str | None:
     """Core name for payload ``exactness_reason`` (Transfer genesis / lookback honesty)."""
     return _funding_str(funding, "exactness_reason")
 
 
-def _funding_bool(funding: dict[str, Any] | None, key: str) -> bool | None:
+def _funding_bool(funding: dict[str, object] | None, key: str) -> bool | None:
     if funding is None:
         return None
     value = funding.get(key)
     return value if isinstance(value, bool) else None
 
 
-def _funding_int(funding: dict[str, Any] | None, key: str) -> int | None:
+def _funding_int(funding: dict[str, object] | None, key: str) -> int | None:
     if funding is None:
         return None
     value = funding.get(key)
     return int(value) if isinstance(value, int) and not isinstance(value, bool) else None
 
 
-def _hydrate_map(inputs: WalletFundingCoreInputs) -> dict[str, Any] | None:
+def _hydrate_map(inputs: WalletFundingCoreInputs) -> dict[str, object] | None:
     if is_stub_hydrate_payload(inputs.hydrate_payload):
         return None
-    return inputs.hydrate_payload if isinstance(inputs.hydrate_payload, dict) else None
+    return json_object(inputs.hydrate_payload)
 
 
-def _funding_map(inputs: WalletFundingCoreInputs) -> dict[str, Any] | None:
+def _funding_map(inputs: WalletFundingCoreInputs) -> dict[str, object] | None:
     if is_stub_funding_payload(inputs.funding_payload):
         return None
-    return inputs.funding_payload if isinstance(inputs.funding_payload, dict) else None
+    return json_object(inputs.funding_payload)
 
 
-def _funder_skill_map(inputs: WalletFundingCoreInputs) -> dict[str, Any] | None:
+def _funder_skill_map(inputs: WalletFundingCoreInputs) -> dict[str, object] | None:
     if is_stub_hydrate_payload(inputs.funder_hydrate_payload):
         return None
-    if not isinstance(inputs.funder_hydrate_payload, dict):
-        return None
-    return inputs.funder_hydrate_payload
+    return json_object(inputs.funder_hydrate_payload)
 
 
-def _skill_int(payload: dict[str, Any] | None, key: str) -> int | None:
+def _skill_int(payload: dict[str, object] | None, key: str) -> int | None:
     if payload is None:
         return None
     value = payload.get(key)
     return int(value) if isinstance(value, int) and not isinstance(value, bool) else None
 
 
-def _skill_float(payload: dict[str, Any] | None, key: str) -> float | None:
+def _skill_float(payload: dict[str, object] | None, key: str) -> float | None:
     if payload is None:
         return None
     value = payload.get(key)

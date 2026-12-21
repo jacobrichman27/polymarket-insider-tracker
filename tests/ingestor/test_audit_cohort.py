@@ -61,10 +61,15 @@ def test_disagreement_and_collision_rates() -> None:
     ]
     report = build_audit_report(rows)
     assert report.row_count == 4
+    assert report.receipt_status_counts["ok"] == 3
+    assert report.receipt_status_counts["partial"] == 1
     assert report.disagreement_counts["agree"] == 2
     assert report.disagreement_counts["complement"] == 1
     assert report.disagreement_counts["mint_merge"] == 1
+    assert report.weak_collision_key_count >= 1
     assert report.weak_collision_suspect_keys >= 1
+    assert report.strong_fingerprint_rows == 0
+    assert report.weak_fingerprint_rows == 4
 
 
 def test_multi_maker_sweep_grain_counts_distinct_weak_keys() -> None:

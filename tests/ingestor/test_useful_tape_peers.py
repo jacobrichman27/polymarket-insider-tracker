@@ -5,12 +5,11 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-import pytest
-
 from polymarket_insider_tracker.ingestor.archive.useful_tape_peers import (
     TapePeerFill,
     produce_tape_peer_useful,
 )
+from tests.closeness import is_close
 
 
 def test_tape_peers_with_priors() -> None:
@@ -49,7 +48,9 @@ def test_tape_peers_with_priors() -> None:
     assert result.values["adding_into_rise"] is True
     assert result.field_status["fills_in_tx"] == "ok"
     # Wallet side (10 prior + 10) / market side (100 prior + 10) = 20/110
-    assert result.values["share_of_side_volume"] == pytest.approx(20 / 110)
+    share = result.values["share_of_side_volume"]
+    assert isinstance(share, float)
+    assert is_close(share, 20 / 110)
     assert result.field_status["share_of_side_volume"] == "ok"
 
 
@@ -113,9 +114,9 @@ def test_share_of_side_never_exceeds_one_vs_thin_prior() -> None:
         prior_market_fills=priors,
     )
     share = result.values["share_of_side_volume"]
-    assert share is not None
+    assert isinstance(share, float)
     assert 0 < share <= 1
-    assert share == pytest.approx(5352 / (11.63 + 5352))
+    assert is_close(share, 5352 / (11.63 + 5352))
 
 
 def test_fills_in_tx_requires_receipt() -> None:

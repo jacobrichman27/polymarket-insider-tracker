@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from polymarket_insider_tracker.config import ArchiveSettings
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, BudgetLedger
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import run_hydrate_arm
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import HydrateWalkResult
 from polymarket_insider_tracker.storage.models import ArchiveWalletModel
@@ -53,12 +54,18 @@ async def test_stub_pending_upgraded_when_fetcher_present() -> None:
         )
         assert await run_hydrate_arm(context) == "hit"
         rows = (
-            await session.execute(
-                select(ArchiveWalletModel)
-                .where(ArchiveWalletModel.proxy_wallet == trade.proxy_wallet)
-                .order_by(ArchiveWalletModel.known_at.desc())
+            (
+                await session.execute(
+                    select(ArchiveWalletModel)
+                    .where(ArchiveWalletModel.proxy_wallet == trade.proxy_wallet)
+                    .order_by(ArchiveWalletModel.known_at.desc())
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         assert rows[0].wallet_hydrate_status == "hit"
-        assert rows[0].payload["source"] == "data_api_v2"
+        payload = json_object(rows[0].payload)
+        assert payload is not None
+        assert payload["source"] == "data_api_v2"
     await engine.dispose()

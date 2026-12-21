@@ -42,6 +42,10 @@ from polymarket_insider_tracker.storage.models import MarketVersionModel, TradeM
 from polymarket_insider_tracker.storage.repos import MarketsRepository, TradeArchiveRepository
 
 
+def _empty_enrichment_tasks() -> list[asyncio.Task[None]]:
+    return []
+
+
 def _market_version_created(
     before: MarketVersionModel | None, written: MarketSnapshot | None
 ) -> bool:
@@ -85,7 +89,7 @@ class MarketWarmCoordinator:
 class ArchiveWorkerHandles:
     repair_task: asyncio.Task[None] | None = None
     enrichment_task: asyncio.Task[None] | None = None
-    enrichment_tasks: list[asyncio.Task[None]] = field(default_factory=list)
+    enrichment_tasks: list[asyncio.Task[None]] = field(default_factory=_empty_enrichment_tasks)
     stop_event: asyncio.Event | None = None
     warm: MarketWarmCoordinator | None = None
 
@@ -109,14 +113,14 @@ async def fetch_gamma_market(condition_id: str) -> dict[str, Any] | None:
     return first_market(body)
 
 
-def first_market(body: object) -> dict[str, Any] | None:
+def first_market(body: object) -> dict[str, object] | None:
     """Gamma ``GET /markets?condition_ids=…`` returns a JSON array of markets."""
-    if not isinstance(body, list) or not body:
+    from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
+
+    items = json_array(body)
+    if items is None or not items:
         return None
-    first_obj = cast(object, body[0])
-    if isinstance(first_obj, dict):
-        return cast(dict[str, Any], first_obj)
-    return None
+    return json_object(items[0])
 
 
 async def _has_current_policy_market(db_manager: SessionFactory, condition_id: str) -> bool:
@@ -542,7 +546,7 @@ async def enrichment_loop(
     while not stop_event.is_set():
         worked = False
         try:
-            worked = await _enrichment_pass(
+            worked = await enrichment_pass(
                 db_manager,
                 archive=archive,
                 runners=runners,
@@ -567,7 +571,7 @@ async def _wait_enrichment_interval(
         return
 
 
-async def _enrichment_pass(
+async def enrichment_pass(
     db_manager: SessionFactory,
     *,
     archive: ArchiveSettings,

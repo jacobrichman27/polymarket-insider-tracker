@@ -98,10 +98,7 @@ def _run_live(database_url: str, *, limit: int) -> int:
     finally:
         engine.dispose()
     path = _write_receipt(report)
-    print(
-        f"wrote {path} rows={report['row_count']} "
-        f"violations={report['violation_count']}"
-    )
+    print(f"wrote {path} rows={report['row_count']} violations={report['violation_count']}")
     return 1 if report["violation_count"] else 0
 
 
@@ -177,8 +174,8 @@ def _live_report(engine: Engine, *, limit: int, host_hint: str) -> dict[str, Any
     rows = _load_cohort(engine, limit=limit)
     mapped = [_map_row(row) for row in rows]
     issues = cohort_honesty_issues(mapped)
-    hydrate = Counter(str(row.get("wallet_hydrate_status") or "null") for row in mapped)
-    funding = Counter(str(row.get("funding_lookup_status") or "null") for row in mapped)
+    hydrate = _status_counts(mapped, "wallet_hydrate_status")
+    funding = _status_counts(mapped, "funding_lookup_status")
     return {
         "checked_at": datetime.now(UTC).isoformat(),
         "mode": "live",
@@ -200,7 +197,7 @@ def _live_report(engine: Engine, *, limit: int, host_hint: str) -> dict[str, Any
 def _load_cohort(engine: Engine, *, limit: int) -> list[Mapping[str, Any]]:
     with engine.connect() as conn:
         result = conn.execute(_COHORT_SELECT, {"limit_n": limit})
-        return [dict(row._mapping) for row in result]
+        return [dict(row) for row in result.mappings()]
 
 
 def _map_row(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -212,6 +209,10 @@ def _map_row(row: Mapping[str, Any]) -> dict[str, Any]:
         "lifetime_path_labeled": True,
         "archive_path_labeled": True,
     }
+
+
+def _status_counts(mapped: Sequence[Mapping[str, Any]], key: str) -> Counter[str]:
+    return Counter(str(row.get(key) or "null") for row in mapped)
 
 
 def _issue_dict(issue: HonestyIssue) -> dict[str, str]:

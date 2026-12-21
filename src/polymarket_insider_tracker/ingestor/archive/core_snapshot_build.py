@@ -26,6 +26,7 @@ from polymarket_insider_tracker.ingestor.archive.funding_sync import funding_pay
 from polymarket_insider_tracker.ingestor.archive.funding_transfer import (
     funding_payload_has_protocol_funder,
 )
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 from polymarket_insider_tracker.ingestor.archive.market_context_core import (
     PRIOR_PRINTS_LIMIT,
     PRIOR_PRINTS_LOOKBACK,
@@ -62,7 +63,14 @@ from polymarket_insider_tracker.storage.models import (
 )
 from polymarket_insider_tracker.storage.repos import MarketsRepository
 
-__all__ = ["build_core_producer_result"]
+__all__ = [
+    "bound_funding_dim",
+    "bound_hydrate_dim",
+    "build_core_producer_result",
+    "funding_arm_binds_payload",
+    "hydrate_arm_binds_payload",
+    "trade_arm_status",
+]
 
 _FILL_COLS = (
     TradeModel.trade_ts,
@@ -134,16 +142,16 @@ async def _wallet_funding_result(session: AsyncSession, trade: TradeModel) -> Pr
     """Bind wallet/funding Core to this trade's arm statuses (no cross-arm leaks)."""
     wallet = await _latest_wallet(session, str(trade.proxy_wallet))
     funding = await _latest_funding(session, str(trade.proxy_wallet))
-    hyd_status = _trade_arm_status(
+    hyd_status = trade_arm_status(
         trade.wallet_hydrate_status, None if wallet is None else wallet.wallet_hydrate_status
     )
-    fund_status = _trade_arm_status(
+    fund_status = trade_arm_status(
         trade.funding_lookup_status, None if funding is None else funding.funding_lookup_status
     )
     # Trade arm is authoritative for miss/pending (no later-hit leak). Payload attach
     # still requires the latest dim to match the success class (S-027 trade/dim skew).
-    funding_bound, fund_status = _bound_funding_dim(funding, fund_status)
-    wallet_bound, hyd_status = _bound_hydrate_dim(wallet, hyd_status)
+    funding_bound, fund_status = bound_funding_dim(funding, fund_status)
+    wallet_bound, hyd_status = bound_hydrate_dim(wallet, hyd_status)
     cohort = await _exact_cohort_for_funding(session, trade=trade, funding=funding_bound)
     market_fills = await _cluster_market_fills(
         session, trade=trade, cohort=cohort, funding=funding_bound
@@ -169,7 +177,7 @@ async def _wallet_funding_result(session: AsyncSession, trade: TradeModel) -> Pr
                 None if wallet_bound is None else wallet_bound.lifetime_is_first_trade
             ),
             subject_wallet=str(trade.proxy_wallet),
-            subject_token_id=str(trade.token_id) if trade.token_id is not None else None,
+            subject_token_id=str(trade.token_id),
             subject_fingerprint=(str(trade.fill_fingerprint) if trade.fill_fingerprint else None),
             exact_funder_cohort=cohort,
             cluster_market_fills=market_fills,
@@ -181,26 +189,26 @@ async def _wallet_funding_result(session: AsyncSession, trade: TradeModel) -> Pr
     )
 
 
-def _trade_arm_status(trade_status: str | None, dimension_status: str | None) -> str | None:
+def trade_arm_status(trade_status: str | None, dimension_status: str | None) -> str | None:
     """Prefer the trade row arm; fall back to dimension only when trade status is unset."""
     return trade_status or dimension_status
 
 
-def _funding_arm_binds_payload(status: str | None) -> bool:
+def funding_arm_binds_payload(status: str | None) -> bool:
     """Hit/partial/miss may attach proxy_funding when trade and dim agree."""
     return status in {"hit", "partial", "miss"}
 
 
-def _hydrate_arm_binds_payload(status: str | None) -> bool:
+def hydrate_arm_binds_payload(status: str | None) -> bool:
     """Only hydrate hit may attach wallet lifetime payload into Core."""
     return status == "hit"
 
 
-def _bound_hydrate_dim(
+def bound_hydrate_dim(
     wallet: ArchiveWalletModel | None, hyd_status: str | None
 ) -> tuple[ArchiveWalletModel | None, str | None]:
     """Attach wallet payload only when trade allows hit and latest dim is a full hit."""
-    if not _hydrate_arm_binds_payload(hyd_status) or wallet is None:
+    if not hydrate_arm_binds_payload(hyd_status) or wallet is None:
         return None, hyd_status
     if wallet.wallet_hydrate_status != "hit":
         return None, wallet.wallet_hydrate_status
@@ -210,7 +218,7 @@ def _bound_hydrate_dim(
     return wallet, hyd_status
 
 
-def _bound_funding_dim(
+def bound_funding_dim(
     funding: ProxyFundingModel | None, fund_status: str | None
 ) -> tuple[ProxyFundingModel | None, str | None]:
     """Attach funding dim when trade and latest dim agree on a bindable status.
@@ -220,10 +228,12 @@ def _bound_funding_dim(
     genesis sidecars reach Core (soak14 Fail B) without leaking a later hit onto a miss
     trade (S-030).
     """
-    if not _funding_arm_binds_payload(fund_status) or funding is None:
+    if not funding_arm_binds_payload(fund_status) or funding is None:
         return None, fund_status
     if fund_status == "miss":
         return _bound_funding_miss_dim(funding, fund_status)
+    if fund_status is None:
+        return None, fund_status
     return _bound_funding_success_dim(funding, fund_status)
 
 
@@ -255,7 +265,7 @@ def _bound_funding_miss_dim(
 async def _funder_wallet_as_of(
     session: AsyncSession, *, trade: TradeModel, funding: ProxyFundingModel | None
 ) -> ArchiveWalletModel | None:
-    if funding is None or funding.first_funding_exact is not True or trade.trade_ts is None:
+    if funding is None or funding.first_funding_exact is not True:
         return None
     funder = payload_first_funder(funding.payload)
     if funder is None:
@@ -305,7 +315,7 @@ async def _load_cluster_fill_rows(
         .where(TradeModel.proxy_wallet.in_(members))
         .where(TradeModel.fill_fingerprint.is_not(None))
     )
-    return list(result.all())
+    return [tuple(row) for row in result.all()]
 
 
 def _cluster_fill_row_ok(row: tuple[object, object, object, object]) -> bool:
@@ -334,7 +344,7 @@ async def _exact_cohort_for_funding(
     if funding is None or funding.first_funding_exact is not True:
         return ()
     funder = payload_first_funder(funding.payload)
-    if funder is None or trade.trade_ts is None:
+    if funder is None:
         return ()
     wallets = await exact_funder_cohort_async(session, funder=funder, trade_ts=trade.trade_ts)
     return tuple(wallets)
@@ -371,7 +381,7 @@ async def _archive_prior_fills(
             TradeModel.observation_id.desc(),
         )
     )
-    selected = _match_once_condition_notionals(result.all())
+    selected = _match_once_condition_notionals([tuple(row) for row in result.all()])
     return await _priors_with_market_keys(session, trade, selected)
 
 
@@ -433,13 +443,14 @@ async def _market_keys_by_condition(
 
 
 def _event_id_from_raw(raw: object | None) -> str | None:
-    if not isinstance(raw, dict):
+    mapping = json_object(raw)
+    if mapping is None:
         return None
-    events = raw.get("events")
-    if not isinstance(events, list) or not events:
+    events = json_array(mapping.get("events"))
+    if events is None or not events:
         return None
-    first = events[0]
-    if not isinstance(first, dict):
+    first = json_object(events[0])
+    if first is None:
         return None
     event_id = first.get("id")
     return str(event_id) if event_id is not None else None
@@ -604,24 +615,31 @@ async def _fetch_prior_print_page(
         )
         .limit(PRIOR_PRINTS_LIMIT)
     )
-    return _tape_prints_from_rows(result.all())
+    return _tape_prints_from_rows([tuple(row) for row in result.all()])
 
 
-def _tape_prints_from_rows(rows: Sequence[object]) -> list[TapePricePrint]:
+def _tape_prints_from_rows(rows: Sequence[Sequence[object]]) -> list[TapePricePrint]:
     out: list[TapePricePrint] = []
-    for trade_ts, token_id, price, fingerprint, observation_id in rows:
-        if fingerprint is None or price is None or token_id is None:
-            continue
-        out.append(
-            TapePricePrint(
-                trade_ts=trade_ts,
-                token_id=str(token_id),
-                price=Decimal(price),
-                fill_fingerprint=str(fingerprint),
-                observation_id=str(observation_id),
-            )
-        )
+    for row in rows:
+        printed = _tape_print_from_row(row)
+        if printed is not None:
+            out.append(printed)
     return out
+
+
+def _tape_print_from_row(row: Sequence[object]) -> TapePricePrint | None:
+    trade_ts, token_id, price, fingerprint, observation_id = row
+    if fingerprint is None or price is None or token_id is None:
+        return None
+    if not isinstance(trade_ts, datetime):
+        return None
+    return TapePricePrint(
+        trade_ts=trade_ts,
+        token_id=str(token_id),
+        price=Decimal(str(price)),
+        fill_fingerprint=str(fingerprint),
+        observation_id=str(observation_id),
+    )
 
 
 async def _market_fp_notionals(
@@ -648,7 +666,7 @@ async def _load_wallet_condition_fills(
         .where(TradeModel.proxy_wallet == trade.proxy_wallet)
         .where(TradeModel.trade_ts <= trade.trade_ts)
     )
-    return [_to_wallet_fill(row) for row in result.all()]
+    return [_to_wallet_fill(tuple(row)) for row in result.all()]
 
 
 async def _load_side_token_fills(
@@ -661,7 +679,7 @@ async def _load_side_token_fills(
         .where(TradeModel.side == trade.side)
         .where(TradeModel.trade_ts <= trade.trade_ts)
     )
-    return [_to_wallet_fill(row) for row in result.all()]
+    return [_to_wallet_fill(tuple(row)) for row in result.all()]
 
 
 def _to_wallet_fill(row: tuple[object, ...]) -> WalletInMarketFill:
@@ -678,16 +696,28 @@ def _to_wallet_fill(row: tuple[object, ...]) -> WalletInMarketFill:
         notional,
         fingerprint,
     ) = row
+    if not isinstance(trade_ts, datetime):
+        raise TypeError("wallet fill trade_ts must be a datetime")
     return WalletInMarketFill(
-        trade_ts=trade_ts,  # type: ignore[arg-type]
+        trade_ts=trade_ts,
         observation_id=str(observation_id),
         proxy_wallet=str(proxy_wallet),
         side=str(side or ""),
         token_id=str(token_id),
         price=Decimal(str(price)),
         size_shares=Decimal(str(size_shares)),
-        block_number=int(block_number) if block_number is not None else None,
-        log_index=int(log_index) if log_index is not None else None,
+        block_number=_optional_int(block_number),
+        log_index=_optional_int(log_index),
         notional_usdc=Decimal(str(notional)) if notional is not None else Decimal(0),
         fill_fingerprint=str(fingerprint) if fingerprint is not None else "",
     )
+
+
+def _optional_int(value: object) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, int):
+        return value
+    return int(str(value))

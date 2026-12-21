@@ -11,7 +11,8 @@ from typing import Any
 import httpx
 
 from polymarket_insider_tracker.endpoints import OFFICIAL_V2_TRADES_URL
-from polymarket_insider_tracker.ingestor.v2_page import V2PageRequest, parse_v2_page
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
+from polymarket_insider_tracker.ingestor.v2_page import V2Page, V2PageRequest, parse_v2_page
 
 __all__ = [
     "DATA_API_V2_BASE",
@@ -19,6 +20,7 @@ __all__ = [
     "HydrateWalkResult",
     "HydrateJsonFetcher",
     "build_http_hydrate_fetcher",
+    "page_budget_for_stats",
     "stats_trades_hint",
     "walk_lifetime_hydrate",
 ]
@@ -73,7 +75,7 @@ def stats_trades_hint(stats: Mapping[str, Any] | None) -> int | None:
     return int(raw)
 
 
-def _page_budget_for_stats(
+def page_budget_for_stats(
     *, page_budget: int, page_budget_heavy: int | None, stats: Mapping[str, Any]
 ) -> int:
     """Escalate to heavy pages when user-stats trades cannot fit the standard cap."""
@@ -174,7 +176,7 @@ async def _walk_body(
             {"source": "data_api_v2", "user_stats": None, "trade_count": 0},
             pages,
         )
-    budget = _page_budget_for_stats(
+    budget = page_budget_for_stats(
         page_budget=page_budget, page_budget_heavy=page_budget_heavy, stats=stats
     )
     if budget < 1:
@@ -318,7 +320,7 @@ async def _fetch_closed_page(
     cursor: str | None,
     pages: int,
     fetch_json: HydrateJsonFetcher,
-) -> tuple[object, int]:
+) -> tuple[V2Page, int]:
     params = _closed_params(proxy_wallet, end_epoch=end_epoch, cursor=cursor)
     body = await fetch_json(f"{DATA_API_V2_BASE}/positions", params)
     request = V2PageRequest(taker_only=False, start=1, end=end_epoch, cursor=cursor)
@@ -395,17 +397,18 @@ class _TradeWalkAccumulator:
 
     def _add_row(self, row: object) -> None:
         self.trade_count += 1
-        if not isinstance(row, Mapping):
+        mapping = json_object(row)
+        if mapping is None:
             self.volume_complete = False
             return
-        market = _row_market_id(row)
+        market = _row_market_id(mapping)
         if market is not None:
             assert self.markets is not None
             self.markets.add(market)
-        ts = _row_timestamp(row)
+        ts = _row_timestamp(mapping)
         self.first_ts = _earlier_ts(self.first_ts, ts)
         self.last_ts = _later_ts(self.last_ts, ts)
-        self._add_notional(_row_trade_notional(row))
+        self._add_notional(_row_trade_notional(mapping))
 
     def _add_notional(self, notional: float | None) -> None:
         if notional is None or notional <= 0:
@@ -452,23 +455,24 @@ class _ClosedRowOutcome:
 
 
 def _closed_row_outcome(row: object, *, end_epoch: int) -> _ClosedRowOutcome | None:
-    if not isinstance(row, Mapping):
+    mapping = json_object(row)
+    if mapping is None:
         return None
-    closed_at = _row_timestamp_key(row, "last_event_at")
+    closed_at = _row_timestamp_key(mapping, "last_event_at")
     if closed_at is None or closed_at >= end_epoch:
         return None
-    avg = _row_float_keys(row, ("avg_price", "avgPrice"))
-    pnl = _row_float_keys(row, ("realized_pnl", "realizedPnl"))
+    avg = _row_float_keys(mapping, ("avg_price", "avgPrice"))
+    pnl = _row_float_keys(mapping, ("realized_pnl", "realizedPnl"))
     won = pnl is not None and pnl > 0
     return _ClosedRowOutcome(
         won=won,
         avg_price=avg,
         realized_pnl=pnl,
-        cost_basis=_closed_cost_basis(row, avg_price=avg),
+        cost_basis=_closed_cost_basis(mapping, avg_price=avg),
     )
 
 
-def _closed_cost_basis(row: Mapping[str, Any], *, avg_price: float | None) -> float | None:
+def _closed_cost_basis(row: Mapping[str, object], *, avg_price: float | None) -> float | None:
     direct = _row_float_keys(row, ("initial_value", "initialValue", "total_bought", "totalBought"))
     if direct is not None and direct > 0:
         return direct
@@ -494,7 +498,7 @@ def _later_ts(current: int | None, candidate: int | None) -> int | None:
     return max(current, candidate)
 
 
-def _row_trade_notional(row: Mapping[str, Any]) -> float | None:
+def _row_trade_notional(row: Mapping[str, object]) -> float | None:
     direct = _row_float_keys(row, ("notional_usdc", "notionalUsdc", "usdcSize", "usdc_size"))
     if direct is not None and direct > 0:
         return direct
@@ -505,7 +509,7 @@ def _row_trade_notional(row: Mapping[str, Any]) -> float | None:
     return size * price
 
 
-def _row_market_id(row: Mapping[str, Any]) -> str | None:
+def _row_market_id(row: Mapping[str, object]) -> str | None:
     for key in ("conditionId", "condition_id", "market"):
         value = row.get(key)
         if isinstance(value, str) and value:
@@ -513,11 +517,11 @@ def _row_market_id(row: Mapping[str, Any]) -> str | None:
     return None
 
 
-def _row_timestamp(row: Mapping[str, Any]) -> int | None:
+def _row_timestamp(row: Mapping[str, object]) -> int | None:
     return _row_timestamp_key(row, "timestamp")
 
 
-def _row_timestamp_key(row: Mapping[str, Any], key: str) -> int | None:
+def _row_timestamp_key(row: Mapping[str, object], key: str) -> int | None:
     value = row.get(key)
     if isinstance(value, bool):
         return None
@@ -530,11 +534,7 @@ def _row_timestamp_key(row: Mapping[str, Any], key: str) -> int | None:
     return None
 
 
-def _row_float(row: Mapping[str, Any], key: str) -> float | None:
-    return _row_float_keys(row, (key,))
-
-
-def _row_float_keys(row: Mapping[str, Any], keys: tuple[str, ...]) -> float | None:
+def _row_float_keys(row: Mapping[str, object], keys: tuple[str, ...]) -> float | None:
     for key in keys:
         parsed = _parse_float(row.get(key))
         if parsed is not None:
@@ -572,14 +572,16 @@ def build_http_hydrate_fetcher(
 
 
 def _user_stats_payload(body: object) -> dict[str, Any] | None:
-    if not isinstance(body, Mapping):
+    mapping = json_object(body)
+    if mapping is None:
         raise ValueError("user-stats body is not a mapping")
-    data = body.get("data")
+    data = mapping.get("data")
     if data is None:
         return None
-    if not isinstance(data, Mapping):
+    payload = json_object(data)
+    if payload is None:
         raise ValueError("user-stats data is not a mapping")
-    return dict(data)
+    return payload
 
 
 def _result(

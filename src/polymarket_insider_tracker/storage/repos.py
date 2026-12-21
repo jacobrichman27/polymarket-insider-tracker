@@ -1337,7 +1337,7 @@ class FeaturingEnrichmentRepository:
         # Parallel enrichment workers need SKIP LOCKED so two sessions do not claim
         # the same pending row. SQLite unit fakes omit row locks.
         bind = self.session.get_bind()
-        if bind is not None and bind.dialect.name == "postgresql":
+        if bind.dialect.name == "postgresql":
             stmt = stmt.with_for_update(of=EnrichmentWorkItemModel, skip_locked=True)
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()

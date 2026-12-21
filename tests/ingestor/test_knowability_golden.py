@@ -28,11 +28,23 @@ def test_load_golden_v1_has_active_title_and_model_cases() -> None:
     assert any(case.expected_path == "title_rule" for case in cases)
     assert any(case.expected_path == "model" for case in cases)
     assert any(case.status == "provisional" for case in cases)
+    _assert_golden_case_versions(cases)
+
+
+def _assert_golden_case_versions(cases: tuple[GoldenCase, ...]) -> None:
+    assert all(case.set_version for case in cases)
+    assert all(case.min_policy for case in cases)
+    assert all(case.min_prompt for case in cases)
+    assert any(case.family for case in cases)
 
 
 def test_golden_v1_includes_generalization_probes() -> None:
     cases = load_golden_cases(GOLDEN_V1)
     probes = [case for case in cases if case.id.startswith("gen-")]
+    _assert_generalization_probes(probes)
+
+
+def _assert_generalization_probes(probes: list[GoldenCase]) -> None:
     assert len(probes) >= 8
     assert any(case.expected_regime == "no_private_edge" for case in probes)
     assert any(case.expected_regime == "private_edge_possible" for case in probes)

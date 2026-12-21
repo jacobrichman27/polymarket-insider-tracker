@@ -38,6 +38,7 @@ __all__ = [
     "default_arm_runners",
     "materialize_fully_enriched_after_arms",
     "run_markets_arm",
+    "run_receipt_and_fingerprint",
     "run_receipt_arm",
 ]
 
@@ -194,7 +195,7 @@ async def _core_snapshot_payload(
     )
 
 
-async def _run_receipt_and_fingerprint(context: ArmContext) -> str:
+async def run_receipt_and_fingerprint(context: ArmContext) -> str:
     status = await run_receipt_arm(context)
     await apply_observation_fingerprint(context, receipt_status=status)
     return status
@@ -203,7 +204,7 @@ async def _run_receipt_and_fingerprint(context: ArmContext) -> str:
 def default_arm_runners() -> dict[str, ArmRunner]:
     return {
         "markets": run_markets_arm,
-        "receipt": _run_receipt_and_fingerprint,
+        "receipt": run_receipt_and_fingerprint,
         "funding": run_funding_arm,
         "hydrate": run_hydrate_arm,
     }

@@ -237,15 +237,13 @@ class PolygonClient:
                 return await call(w3.eth)
             except Web3Exception as e:
                 last_error = e
-                if not warn_rpc_rate_limit(provider=provider_name, method=func_name, exc=e):
-                    logger.warning(
-                        "%s RPC %s failed (attempt %d/%d): %s",
-                        provider_name,
-                        func_name,
-                        attempt + 1,
-                        self._max_retries,
-                        redact_exception_message(e),
-                    )
+                _log_rpc_attempt_failure(
+                    provider_name=provider_name,
+                    func_name=func_name,
+                    attempt=attempt,
+                    max_retries=self._max_retries,
+                    exc=e,
+                )
                 delay = await self._sleep_retry_backoff(attempt, delay)
         return RpcFailure(last_error)
 
@@ -561,3 +559,23 @@ class PolygonClient:
             return True
         except RPCError:
             return False
+
+
+def _log_rpc_attempt_failure(
+    *,
+    provider_name: str,
+    func_name: str,
+    attempt: int,
+    max_retries: int,
+    exc: Web3Exception,
+) -> None:
+    if warn_rpc_rate_limit(provider=provider_name, method=func_name, exc=exc):
+        return
+    logger.warning(
+        "%s RPC %s failed (attempt %d/%d): %s",
+        provider_name,
+        func_name,
+        attempt + 1,
+        max_retries,
+        redact_exception_message(exc),
+    )

@@ -155,9 +155,7 @@ async def test_claim_prefers_eligible_insert_over_older_control() -> None:
     older = datetime(2026, 11, 20, 12, 0, 0, tzinfo=UTC)
     newer = datetime(2026, 11, 25, 12, 0, 0, tzinfo=UTC)
     async with factory() as session:
-        session.add(
-            _trade(older, "obs-control", featuring_reason="classifier_control")
-        )
+        session.add(_trade(older, "obs-control", featuring_reason="classifier_control"))
         session.add(_trade(newer, "obs-elig", featuring_reason="eligible"))
         await session.commit()
         repo = FeaturingEnrichmentRepository(session)
@@ -180,6 +178,36 @@ async def test_claim_prefers_eligible_insert_over_older_control() -> None:
         assert claimed.observation_id == "obs-elig"
         assert claimed.trigger == "insert_time"
         assert await repo.count_pending_insert_time() == 0
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_claim_next_pending_uses_skip_locked_on_postgresql(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    engine, factory = await _memory()
+    now = datetime.now(UTC)
+    async with factory() as session:
+        repo = FeaturingEnrichmentRepository(session)
+        await repo.enqueue_work(
+            observation_id="obs-life",
+            trade_ts=now,
+            enrichment_budget_version="b.v1",
+            trigger="insert_time",
+            enqueued_at=now,
+        )
+        await session.commit()
+
+        class _PostgresDialect:
+            name = "postgresql"
+
+        class _PostgresBind:
+            dialect = _PostgresDialect()
+
+        monkeypatch.setattr(session, "get_bind", lambda: _PostgresBind())
+        claimed = await repo.claim_next_pending(now=now)
+        assert claimed is not None
+        assert claimed.observation_id == "obs-life"
     await engine.dispose()
 
 

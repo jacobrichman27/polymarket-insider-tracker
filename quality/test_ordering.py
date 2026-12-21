@@ -1,7 +1,7 @@
 """Run historically effective cheap witnesses first without filtering tests."""
 
 CLEANUP_PROBE = (
-    "tests/test_process_cleanup.py::" "test_native_timeout_terminates_descendant_before_it_writes"
+    "tests/test_process_cleanup.py::test_native_timeout_terminates_descendant_before_it_writes"
 )
 NATIVE_RECEIPTS = frozenset(
     (

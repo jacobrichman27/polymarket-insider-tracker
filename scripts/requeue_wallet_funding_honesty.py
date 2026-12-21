@@ -13,15 +13,34 @@ import argparse
 import asyncio
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.engine import CursorResult
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+from sqlalchemy.sql.elements import TextClause
 
 from polymarket_insider_tracker.config import ArchiveSettings, get_settings
+from polymarket_insider_tracker.ingestor.archive.enrichment import ArmRunner
+from polymarket_insider_tracker.ingestor.archive.funding_sync import FundingLookupRunner
+from polymarket_insider_tracker.ingestor.archive.receipt_decode import ReceiptFetcher
+from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import HydrateJsonFetcher
 from polymarket_insider_tracker.storage.database import create_async_db_engine
 from polymarket_insider_tracker.storage.repos import FeaturingEnrichmentRepository
+
+
+@dataclass(frozen=True)
+class _DrainFetchers:
+    fetch_receipt: ReceiptFetcher
+    fetch_hydrate_json: HydrateJsonFetcher
+    fetch_funding: FundingLookupRunner
+
+
+def _updated(result: object) -> bool:
+    return isinstance(result, CursorResult) and int(result.rowcount or 0) > 0
+
 
 _SELECT = text("""
     SELECT observation_id, trade_ts
@@ -234,7 +253,10 @@ async def _run(
     )
     try:
         async with factory() as session:
-            rows = list((await session.execute(select_sql, {"limit_n": limit})).mappings())
+            rows = [
+                dict(row)
+                for row in (await session.execute(select_sql, {"limit_n": limit})).mappings()
+            ]
             print(
                 f"candidates={len(rows)} dry_run={dry_run} "
                 f"one_per_wallet={one_per_wallet} "
@@ -256,7 +278,7 @@ async def _run(
         await engine.dispose()
 
 
-async def _drain(engine: object, *, limit: int) -> int:
+async def _drain(engine: AsyncEngine, *, limit: int) -> int:
     from polymarket_insider_tracker.ingestor.archive.enrichment_arms import default_arm_runners
     from polymarket_insider_tracker.ingestor.archive.funding_transfer import (
         build_transfer_funding_runner,
@@ -271,12 +293,12 @@ async def _drain(engine: object, *, limit: int) -> int:
     settings = get_settings()
     rpc = str(settings.polygon.rpc_url)
     runners = default_arm_runners()
-    fetchers = {
-        "fetch_receipt": build_http_receipt_fetcher(rpc),
-        "fetch_hydrate_json": build_http_hydrate_fetcher(),
-        "fetch_funding": build_transfer_funding_runner(rpc),
-    }
-    factory = async_sessionmaker(engine, expire_on_commit=False)  # type: ignore[arg-type]
+    fetchers = _DrainFetchers(
+        fetch_receipt=build_http_receipt_fetcher(rpc),
+        fetch_hydrate_json=build_http_hydrate_fetcher(),
+        fetch_funding=build_transfer_funding_runner(rpc),
+    )
+    factory = async_sessionmaker(engine, expire_on_commit=False)
     archive = ArchiveSettings()
     processed = 0
     for _ in range(limit):
@@ -291,8 +313,8 @@ async def _drain_one(
     factory: async_sessionmaker[AsyncSession],
     *,
     archive: ArchiveSettings,
-    runners: dict[str, object],
-    fetchers: dict[str, object],
+    runners: dict[str, ArmRunner],
+    fetchers: _DrainFetchers,
 ) -> bool:
     from polymarket_insider_tracker.ingestor.archive.enrichment import enrich_work_item
 
@@ -305,10 +327,10 @@ async def _drain_one(
             session,
             work,
             archive=archive,
-            runners=runners,  # type: ignore[arg-type]
-            fetch_receipt=fetchers["fetch_receipt"],  # type: ignore[arg-type]
-            fetch_hydrate_json=fetchers["fetch_hydrate_json"],  # type: ignore[arg-type]
-            fetch_funding=fetchers["fetch_funding"],  # type: ignore[arg-type]
+            runners=runners,
+            fetch_receipt=fetchers.fetch_receipt,
+            fetch_hydrate_json=fetchers.fetch_hydrate_json,
+            fetch_funding=fetchers.fetch_funding,
         )
         finished = datetime.now(UTC)
         if result.trade_missing:
@@ -363,42 +385,53 @@ async def _sync_sibling_arm_statuses(
 
 
 async def _requeue(
-    session: AsyncSession, rows: Sequence[object], *, archive: ArchiveSettings
+    session: AsyncSession, rows: Sequence[Mapping[str, object]], *, archive: ArchiveSettings
 ) -> int:
     repo = FeaturingEnrichmentRepository(session)
     count = 0
     now = datetime.now(UTC)
     budget = archive.enrichment_budget_version
     for row in rows:
-        mapping = dict(row)  # type: ignore[arg-type]
-        obs = str(mapping["observation_id"])
-        trade_ts = mapping["trade_ts"]
-        await session.execute(
-            _RESET,
-            {"observation_id": obs, "trade_ts": trade_ts},
-        )
-        created = await repo.enqueue_rematerialize(
-            observation_id=obs,
-            trade_ts=trade_ts,
-            enrichment_budget_version=budget,
-            enqueued_at=now,
-        )
-        if created is not None:
-            count += 1
-            continue
-        reopened = await session.execute(
-            _REOPEN_RETRY,
-            {
-                "observation_id": obs,
-                "trade_ts": trade_ts,
-                "budget": budget,
-                "enqueued_at": now,
-            },
-        )
-        if reopened.rowcount:
+        if await _requeue_row(session, repo, row, budget=budget, now=now):
             count += 1
     await session.flush()
     return count
+
+
+async def _requeue_row(
+    session: AsyncSession,
+    repo: FeaturingEnrichmentRepository,
+    row: Mapping[str, object],
+    *,
+    budget: str,
+    now: datetime,
+) -> bool:
+    obs = str(row["observation_id"])
+    trade_ts = row["trade_ts"]
+    if not isinstance(trade_ts, datetime):
+        raise TypeError("trade_ts must be a datetime")
+    await session.execute(
+        _RESET,
+        {"observation_id": obs, "trade_ts": trade_ts},
+    )
+    created = await repo.enqueue_rematerialize(
+        observation_id=obs,
+        trade_ts=trade_ts,
+        enrichment_budget_version=budget,
+        enqueued_at=now,
+    )
+    if created is not None:
+        return True
+    reopened = await session.execute(
+        _REOPEN_RETRY,
+        {
+            "observation_id": obs,
+            "trade_ts": trade_ts,
+            "budget": budget,
+            "enqueued_at": now,
+        },
+    )
+    return _updated(reopened)
 
 
 def _select_sql(
@@ -406,7 +439,7 @@ def _select_sql(
     one_per_wallet: bool,
     refresh_stale_hydrate: bool,
     refresh_upgradeable_arms: bool,
-):
+) -> TextClause:
     if refresh_upgradeable_arms:
         return _SELECT_UPGRADEABLE_ARMS_ONE_PER_WALLET
     if refresh_stale_hydrate:

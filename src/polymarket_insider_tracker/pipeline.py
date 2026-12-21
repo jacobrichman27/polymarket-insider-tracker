@@ -11,13 +11,16 @@ import dataclasses
 import json
 import logging
 import time
+from abc import abstractmethod
 from collections.abc import Awaitable
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, Protocol, TypeVar
 
 from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from polymarket_insider_tracker import terminal_errors as terminal
 from polymarket_insider_tracker.alerter.dispatcher import DispatchResult
@@ -55,7 +58,6 @@ from polymarket_insider_tracker.pipeline_components import (
     build_components,
     ping_redis,
 )
-from polymarket_insider_tracker.profiler.funding import FundingTracer
 from polymarket_insider_tracker.profiler.models import FundingChain, WalletProfile
 from polymarket_insider_tracker.redaction import redact_exception_message, redact_text
 from polymarket_insider_tracker.storage.database import DatabaseManager
@@ -104,6 +106,22 @@ def _failures_only(evidence: TradeEvidence) -> TradeEvidence:
     return TradeEvidence(
         evidence.evaluated_at, evidence.detector_config, failures=evidence.failures
     )
+
+
+class AsyncSessionHost(Protocol):
+    """Opens async SQLAlchemy sessions for wallet and funding persistence."""
+
+    @abstractmethod
+    def get_async_session(self) -> AbstractAsyncContextManager[AsyncSession]:
+        """Return an async session context manager."""
+
+
+class FundingChainTracer(Protocol):
+    """Traces inbound funding for one wallet address."""
+
+    @abstractmethod
+    async def trace(self, address: str) -> FundingChain:
+        """Return the funding chain that funded ``address``."""
 
 
 class PipelineState(StrEnum):
@@ -185,13 +203,14 @@ class Pipeline:
         # Components (initialized in start())
         self._redis: Redis | None = None
         self._db_manager: DatabaseManager | None = None
+        self._session_host: AsyncSessionHost | None = None
         self._owns_connections = True
         self._components_installed = False
         self._installed: _InstalledComponents | None = None
         self._detector_config = default_detector_config()
         self._clock: Clock = system_clock
         self._trade_poller: TradePoller | None = None
-        self._funding_tracer: FundingTracer | None = None
+        self._funding_tracer: FundingChainTracer | None = None
         self._health_monitor = AlertPathHealthMonitor(self._settings.detector.alert_threshold)
         self._archive_health = ArchiveHealthSignals()
         self._outcome_repair_health = OutcomeRepairHealthSignals()
@@ -254,6 +273,19 @@ class Pipeline:
     def record_processing_error(self, message: str) -> None:
         """Count a recoverable per-trade failure and surface it at /health (lifecycle §5)."""
         self._record_processing_error(message)
+
+    def bind_session_host(self, host: AsyncSessionHost) -> None:
+        """Use ``host`` for wallet/funding session opens."""
+        self._session_host = host
+
+    def bind_funding_tracer(self, tracer: FundingChainTracer) -> None:
+        """Use ``tracer`` for inbound funding walks."""
+        self._funding_tracer = tracer
+
+    def _wallet_funding_sessions(self) -> AsyncSessionHost | None:
+        if self._session_host is not None:
+            return self._session_host
+        return self._db_manager
 
     def _wire_health_monitor(self) -> None:
         self._health_monitor.set_component_checker("database", self._check_database)
@@ -619,7 +651,7 @@ class Pipeline:
 
         # Persist wallet profile and funding data when a fresh wallet is detected
         if fresh_signal is not None:
-            await self._persist_wallet_and_funding(fresh_signal)
+            await self.persist_wallet_and_funding(fresh_signal)
 
         if fresh_signal or bundle.size_anomaly_signal:
             self._stats.signals_generated += 1
@@ -633,7 +665,7 @@ class Pipeline:
         evaluated_at = read_evaluation_instant(self._clock)
         (wallet, fresh_error), (size, size_error) = await asyncio.gather(
             self._detect_fresh_wallet(trade, evaluated_at, installed),
-            self._detect_size_anomaly(trade, evaluated_at, installed),
+            self.detect_size_anomaly(trade, evaluated_at, installed),
         )
         errors = self._record_detector_failures(fresh_error, size_error)
         failures = tuple(error.recorded() for error in errors)
@@ -672,14 +704,14 @@ class Pipeline:
         )
         await self._persist_assessment(assessment)
 
-    async def _persist_wallet_and_funding(self, signal: FreshWalletSignal) -> None:
+    async def persist_wallet_and_funding(self, signal: FreshWalletSignal) -> None:
         """Persist wallet profile and funding transfers to Postgres.
 
         Called when a fresh wallet signal is detected. Upserts the wallet
         profile, traces funding off-session, then inserts transfers so long
         Polygon RPC walks do not pin a pool connection.
         """
-        if not self._db_manager:
+        if self._wallet_funding_sessions() is None:
             return
 
         profile = signal.wallet_profile
@@ -701,8 +733,9 @@ class Pipeline:
             )
 
     async def _upsert_wallet_profile(self, profile: WalletProfile) -> None:
-        assert self._db_manager is not None
-        async with self._db_manager.get_async_session() as session:
+        sessions = self._wallet_funding_sessions()
+        assert sessions is not None
+        async with sessions.get_async_session() as session:
             wallet_repo = WalletRepository(session)
             await wallet_repo.upsert(
                 WalletProfileDTO(
@@ -722,7 +755,8 @@ class Pipeline:
         return await self._funding_tracer.trace(address)
 
     async def _insert_funding_transfers(self, chain: FundingChain | None) -> int:
-        if chain is None or not chain.chain or self._db_manager is None:
+        sessions = self._wallet_funding_sessions()
+        if chain is None or not chain.chain or sessions is None:
             return 0
         funding_dtos = [
             FundingTransferDTO(
@@ -736,7 +770,7 @@ class Pipeline:
             )
             for t in chain.chain
         ]
-        async with self._db_manager.get_async_session() as session:
+        async with sessions.get_async_session() as session:
             await FundingRepository(session).insert_many(funding_dtos)
         return len(funding_dtos)
 
@@ -748,7 +782,7 @@ class Pipeline:
         evaluation = detector.evaluate(trade, evaluated_at=evaluated_at)
         return await _run_detector("fresh_wallet", trade, evaluation)
 
-    async def _detect_size_anomaly(
+    async def detect_size_anomaly(
         self, trade: TradeEvent, evaluated_at: datetime, installed: _InstalledComponents
     ) -> tuple[SizeEvaluation | None, DetectorError | None]:
         """Run size anomaly detection; a failure is returned so it can be counted."""

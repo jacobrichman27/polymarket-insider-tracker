@@ -12,9 +12,7 @@ def test_eastern_clock_fields() -> None:
     trade_ts = datetime(2026, 12, 17, 19, 30, tzinfo=UTC)
     open_ts = datetime(2026, 12, 17, 15, 0, tzinfo=UTC)
     end_ts = open_ts + timedelta(hours=12)
-    result = produce_clock_useful(
-        trade_ts=trade_ts, market_open_ts=open_ts, market_end_ts=end_ts
-    )
+    result = produce_clock_useful(trade_ts=trade_ts, market_open_ts=open_ts, market_end_ts=end_ts)
     assert result.values["hour_et"] == 14
     assert result.values["weekday"] == 3  # Thursday
     assert result.values["off_hours"] is False

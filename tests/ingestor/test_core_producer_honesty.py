@@ -6,6 +6,7 @@ from polymarket_insider_tracker.ingestor.archive.core_producers import (
     evaluate_core_arm_honesty,
     markets_dependent_core,
     receipt_dependent_core,
+    registered_producers,
 )
 
 
@@ -84,3 +85,10 @@ def test_funding_ok_without_honesty_is_rejected_for_core() -> None:
     )
     assert report.fake_ok_rejected is True
     assert report.wallet_funding.ready is False
+
+
+def test_registered_producers_declare_field_ids() -> None:
+    producers = registered_producers()
+    assert producers
+    assert all(spec.field_ids for spec in producers.values())
+    assert "`bet_outcome_prob`" in producers["single_trade_core"].field_ids

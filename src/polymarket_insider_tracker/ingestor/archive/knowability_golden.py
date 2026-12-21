@@ -102,9 +102,7 @@ async def classify_question_standalone(
 ) -> GoldenPrediction:
     """Title-rule short-circuit, else Decisions — no DB/Redis."""
     if no_edge_title_rule(question) is not None:
-        return GoldenPrediction(
-            regime=REGIME_NO_PRIVATE_EDGE, label_source=TITLE_RULE_LABEL_SOURCE
-        )
+        return GoldenPrediction(regime=REGIME_NO_PRIVATE_EDGE, label_source=TITLE_RULE_LABEL_SOURCE)
     result = await decisions.classify_regime(
         question=question, series_slug=series_slug, market_json=market_json
     )

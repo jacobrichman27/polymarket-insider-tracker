@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 import polymarket_insider_tracker.pipeline as pipeline_mod
 from polymarket_insider_tracker.detector.models import FreshWalletSignal
@@ -15,18 +19,20 @@ class _SessionGate:
     depth = 0
 
 
-class _SessionCtx:
-    async def __aenter__(self) -> _SessionCtx:
-        _SessionGate.depth += 1
-        return self
+class _DepthSessionHost:
+    """Open sqlite sessions and record whether a session is currently held."""
 
-    async def __aexit__(self, *_exc: object) -> None:
-        _SessionGate.depth -= 1
+    def __init__(self, factory: async_sessionmaker[AsyncSession]) -> None:
+        self._factory = factory
 
-
-class _FakeDbManager:
-    def get_async_session(self) -> _SessionCtx:
-        return _SessionCtx()
+    @asynccontextmanager
+    async def get_async_session(self) -> AsyncGenerator[AsyncSession, None]:
+        async with self._factory() as session:
+            _SessionGate.depth += 1
+            try:
+                yield session
+            finally:
+                _SessionGate.depth -= 1
 
 
 class _FakeRepo:
@@ -54,10 +60,15 @@ async def test_funding_trace_runs_outside_db_session(
 ) -> None:
     monkeypatch.setattr(pipeline_mod, "WalletRepository", _FakeRepo)
     monkeypatch.setattr(pipeline_mod, "FundingRepository", _FakeRepo)
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    factory = async_sessionmaker(engine, expire_on_commit=False)
     pipeline = Pipeline(make_test_settings())
     tracer = _SessionAwareTracer()
-    pipeline._db_manager = _FakeDbManager()  # type: ignore[assignment]
-    pipeline._funding_tracer = tracer  # type: ignore[assignment]
+    pipeline.bind_session_host(_DepthSessionHost(factory))
+    pipeline.bind_funding_tracer(tracer)
     _SessionGate.depth = 0
-    await pipeline._persist_wallet_and_funding(fresh_wallet_signal)
+    try:
+        await pipeline.persist_wallet_and_funding(fresh_wallet_signal)
+    finally:
+        await engine.dispose()
     assert tracer.depths == [0]

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import case, func, select
@@ -22,10 +22,10 @@ async def load_outcome_side_share_priors(
     token_id: str,
     side: str,
     proxy_wallet: str,
-    trade_ts: object,
+    trade_ts: datetime,
 ) -> tuple[Decimal, Decimal]:
     """Sum same-side outcome notionals in [trade_ts-7d, trade_ts) with no row cap."""
-    start = trade_ts - OUTCOME_SHARE_WINDOW  # type: ignore[operator]
+    start = trade_ts - OUTCOME_SHARE_WINDOW
     wallet_sum = func.coalesce(
         func.sum(case((TradeModel.proxy_wallet == proxy_wallet, TradeModel.notional_usdc))),
         0,

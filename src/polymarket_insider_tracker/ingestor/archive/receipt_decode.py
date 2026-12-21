@@ -9,6 +9,7 @@ from typing import Any
 
 from eth_abi.abi import decode as abi_decode
 
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 from polymarket_insider_tracker.storage.models import TradeModel
 
 __all__ = [
@@ -51,6 +52,10 @@ _SIDE_BUY = 0
 _SIDE_SELL = 1
 
 ReceiptFetcher = Callable[[str], Awaitable[Mapping[str, object] | None]]
+
+
+def _empty_receipt_cache() -> dict[str, Mapping[str, object] | None]:
+    return {}
 
 
 @dataclass(frozen=True)
@@ -114,7 +119,7 @@ class CachingReceiptFetcher:
     """FR-017: one RPC per tx; callers still decode per observation/wallet."""
 
     _inner: ReceiptFetcher
-    _cache: dict[str, Mapping[str, object] | None] = field(default_factory=dict)
+    _cache: dict[str, Mapping[str, object] | None] = field(default_factory=_empty_receipt_cache)
     rpc_fetches: int = 0
 
     def has(self, tx_hash: str) -> bool:
@@ -144,8 +149,6 @@ def build_http_receipt_fetcher(rpc_url: str) -> CachingReceiptFetcher:
         try:
             raw = await w3.eth.get_transaction_receipt(HexStr(tx_hash))
         except Exception:
-            return None
-        if raw is None:
             return None
         return normalize_receipt(dict(raw))
 
@@ -252,8 +255,8 @@ def _try_order_filled_v1(
 
 
 def _maker_taker_topics(log: Mapping[str, object]) -> tuple[str, str] | None:
-    topics = log.get("topics")
-    if not isinstance(topics, Sequence) or len(topics) < 4:
+    topics = json_array(log.get("topics"))
+    if topics is None or len(topics) < 4:
         return None
     return _addr_from_topic(str(topics[2])), _addr_from_topic(str(topics[3]))
 
@@ -373,8 +376,8 @@ def _split_merge_kind(log: Mapping[str, object], *, wallet: str) -> str | None:
     label = _split_merge_label(_topic0(log))
     if label is None:
         return None
-    topics = log.get("topics")
-    if not isinstance(topics, Sequence) or len(topics) < 2:
+    topics = json_array(log.get("topics"))
+    if topics is None or len(topics) < 2:
         return None
     if _addr_from_topic(str(topics[1])) != wallet:
         return None
@@ -413,15 +416,20 @@ def _abi_ints(data_hex: str, types: tuple[str, ...]) -> tuple[int, ...] | None:
 
 
 def _logs(receipt: Mapping[str, object]) -> Sequence[Mapping[str, object]]:
-    logs = receipt.get("logs") or ()
-    if not isinstance(logs, Sequence):
+    logs = json_array(receipt.get("logs"))
+    if logs is None:
         return ()
-    return tuple(entry for entry in logs if isinstance(entry, Mapping))
+    narrowed: list[Mapping[str, object]] = []
+    for entry in logs:
+        mapping = json_object(entry)
+        if mapping is not None:
+            narrowed.append(mapping)
+    return tuple(narrowed)
 
 
 def _topic0(log: Mapping[str, object]) -> str:
-    topics = log.get("topics") or ()
-    if not isinstance(topics, Sequence) or not topics:
+    topics = json_array(log.get("topics"))
+    if topics is None or not topics:
         return ""
     return str(topics[0]).lower()
 

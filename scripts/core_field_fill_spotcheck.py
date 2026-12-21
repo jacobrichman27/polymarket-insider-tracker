@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 
 from sqlalchemy import create_engine, text
 
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 from polymarket_insider_tracker.storage.database_url import normalize_database_url
 
 _EVIDENCE = (
@@ -92,7 +93,7 @@ def _run_live(args: argparse.Namespace) -> int:
         "limit_n": args.limit,
     }
     with engine.connect() as conn:
-        rows = list(conn.execute(_COHORT, params).mappings())
+        rows = [dict(row) for row in conn.execute(_COHORT, params).mappings()]
     receipt = _aggregate(rows)
     receipt["database_host"] = _host(args.database_url)
     receipt["order_as_of_contract"] = args.order_as_of_contract
@@ -104,37 +105,12 @@ def _run_live(args: argparse.Namespace) -> int:
 
 def _aggregate(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     n = len(rows)
-    fields: Counter[str] = Counter()
-    fills: Counter[str] = Counter()
-    status_counts: dict[str, Counter[str]] = {}
-    ok_null: Counter[str] = Counter()
+    tally = _FieldTally()
     series_present = 0
     for row in rows:
-        if row.get("market_series_slug"):
-            series_present += 1
-        core = _core(row.get("payload"))
-        values = core.get("fields") if isinstance(core.get("fields"), dict) else {}
-        statuses = core.get("field_status") if isinstance(core.get("field_status"), dict) else {}
-        keys = set(values) | set(statuses)
-        for key in keys:
-            fields[key] += 1
-            val = values.get(key)
-            if _filled(val):
-                fills[key] += 1
-            reason = statuses.get(key)
-            if isinstance(reason, str):
-                status_counts.setdefault(key, Counter())[reason] += 1
-            if reason == "ok" and not _filled(val):
-                ok_null[key] += 1
-    field_stats: dict[str, Any] = {}
-    for key in sorted(fields):
-        fill_n = fills[key]
-        field_stats[key] = {
-            "fill": fill_n,
-            "fill_pct": round(100.0 * fill_n / n, 1) if n else 0.0,
-            "status": dict(status_counts.get(key, Counter())),
-            "ok_null": ok_null.get(key, 0),
-        }
+        series_present += int(bool(row.get("market_series_slug")))
+        _tally_row(tally, row)
+    field_stats = _field_stats(tally, n)
     under = [k for k, v in field_stats.items() if v["fill_pct"] < 100.0]
     return {
         "generated_at": datetime.now(UTC).isoformat(),
@@ -146,11 +122,56 @@ def _aggregate(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _core(payload: object) -> dict[str, Any]:
-    if not isinstance(payload, dict):
+class _FieldTally:
+    def __init__(self) -> None:
+        self.fields: Counter[str] = Counter()
+        self.fills: Counter[str] = Counter()
+        self.status_counts: dict[str, Counter[str]] = {}
+        self.ok_null: Counter[str] = Counter()
+
+
+def _tally_row(tally: _FieldTally, row: Mapping[str, Any]) -> None:
+    core = _core(row.get("payload"))
+    values = _mapping_or_empty(core.get("fields"))
+    statuses = _mapping_or_empty(core.get("field_status"))
+    for key in set(values) | set(statuses):
+        _tally_field(tally, key, values.get(key), statuses.get(key))
+
+
+def _mapping_or_empty(value: object) -> Mapping[str, object]:
+    mapping = json_object(value)
+    return {} if mapping is None else mapping
+
+
+def _tally_field(tally: _FieldTally, key: str, val: object, reason: object) -> None:
+    tally.fields[key] += 1
+    if _filled(val):
+        tally.fills[key] += 1
+    if isinstance(reason, str):
+        tally.status_counts.setdefault(key, Counter())[reason] += 1
+    if reason == "ok" and not _filled(val):
+        tally.ok_null[key] += 1
+
+
+def _field_stats(tally: _FieldTally, n: int) -> dict[str, Any]:
+    field_stats: dict[str, Any] = {}
+    for key in sorted(tally.fields):
+        fill_n = tally.fills[key]
+        field_stats[key] = {
+            "fill": fill_n,
+            "fill_pct": round(100.0 * fill_n / n, 1) if n else 0.0,
+            "status": dict(tally.status_counts.get(key, Counter())),
+            "ok_null": tally.ok_null.get(key, 0),
+        }
+    return field_stats
+
+
+def _core(payload: object) -> dict[str, object]:
+    mapping = json_object(payload)
+    if mapping is None:
         return {}
-    core = payload.get("core")
-    return core if isinstance(core, dict) else {}
+    core = json_object(mapping.get("core"))
+    return {} if core is None else core
 
 
 def _filled(val: object) -> bool:
@@ -158,7 +179,15 @@ def _filled(val: object) -> bool:
         return False
     if val is False:
         return True
-    return not (isinstance(val, (str, list, dict)) and len(val) == 0)
+    if isinstance(val, str):
+        return len(val) != 0
+    items = json_array(val)
+    if items is not None:
+        return len(items) != 0
+    mapping = json_object(val)
+    if mapping is not None:
+        return len(mapping) != 0
+    return True
 
 
 def _write_receipt(receipt: dict[str, Any], *, prefix: str) -> Path:

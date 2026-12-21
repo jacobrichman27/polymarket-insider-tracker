@@ -36,7 +36,9 @@ def missing_status_stratum(
     return None
 
 
-def hybrid_unlabeled(*, lifetime_path_labeled: bool, archive_path_labeled: bool) -> HonestyIssue | None:
+def hybrid_unlabeled(
+    *, lifetime_path_labeled: bool, archive_path_labeled: bool
+) -> HonestyIssue | None:
     if lifetime_path_labeled and archive_path_labeled:
         return None
     return HonestyIssue(
@@ -55,7 +57,9 @@ def fake_success_status(
     issues: list[HonestyIssue] = []
     if wallet_hydrate_status in _SUCCESS and is_stub_hydrate_payload(hydrate_payload):
         issues.append(
-            HonestyIssue("stub_hydrate_success", f"hydrate status={wallet_hydrate_status} with stub")
+            HonestyIssue(
+                "stub_hydrate_success", f"hydrate status={wallet_hydrate_status} with stub"
+            )
         )
     if funding_lookup_status in _SUCCESS and is_stub_funding_payload(funding_payload):
         issues.append(

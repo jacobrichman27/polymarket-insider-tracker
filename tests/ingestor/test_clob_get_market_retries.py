@@ -25,7 +25,10 @@ def fake_base_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeBaseClobCl
 
 @pytest.fixture
 def no_backoff_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(time, "sleep", lambda _seconds: None)
+    def _no_sleep(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(time, "sleep", _no_sleep)
 
 
 def test_get_market_max_retries_zero_is_single_attempt(

@@ -82,15 +82,16 @@ def produce_single_trade_core(inputs: SingleTradeCoreInputs) -> ProducerResult:
         return _wash_reject()
     field_status: dict[str, str] = {}
     bet_prob = _bet_prob(inputs, field_status)
+    size_vs_volume = _size_vs_volume(inputs)
     values: dict[str, Decimal | float | None] = {
         "bet_outcome_prob": bet_prob,
         "payoff_multiple": _payoff(bet_prob),
         "max_profit_usdc": _max_profit(inputs, bet_prob),
-        "size_vs_volume_24h": _size_vs_volume(inputs),
+        "size_vs_volume_24h": size_vs_volume,
         "secs_to_deadline": _secs_to_deadline(inputs),
     }
     # size_vs_market_median_24h retired in b.v15 — not meaningful under featuring notional gate.
-    field_status["size_vs_volume_24h"] = _size_vs_volume_status(values["size_vs_volume_24h"])
+    field_status["size_vs_volume_24h"] = _size_vs_volume_status(size_vs_volume)
     field_status["secs_to_deadline"] = FIELD_OK
     status = core_status_from_fields(field_status)
     return ProducerResult(status=status, values=values, field_status=field_status)

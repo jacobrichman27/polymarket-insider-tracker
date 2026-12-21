@@ -24,15 +24,19 @@ async def load_wallet_prior_median_notional(
     if not proxy_wallet or trade_ts is None:
         return None
     rows = (
-        await session.execute(
-            select(TradeModel.notional_usdc)
-            .where(TradeModel.proxy_wallet == proxy_wallet)
-            .where(TradeModel.trade_ts < trade_ts)
-            .where(TradeModel.notional_usdc.is_not(None))
-            .where(TradeModel.notional_usdc > 0)
+        (
+            await session.execute(
+                select(TradeModel.notional_usdc)
+                .where(TradeModel.proxy_wallet == proxy_wallet)
+                .where(TradeModel.trade_ts < trade_ts)
+                .where(TradeModel.notional_usdc.is_not(None))
+                .where(TradeModel.notional_usdc > 0)
+            )
         )
-    ).scalars().all()
-    values = [Decimal(str(n)) for n in rows if n is not None]
+        .scalars()
+        .all()
+    )
+    values = [Decimal(str(n)) for n in rows]
     if not values:
         return None
     return Decimal(str(median(values)))

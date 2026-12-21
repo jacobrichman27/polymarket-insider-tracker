@@ -64,9 +64,7 @@ async def _resolve_checksummed(
     if present_head is not True:
         reason = "rpc_failed" if present_head is None else "no_code_at_head"
         return CreationResolveResult(None, None, reason)
-    creation_block = await _binsearch_first_code(
-        scanner, ledger, address, head_number=head_number
-    )
+    creation_block = await _binsearch_first_code(scanner, ledger, address, head_number=head_number)
     if creation_block is None:
         return CreationResolveResult(None, None, "binsearch_unresolved")
     return await _result_from_block(scanner, ledger, creation_block)
@@ -118,9 +116,7 @@ async def _result_from_block(
     return CreationResolveResult(created, block, "code_binsearch")
 
 
-async def _spend_head(
-    scanner: CodePresenceScanner, ledger: BudgetLedger
-) -> tuple[int, int] | None:
+async def _spend_head(scanner: CodePresenceScanner, ledger: BudgetLedger) -> tuple[int, int] | None:
     if not ledger.can_spend_rpc():
         return None
     ledger.spend_rpc(1)

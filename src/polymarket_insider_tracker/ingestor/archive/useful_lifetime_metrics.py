@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 from statistics import median, pstdev
+from typing import TypeGuard
 
 from polymarket_insider_tracker.ingestor.archive.useful_market_counts import MarketCountFill
 
@@ -193,5 +194,5 @@ def _near_flat_overlap(a: Decimal | None, b: Decimal | None) -> Decimal | None:
     return lo
 
 
-def _positive(value: Decimal | None) -> bool:
+def _positive(value: Decimal | None) -> TypeGuard[Decimal]:
     return value is not None and value > 0

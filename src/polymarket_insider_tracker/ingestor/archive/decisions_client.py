@@ -11,7 +11,7 @@ import json
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Protocol, cast
+from typing import Any, Protocol
 
 import httpx
 
@@ -23,6 +23,7 @@ from polymarket_insider_tracker.constants import (
     REGIME_PRIVATE_EDGE,
     REGIME_UNKNOWN,
 )
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 
 DECISIONS_URL = "https://api.openai.com/v1/decisions"
 DECISIONS_MODEL = "gpt-6-luna"
@@ -280,12 +281,13 @@ def _clip_evidence(value: str) -> str:
 
 
 def _market_json_fields(market_json: object | None) -> tuple[str, str]:
-    if not isinstance(market_json, dict):
+    mapping = json_object(market_json)
+    if mapping is None:
         return "(none)", "(none)"
-    raw_source = market_json.get("resolutionSource")
+    raw_source = mapping.get("resolutionSource")
     if raw_source is None:
-        raw_source = market_json.get("resolution_source")
-    raw_desc = market_json.get("description")
+        raw_source = mapping.get("resolution_source")
+    raw_desc = mapping.get("description")
     source = _clip_evidence(str(raw_source)) if raw_source else "(none)"
     desc = _clip_evidence(str(raw_desc)) if raw_desc else "(none)"
     return source, desc
@@ -322,25 +324,34 @@ def _append_usage_log(*, input_tokens: int, output_tokens: int) -> None:
 
 def title_cue_notes(question: str) -> tuple[str, ...]:
     """Conditional instruction notes from title cues (no topic examples)."""
-    notes: list[str] = []
-    if _OU.search(question):
-        notes.append(_NOTE_OU)
-    elif _HANDICAP.search(question):
-        # O/U titles can also contain parentheses; prefer the total cue.
-        notes.append(_NOTE_HANDICAP)
-    if _EXACT_SCORE.search(question):
-        notes.append(_NOTE_EXACT_SCORE)
-    if _IN_EVENT.search(question):
-        notes.append(_NOTE_IN_EVENT)
-    if _UP_OR_DOWN.search(question):
-        notes.append(_NOTE_UP_OR_DOWN)
-    if "$" in question:
-        notes.append(_NOTE_DOLLAR)
-    if _TEMPERATURE.search(question):
-        notes.append(_NOTE_TEMPERATURE)
-    if _TWEETS.search(question):
-        notes.append(_NOTE_TWEETS)
+    notes = list(_total_or_handicap_notes(question))
+    notes.extend(_independent_title_notes(question))
     return tuple(notes)
+
+
+def _total_or_handicap_notes(question: str) -> tuple[str, ...]:
+    if _OU.search(question):
+        return (_NOTE_OU,)
+    if _HANDICAP.search(question):
+        # O/U titles can also contain parentheses; prefer the total cue.
+        return (_NOTE_HANDICAP,)
+    return ()
+
+
+def _independent_title_notes(question: str) -> tuple[str, ...]:
+    notes: list[str] = []
+    _append_cue(notes, bool(_EXACT_SCORE.search(question)), _NOTE_EXACT_SCORE)
+    _append_cue(notes, bool(_IN_EVENT.search(question)), _NOTE_IN_EVENT)
+    _append_cue(notes, bool(_UP_OR_DOWN.search(question)), _NOTE_UP_OR_DOWN)
+    _append_cue(notes, "$" in question, _NOTE_DOLLAR)
+    _append_cue(notes, bool(_TEMPERATURE.search(question)), _NOTE_TEMPERATURE)
+    _append_cue(notes, bool(_TWEETS.search(question)), _NOTE_TWEETS)
+    return tuple(notes)
+
+
+def _append_cue(notes: list[str], matched: bool, note: str) -> None:
+    if matched:
+        notes.append(note)
 
 
 def regime_instructions(question: str) -> str:
@@ -349,7 +360,7 @@ def regime_instructions(question: str) -> str:
     if not notes:
         return _REGIME_INSTRUCTIONS_CORE
     joined = " ".join(notes)
-    return f"{_REGIME_INSTRUCTIONS_CORE} " f"Additional notes based on the market title: {joined}"
+    return f"{_REGIME_INSTRUCTIONS_CORE} Additional notes based on the market title: {joined}"
 
 
 def choice_payload(
@@ -375,28 +386,33 @@ def choice_payload(
 
 def extract_usage_tokens(body: object) -> tuple[int, int]:
     """Parse Decisions ``usage`` token counts when present."""
-    if not isinstance(body, dict):
+    usage = _usage_mapping(body)
+    if usage is None:
         return 0, 0
-    usage = body.get("usage")
-    if not isinstance(usage, dict):
-        return 0, 0
-    raw_in = usage.get("input_tokens", 0)
-    raw_out = usage.get("output_tokens", 0)
-    in_tok = int(raw_in) if isinstance(raw_in, int) and not isinstance(raw_in, bool) else 0
-    out_tok = int(raw_out) if isinstance(raw_out, int) and not isinstance(raw_out, bool) else 0
-    return max(0, in_tok), max(0, out_tok)
+    return _nonneg_int(usage.get("input_tokens")), _nonneg_int(usage.get("output_tokens"))
 
 
-def _first_choice_answer(body: object) -> dict[str, Any] | None:
-    if not isinstance(body, dict):
+def _usage_mapping(body: object) -> dict[str, object] | None:
+    mapping = json_object(body)
+    if mapping is None:
         return None
-    answers = cast(dict[str, Any], body).get("answers")
-    if not isinstance(answers, list) or not answers:
+    return json_object(mapping.get("usage"))
+
+
+def _nonneg_int(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        return 0
+    return max(0, value)
+
+
+def _first_choice_answer(body: object) -> dict[str, object] | None:
+    mapping = json_object(body)
+    if mapping is None:
         return None
-    first_obj = cast(object, answers[0])
-    if not isinstance(first_obj, dict):
+    answers = json_array(mapping.get("answers"))
+    if answers is None or not answers:
         return None
-    return cast(dict[str, Any], first_obj)
+    return json_object(answers[0])
 
 
 def extract_regime(body: object) -> str:
@@ -415,7 +431,10 @@ def extract_confidence(body: object) -> float | None:
     entry = _first_choice_answer(body)
     if entry is None or entry.get("type") == "refusal":
         return None
-    value = entry.get("confidence")
+    return _unit_confidence(entry.get("confidence"))
+
+
+def _unit_confidence(value: object) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     score = float(value)

@@ -17,6 +17,7 @@ import json
 import os
 import sys
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -25,6 +26,7 @@ from urllib.parse import urlsplit
 
 from sqlalchemy import bindparam, create_engine, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.sql.elements import TextClause
 
 from polymarket_insider_tracker.archive_feature_pin import (
     mismatch_message,
@@ -44,6 +46,7 @@ from polymarket_insider_tracker.ingestor.archive.funding_cluster_query import (
     exact_funder_cohort_sync,
     payload_first_funder,
 )
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 from polymarket_insider_tracker.ingestor.archive.market_context_core import (
     PRIOR_PRINTS_LIMIT,
     PRIOR_PRINTS_LOOKBACK,
@@ -238,13 +241,10 @@ _MARKET_SELECT = text("""
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(list(argv) if argv is not None else None)
-    if not args.i_am_using_disposable_db:
-        return _fail("refusing: pass --i-am-using-disposable-db after confirming scratch Postgres")
-    feature_version = args.feature_version or ArchiveSettings().feature_version
-    report_feature_version(feature_version)
-    pinned = mismatch_message(feature_version, expect=args.expect_feature_version)
-    if pinned is not None:
-        return _fail(pinned)
+    prepared = _prepared_recompute(args)
+    if isinstance(prepared, int):
+        return prepared
+    feature_version = prepared
     if args.dry_run:
         return _run_dry()
     if not args.database_url:
@@ -255,6 +255,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         feature_version=feature_version,
         analysis_surface=args.analysis_surface,
     )
+
+
+def _prepared_recompute(args: argparse.Namespace) -> str | int:
+    if not args.i_am_using_disposable_db:
+        return _fail("refusing: pass --i-am-using-disposable-db after confirming scratch Postgres")
+    feature_version = args.feature_version or ArchiveSettings().feature_version
+    report_feature_version(feature_version)
+    pinned = mismatch_message(feature_version, expect=args.expect_feature_version)
+    if pinned is not None:
+        return _fail(pinned)
+    return feature_version
 
 
 def _run_dry() -> int:
@@ -655,10 +666,10 @@ def _load_feature_rows(
     select_sql = _features_select_sql(analysis_surface)
     with engine.connect() as conn:
         result = conn.execute(select_sql, {"limit_n": limit, "feature_version": feature_version})
-        return [dict(row._mapping) for row in result]
+        return [dict(row) for row in result.mappings()]
 
 
-def _features_select_sql(analysis_surface: str):
+def _features_select_sql(analysis_surface: str) -> TextClause:
     if analysis_surface == "live_as_of":
         return _FEATURES_SELECT_LIVE
     if analysis_surface == "fully_enriched":
@@ -805,7 +816,7 @@ def _wallet_condition_fills(engine: Engine, *, row: Mapping[str, Any]) -> list[W
                 "trade_ts": row["trade_ts"],
             },
         )
-        return [_row_to_wallet_fill(item) for item in result.all()]
+        return [_row_to_wallet_fill(tuple(item)) for item in result.all()]
 
 
 def _side_token_fills(engine: Engine, *, row: Mapping[str, Any]) -> list[WalletInMarketFill]:
@@ -819,7 +830,15 @@ def _side_token_fills(engine: Engine, *, row: Mapping[str, Any]) -> list[WalletI
                 "trade_ts": row["trade_ts"],
             },
         )
-        return [_row_to_wallet_fill(item) for item in result.all()]
+        return [_row_to_wallet_fill(tuple(item)) for item in result.all()]
+
+
+def _optional_int(value: object) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError("expected int or None")
+    return value
 
 
 def _row_to_wallet_fill(item: tuple[object, ...]) -> WalletInMarketFill:
@@ -836,16 +855,18 @@ def _row_to_wallet_fill(item: tuple[object, ...]) -> WalletInMarketFill:
         notional,
         fingerprint,
     ) = item
+    if not isinstance(trade_ts, datetime):
+        raise TypeError("wallet fill trade_ts must be a datetime")
     return WalletInMarketFill(
-        trade_ts=trade_ts,  # type: ignore[arg-type]
+        trade_ts=trade_ts,
         observation_id=str(observation_id),
         proxy_wallet=str(proxy_wallet),
         side=str(side or ""),
         token_id=str(token_id),
         price=Decimal(str(price)),
         size_shares=Decimal(str(size_shares)),
-        block_number=int(block_number) if block_number is not None else None,
-        log_index=int(log_index) if log_index is not None else None,
+        block_number=_optional_int(block_number),
+        log_index=_optional_int(log_index),
         notional_usdc=Decimal(str(notional)) if notional is not None else Decimal(0),
         fill_fingerprint=str(fingerprint) if fingerprint is not None else "",
     )
@@ -963,19 +984,41 @@ def _archive_prior_fills(
 
 
 def _event_id_from_raw(raw: object | None) -> str | None:
-    if not isinstance(raw, dict):
+    mapping = json_object(raw)
+    if mapping is None:
         return None
-    events = raw.get("events")
-    if not isinstance(events, list) or not events:
+    events = json_array(mapping.get("events"))
+    if events is None or not events:
         return None
-    first = events[0]
-    if not isinstance(first, dict):
+    first = json_object(events[0])
+    if first is None:
         return None
     event_id = first.get("id")
     return str(event_id) if event_id is not None else None
 
 
 def _wallet_funding_from_row(engine: Engine, *, row: Mapping[str, Any]) -> ProducerResult:
+    bound = _bound_wallet_funding_dims(engine, row)
+    cluster = _exact_funder_cluster(engine, row, bound.funding_bound)
+    return produce_wallet_funding_core(_wallet_funding_inputs(row, bound, cluster))
+
+
+@dataclass(frozen=True)
+class _BoundWalletFunding:
+    hyd_status: str | None
+    fund_status: str | None
+    wallet_bound: Mapping[str, Any] | None
+    funding_bound: Mapping[str, Any] | None
+
+
+@dataclass(frozen=True)
+class _ExactFunderCluster:
+    cohort: tuple[str, ...]
+    market_fills: tuple[ClusterMarketFill, ...]
+    funder_wallet: dict[str, Any] | None
+
+
+def _bound_wallet_funding_dims(engine: Engine, row: Mapping[str, Any]) -> _BoundWalletFunding:
     wallet = _latest_wallet_dim(engine, proxy_wallet=str(row["proxy_wallet"]))
     funding = _latest_funding_dim(engine, proxy_wallet=str(row["proxy_wallet"]))
     hyd_status = _trade_arm_status(
@@ -986,62 +1029,81 @@ def _wallet_funding_from_row(engine: Engine, *, row: Mapping[str, Any]) -> Produ
         row.get("funding_lookup_status"),
         None if funding is None else funding.get("funding_lookup_status"),
     )
-    funding_bound = funding if _funding_arm_binds_payload(fund_status) else None
-    wallet_bound = wallet if _hydrate_arm_binds_payload(hyd_status) else None
-    archive_start = row.get("archive_start_at")
-    cohort: tuple[str, ...] = ()
-    market_fills: tuple[ClusterMarketFill, ...] = ()
-    trade_ts = row.get("trade_ts")
-    funder_wallet: dict[str, Any] | None = None
-    if (
-        funding_bound is not None
-        and funding_bound.get("first_funding_exact") is True
-        and trade_ts is not None
-    ):
-        funder = payload_first_funder(funding_bound.get("payload"))
-        if funder is not None:
-            with engine.connect() as conn:
-                cohort = tuple(exact_funder_cohort_sync(conn, funder=funder, trade_ts=trade_ts))
-            market_fills = _cluster_market_fills_sync(
-                engine,
-                condition_id=str(row["condition_id"]),
-                trade_ts=trade_ts,
-                members=(str(row["proxy_wallet"]), *cohort),
-            )
-            funder_wallet = _wallet_as_of_dim(engine, proxy_wallet=funder, trade_ts=trade_ts)
-    fingerprint = row.get("fill_fingerprint")
-    return produce_wallet_funding_core(
-        WalletFundingCoreInputs(
-            wallet_hydrate_status=hyd_status,
-            funding_lookup_status=fund_status,
-            archive_start_at=archive_start,
-            trade_ts=trade_ts,
-            trade_notional_usdc=row.get("notional_usdc"),
-            hydrate_payload=None if wallet_bound is None else wallet_bound.get("payload"),
-            funding_payload=None if funding_bound is None else funding_bound.get("payload"),
-            funding_source=None if funding_bound is None else funding_bound.get("funding_source"),
-            first_funding_exact=(
-                None if funding_bound is None else funding_bound.get("first_funding_exact")
-            ),
-            owner_address=None if funding_bound is None else funding_bound.get("owner_address"),
-            wallet_type=None if funding_bound is None else funding_bound.get("wallet_type"),
-            wallet_created_at=(
-                None if funding_bound is None else funding_bound.get("wallet_created_at")
-            ),
-            lifetime_is_first_trade=(
-                None if wallet_bound is None else wallet_bound.get("lifetime_is_first_trade")
-            ),
-            subject_wallet=str(row["proxy_wallet"]),
-            subject_token_id=str(row["token_id"]) if row.get("token_id") is not None else None,
-            subject_fingerprint=str(fingerprint) if fingerprint else None,
-            exact_funder_cohort=cohort,
-            cluster_market_fills=market_fills,
-            funder_hydrate_status=(
-                None if funder_wallet is None else funder_wallet.get("wallet_hydrate_status")
-            ),
-            funder_hydrate_payload=None if funder_wallet is None else funder_wallet.get("payload"),
-        )
+    return _BoundWalletFunding(
+        hyd_status=hyd_status,
+        fund_status=fund_status,
+        wallet_bound=wallet if _hydrate_arm_binds_payload(hyd_status) else None,
+        funding_bound=funding if _funding_arm_binds_payload(fund_status) else None,
     )
+
+
+def _exact_funder_cluster(
+    engine: Engine, row: Mapping[str, Any], funding_bound: Mapping[str, Any] | None
+) -> _ExactFunderCluster:
+    empty = _ExactFunderCluster(cohort=(), market_fills=(), funder_wallet=None)
+    trade_ts = row.get("trade_ts")
+    if not isinstance(trade_ts, datetime) or not _exact_funder_ready(funding_bound):
+        return empty
+    funder = payload_first_funder(None if funding_bound is None else funding_bound.get("payload"))
+    if funder is None:
+        return empty
+    return _load_exact_funder_cluster(engine, row, funder, trade_ts)
+
+
+def _exact_funder_ready(funding_bound: Mapping[str, Any] | None) -> bool:
+    return funding_bound is not None and funding_bound.get("first_funding_exact") is True
+
+
+def _load_exact_funder_cluster(
+    engine: Engine, row: Mapping[str, Any], funder: str, trade_ts: datetime
+) -> _ExactFunderCluster:
+    with engine.connect() as conn:
+        cohort = tuple(exact_funder_cohort_sync(conn, funder=funder, trade_ts=trade_ts))
+    market_fills = _cluster_market_fills_sync(
+        engine,
+        condition_id=str(row["condition_id"]),
+        trade_ts=trade_ts,
+        members=(str(row["proxy_wallet"]), *cohort),
+    )
+    funder_wallet = _wallet_as_of_dim(engine, proxy_wallet=funder, trade_ts=trade_ts)
+    return _ExactFunderCluster(
+        cohort=cohort, market_fills=market_fills, funder_wallet=funder_wallet
+    )
+
+
+def _wallet_funding_inputs(
+    row: Mapping[str, Any], bound: _BoundWalletFunding, cluster: _ExactFunderCluster
+) -> WalletFundingCoreInputs:
+    funding_bound = bound.funding_bound
+    wallet_bound = bound.wallet_bound
+    funder_wallet = cluster.funder_wallet
+    fingerprint = row.get("fill_fingerprint")
+    return WalletFundingCoreInputs(
+        wallet_hydrate_status=bound.hyd_status,
+        funding_lookup_status=bound.fund_status,
+        archive_start_at=row.get("archive_start_at"),
+        trade_ts=row.get("trade_ts"),
+        trade_notional_usdc=row.get("notional_usdc"),
+        hydrate_payload=_dim_get(wallet_bound, "payload"),
+        funding_payload=_dim_get(funding_bound, "payload"),
+        funding_source=_dim_get(funding_bound, "funding_source"),
+        first_funding_exact=_dim_get(funding_bound, "first_funding_exact"),
+        owner_address=_dim_get(funding_bound, "owner_address"),
+        wallet_type=_dim_get(funding_bound, "wallet_type"),
+        wallet_created_at=_dim_get(funding_bound, "wallet_created_at"),
+        lifetime_is_first_trade=_dim_get(wallet_bound, "lifetime_is_first_trade"),
+        subject_wallet=str(row["proxy_wallet"]),
+        subject_token_id=str(row["token_id"]) if row.get("token_id") is not None else None,
+        subject_fingerprint=str(fingerprint) if fingerprint else None,
+        exact_funder_cohort=cluster.cohort,
+        cluster_market_fills=cluster.market_fills,
+        funder_hydrate_status=_dim_get(funder_wallet, "wallet_hydrate_status"),
+        funder_hydrate_payload=_dim_get(funder_wallet, "payload"),
+    )
+
+
+def _dim_get(row: Mapping[str, Any] | None, key: str) -> Any:
+    return None if row is None else row.get(key)
 
 
 _CLUSTER_MARKET_FILLS = text("""
@@ -1172,12 +1234,10 @@ def _prior_prints(
     return stabilize_prior_prints(rows), truncated
 
 
-def _stored_core_fields(payload: object) -> dict[str, Any]:
+def _stored_core_fields(payload: object) -> dict[str, object]:
     core = _core_object(payload)
-    fields = core.get("fields") if core else None
-    if not isinstance(fields, dict):
-        return {}
-    return dict(fields)
+    fields = None if core is None else json_object(core.get("fields"))
+    return {} if fields is None else fields
 
 
 def _stored_core_status(payload: object) -> str | None:
@@ -1190,17 +1250,17 @@ def _stored_core_status(payload: object) -> str | None:
 
 def _stored_field_status(payload: object) -> dict[str, str]:
     core = _core_object(payload)
-    raw = core.get("field_status") if core else None
-    if not isinstance(raw, dict):
+    raw = None if core is None else json_object(core.get("field_status"))
+    if raw is None:
         return {}
-    return {str(key): str(value) for key, value in raw.items()}
+    return {key: str(value) for key, value in raw.items()}
 
 
-def _core_object(payload: object) -> dict[str, Any] | None:
-    if not isinstance(payload, dict):
+def _core_object(payload: object) -> dict[str, object] | None:
+    mapping = json_object(payload)
+    if mapping is None:
         return None
-    core = payload.get("core")
-    return core if isinstance(core, dict) else None
+    return json_object(mapping.get("core"))
 
 
 def _write_receipt(report: dict[str, Any]) -> Path:

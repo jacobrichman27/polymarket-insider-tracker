@@ -25,8 +25,18 @@ def test_prometheus_metrics_record_insert_rate_and_partition_miss() -> None:
     metrics.record_insert("duplicate")
     metrics.record_insert("failed")
     metrics.record_partition_miss()
+    before_gaps = _counter_value(
+        "polymarket_archive_gap_events_total", class_="ingest_loss", reason="horizon-expired"
+    )
+    metrics.record_gap_event(class_="ingest_loss", reason="horizon-expired")
     assert _counter_value("polymarket_archive_insert_rate_total") == before_inserts + 2
     assert _counter_value("polymarket_archive_partition_miss_total") == before_miss + 1
+    assert (
+        _counter_value(
+            "polymarket_archive_gap_events_total", class_="ingest_loss", reason="horizon-expired"
+        )
+        == before_gaps + 1
+    )
     assert ARCHIVE_INSERT_RATE is not None
     assert ARCHIVE_PARTITION_MISS_TOTAL is not None
 

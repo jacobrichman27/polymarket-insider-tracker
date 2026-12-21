@@ -6,16 +6,17 @@ from datetime import UTC, datetime
 
 from polymarket_insider_tracker.config import ArchiveSettings
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, BudgetLedger
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import (
-    _apply_heavy_ledger_caps,
-    _heavy_pages_configured,
+    apply_heavy_ledger_caps,
+    heavy_pages_configured,
     hydrate_dim_blocks_reuse,
     hydrate_payload_current,
     hydrate_payload_truncated,
     lifetime_is_first_trade_value,
 )
 from polymarket_insider_tracker.storage.models import ArchiveWalletModel
-from tests.ingestor.featured_enrichment_harness import trade_row
+from tests.ingestor.featured_enrichment_harness import memory_factory, trade_row
 
 
 def test_lifetime_is_first_trade_only_on_complete_empty() -> None:
@@ -83,7 +84,9 @@ def test_hydrate_dim_blocks_reuse_hit_missing_first_trade_clock() -> None:
         },
     )
     assert hydrate_dim_blocks_reuse(row, can_upgrade=True) is True
-    row.payload = {**row.payload, "first_trade_ts": 1}  # type: ignore[arg-type]
+    payload = json_object(row.payload)
+    assert payload is not None
+    row.payload = {**payload, "first_trade_ts": 1}
     assert hydrate_dim_blocks_reuse(row, can_upgrade=True) is False
 
 
@@ -111,19 +114,26 @@ def test_hydrate_dim_blocks_reuse_partial_truncated() -> None:
     assert hydrate_dim_blocks_reuse(row, can_upgrade=True) is False
 
 
-def test_heavy_budget_only_when_configured_and_prior_truncated() -> None:
+async def test_heavy_budget_only_when_configured_and_prior_truncated() -> None:
+    engine, factory, _ = await memory_factory()
     archive = ArchiveSettings(
         ARCHIVE_ENRICHMENT_HYDRATE_PAGES=50,
         ARCHIVE_ENRICHMENT_HYDRATE_PAGES_HEAVY=200,
         ARCHIVE_ENRICHMENT_HYDRATE_SECONDS=45,
         ARCHIVE_ENRICHMENT_HYDRATE_SECONDS_HEAVY=120,
     )
-    context = ArmContext(
-        session=None,  # type: ignore[arg-type]
-        trade=trade_row(observation_id="obs-heavy", trade_ts=datetime(2026, 12, 1, tzinfo=UTC)),
-        archive=archive,
-        ledger=BudgetLedger.from_settings(archive),
-    )
+    async with factory() as session:
+        context = ArmContext(
+            session=session,
+            trade=trade_row(observation_id="obs-heavy", trade_ts=datetime(2026, 12, 1, tzinfo=UTC)),
+            archive=archive,
+            ledger=BudgetLedger.from_settings(archive),
+        )
+        _assert_heavy_caps(context)
+    await engine.dispose()
+
+
+def _assert_heavy_caps(context: ArmContext) -> None:
     trunc = ArchiveWalletModel(
         proxy_wallet="0xabc",
         known_at=datetime(2026, 12, 1, tzinfo=UTC),
@@ -142,9 +152,9 @@ def test_heavy_budget_only_when_configured_and_prior_truncated() -> None:
             "truncated": True,
         },
     )
-    assert _heavy_pages_configured(context) is True
+    assert heavy_pages_configured(context) is True
     assert hydrate_payload_truncated(trunc.payload) is True
     assert hydrate_payload_truncated(None) is False
-    _apply_heavy_ledger_caps(context, heavy=True)
+    apply_heavy_ledger_caps(context, heavy=True)
     assert context.ledger.hydrate_pages == 200
     assert context.ledger.hydrate_seconds == 120

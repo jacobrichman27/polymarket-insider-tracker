@@ -120,11 +120,7 @@ def _market_cluster_from_fills(
 
 
 def _fp_once_notional(fills: Sequence[ClusterMarketFill]) -> Decimal:
-    pairs = [
-        (row.fill_fingerprint, row.notional_usdc)
-        for row in fills
-        if row.fill_fingerprint and row.notional_usdc is not None
-    ]
+    pairs = [(row.fill_fingerprint, row.notional_usdc) for row in fills if row.fill_fingerprint]
     notionals = match_once_notionals(pairs)
     return sum(notionals, start=Decimal(0))
 

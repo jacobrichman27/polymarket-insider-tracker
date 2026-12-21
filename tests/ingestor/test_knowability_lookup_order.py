@@ -79,6 +79,35 @@ async def test_override_beats_series_and_model(session_factory: SessionFactory) 
 
 
 @pytest.mark.asyncio
+async def test_latest_override_without_policy_filter_returns_newest(
+    session_factory: SessionFactory,
+) -> None:
+    stamp = datetime(2026, 11, 24, tzinfo=UTC)
+    later = datetime(2026, 11, 25, tzinfo=UTC)
+    async with session_factory() as session:
+        repo = KnowabilityRepository(session)
+        await repo.append_override(
+            key_type="series",
+            key_id="series-any",
+            known_at=stamp,
+            regime="no_private_edge",
+            policy_version="knowability.v1",
+        )
+        await repo.append_override(
+            key_type="series",
+            key_id="series-any",
+            known_at=later,
+            regime="always_latent",
+            policy_version=KNOWABILITY_POLICY_VERSION,
+        )
+        await session.commit()
+        row = await repo.latest_override(key_type="series", key_id="series-any")
+    assert row is not None
+    assert row.regime == "always_latent"
+    assert row.policy_version == KNOWABILITY_POLICY_VERSION
+
+
+@pytest.mark.asyncio
 async def test_legacy_policy_override_is_ignored(session_factory: SessionFactory) -> None:
     stamp = datetime(2026, 11, 24, tzinfo=UTC)
     async with session_factory() as session:

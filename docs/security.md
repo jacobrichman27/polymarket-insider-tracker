@@ -3,8 +3,10 @@
 `python -m quality.security_main` is enrolled in `quality/checks.json`, so it runs in
 `python -m quality.verify` locally and in the hosted "Relentless CI gate" job (that checkout uses
 `fetch-depth: 0`, which the history scan needs). Scanners are provisioned by `mise --locked`
-(`mise.toml`, `mise.lock`). There are no suppressions: `quality/gitleaks.ignore` is empty,
-opengrep runs with `--disable-nosem`, and no baseline, fingerprint or allowlist exists.
+(`mise.toml`, `mise.lock`). There are no secret suppressions: `quality/gitleaks.ignore` is empty,
+opengrep runs with `--disable-nosem`, and no baseline or fingerprint file exists. The only
+gitleaks path allowlists are generated-directory noise plus the single A-003 forensic dump
+documented below.
 
 | Scanner | Mode | Enforced |
 | --- | --- | --- |
@@ -40,6 +42,14 @@ They were removed by renaming test identifiers (`*_SECRET` to `*_CANARY`, `VALID
 `VALID_CONTRACT`, locals in two tests) and by one line-break change in `dispatcher.py`; no value
 or behaviour changed.
 
+A later disposable forensics dump,
+`specs/007-featured-enrichment/evidence/weak-collision-a003-20261129.json` (commit
+`77f99c84425f`), stored weak-collision hex digests under the JSON field `weak_key`. Gitleaks
+`generic-api-key` treated those digests as secrets. The tip renames the field to
+`weak_fingerprint` (values unchanged). `quality/gitleaks.toml` also path-allows that one dump
+so the immutable introducing commit stays out of the post-cut-over history scan without moving
+the cut-over SHA. No other paths were added.
+
 ## Dependency advisories (enforced)
 
 osv-scanner results are enforced. The scan covers every package in `uv.lock`, with no allowlist,
@@ -54,10 +64,10 @@ At enforcement the tree has 0 advisory groups, after the six scoped family upgra
 `docs/dependency-upgrades.md` (60 groups in 17 packages on `main` before them). "Groups" are osv
 alias groups, one per underlying advisory (four later virtualenv advisories were cleared by a
 scoped follow-up to 21.14.7, three more by a second follow-up to 21.14.12, one black advisory
-by a scoped upgrade to 26.10.1, and three filelock advisories and one more virtualenv advisory by a
-scoped follow-up to filelock 4.2.1 and virtualenv 21.14.13, keeping the count at 0); that document's
-"Advisories" column counts every
-GHSA/PYSEC record separately, so its numbers are larger.
+by a scoped upgrade to 26.10.1, three filelock advisories and one more virtualenv advisory by a
+scoped follow-up to filelock 4.2.1 and virtualenv 21.14.13, and thirty later filelock advisories by
+a scoped follow-up to filelock 4.7.0, keeping the count at 0); that document's "Advisories" column
+counts every GHSA/PYSEC record separately, so its numbers are larger.
 
 When a new advisory appears, handle it with a scoped upgrade PR for the affected package family
 (minimum fixed release, existing tests unchanged). Do not add an exemption to unblock the gate.

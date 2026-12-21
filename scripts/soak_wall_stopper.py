@@ -59,19 +59,23 @@ def _read_mark(path: Path) -> datetime:
 
 
 def _resolve_end(mark: datetime, args: argparse.Namespace) -> datetime:
-    if args.until:
-        return _parse_utc(args.until)
-    if args.wall_seconds is None:
+    until = args.until
+    if isinstance(until, str) and until:
+        return _parse_utc(until)
+    wall_seconds = args.wall_seconds
+    if not isinstance(wall_seconds, int):
         raise SystemExit("pass --wall-seconds or --until")
-    return mark + timedelta(seconds=args.wall_seconds)
+    return mark + timedelta(seconds=wall_seconds)
 
 
 def _resolve_pid(args: argparse.Namespace) -> int:
-    if args.pid is not None:
-        return args.pid
-    if args.pid_file is None:
+    pid = args.pid
+    if isinstance(pid, int):
+        return pid
+    pid_file = args.pid_file
+    if not isinstance(pid_file, Path):
         raise SystemExit("pass --pid or --pid-file")
-    return int(args.pid_file.read_text(encoding="utf-8").strip())
+    return int(pid_file.read_text(encoding="utf-8").strip())
 
 
 def _parse_utc(raw: str) -> datetime:

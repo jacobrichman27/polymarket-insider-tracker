@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
 
 import pytest
@@ -13,6 +14,7 @@ from polymarket_insider_tracker.ingestor.archive.enrichment import (
     ArmContext,
     BudgetLedger,
 )
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import run_hydrate_arm
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import (
     HydrateWalkResult,
@@ -20,6 +22,10 @@ from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import (
 )
 from polymarket_insider_tracker.storage.models import ArchiveWalletModel, EnrichmentWorkItemModel
 from tests.ingestor.featured_enrichment_harness import memory_factory, stamp, trade_row
+
+
+async def _unused_hydrate_json(_path: str, _params: Mapping[str, str]) -> object:
+    raise AssertionError("hydrate json fetch should not run")
 
 
 def _trunc_payload(*, trade_count: int = 49000) -> dict[str, object]:
@@ -89,7 +95,7 @@ async def test_arm_passes_heavy_page_budget_when_prior_truncated(
             trade=trade,
             archive=archive,
             ledger=BudgetLedger.from_settings(archive),
-            fetch_hydrate_json=lambda *_a, **_k: None,  # type: ignore[arg-type]
+            fetch_hydrate_json=_unused_hydrate_json,
             work_trigger=HYDRATE_UPGRADE_TRIGGER,
         )
         status = await run_hydrate_arm(context)
@@ -151,7 +157,7 @@ async def test_insert_time_stays_standard_and_enqueues_hydrate_upgrade(
             trade=trade,
             archive=archive,
             ledger=BudgetLedger.from_settings(archive),
-            fetch_hydrate_json=lambda *_a, **_k: None,  # type: ignore[arg-type]
+            fetch_hydrate_json=_unused_hydrate_json,
             work_trigger="insert_time",
         )
         await run_hydrate_arm(context)
@@ -215,7 +221,7 @@ async def test_arm_keeps_standard_budget_without_truncated_prior(
             trade=trade,
             archive=archive,
             ledger=BudgetLedger.from_settings(archive),
-            fetch_hydrate_json=lambda *_a, **_k: None,  # type: ignore[arg-type]
+            fetch_hydrate_json=_unused_hydrate_json,
         )
         status = await run_hydrate_arm(context)
         assert status == "hit"
@@ -274,7 +280,7 @@ async def test_arm_ignores_heavy_when_disabled_even_if_truncated(
             trade=trade,
             archive=archive,
             ledger=BudgetLedger.from_settings(archive),
-            fetch_hydrate_json=lambda *_a, **_k: None,  # type: ignore[arg-type]
+            fetch_hydrate_json=_unused_hydrate_json,
         )
         await run_hydrate_arm(context)
         assert captured["page_budget"] == 50
@@ -288,7 +294,7 @@ async def test_walk_stays_partial_when_heavy_still_insufficient() -> None:
     """Regression: heavy escalation must not fake hit if pages still bind."""
     calls = {"trades": 0}
 
-    async def fetch(path: str, _params: dict[str, str]) -> object:
+    async def fetch(path: str, _params: Mapping[str, str]) -> object:
         if path.endswith("/user-stats"):
             return {"data": {"trades": 50_000}}
         if path.endswith("/positions"):
@@ -317,7 +323,7 @@ async def test_truncated_prior_rewalk_persists_new_dim() -> None:
     engine, factory, _ = await memory_factory()
     ts = stamp()
 
-    async def fetch(path: str, _params: dict[str, str]) -> object:
+    async def fetch(path: str, _params: Mapping[str, str]) -> object:
         if path.endswith("/user-stats"):
             return {"data": {"trades": 2}}
         if path.endswith("/positions"):
@@ -373,6 +379,8 @@ async def test_truncated_prior_rewalk_persists_new_dim() -> None:
         )
         assert len(rows) == 2
         assert rows[-1].wallet_hydrate_status == "hit"
-        assert rows[-1].payload["truncated"] is False
+        payload = json_object(rows[-1].payload)
+        assert payload is not None
+        assert payload["truncated"] is False
         assert rows[-1].lifetime_is_first_trade is False
     await engine.dispose()

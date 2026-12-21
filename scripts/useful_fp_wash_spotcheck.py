@@ -9,6 +9,10 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from polymarket_insider_tracker.storage.models import TradeFeaturesModel
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -69,16 +73,18 @@ async def _query_summary(database_url: str) -> str:
         await engine.dispose()
 
 
-async def _sample_feature_rows(factory: object, model: object) -> list[object]:
+async def _sample_feature_rows(
+    factory: async_sessionmaker[AsyncSession], model: type[TradeFeaturesModel]
+) -> list[TradeFeaturesModel]:
     from sqlalchemy import select, text
 
-    async with factory() as session:  # type: ignore[operator]
+    async with factory() as session:
         await session.execute(text("SELECT 1"))
-        result = await session.execute(select(model).limit(50))  # type: ignore[arg-type]
+        result = await session.execute(select(model).limit(50))
         return list(result.scalars().all())
 
 
-def _payload_counts(rows: list[object]) -> str:
+def _payload_counts(rows: list[TradeFeaturesModel]) -> str:
     with_useful = sum(1 for row in rows if _has_key(row, "useful"))
     with_core = sum(1 for row in rows if _has_key(row, "core"))
     return f"sampled={len(rows)} useful={with_useful} core={with_core}"

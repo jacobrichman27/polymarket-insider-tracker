@@ -12,6 +12,15 @@ from prometheus_client import Counter, Gauge
 
 from polymarket_insider_tracker.ingestor.health import ComponentStatus
 
+
+def _empty_counts() -> dict[str, int]:
+    return {}
+
+
+def _empty_attempt_flags() -> list[tuple[float, bool, bool]]:
+    return []
+
+
 __all__ = [
     "EnrichmentHealthSignals",
     "enrichment_health",
@@ -77,8 +86,8 @@ class EnrichmentHealthSignals:
     recent_enqueue_error_at: float | None = None
     attempt_count: int = 0
     enqueue_error_count: int = 0
-    unexpected_counts: dict[str, int] = field(default_factory=dict[str, int])
-    _attempt_flags: list[tuple[float, bool, bool]] = field(default_factory=list)
+    unexpected_counts: dict[str, int] = field(default_factory=_empty_counts)
+    _attempt_flags: list[tuple[float, bool, bool]] = field(default_factory=_empty_attempt_flags)
     # (stamp, markets_failed, any_skipped_budget)
 
     def record_loop_error(self, *, now: float | None = None) -> None:

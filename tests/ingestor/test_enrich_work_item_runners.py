@@ -21,6 +21,7 @@ from polymarket_insider_tracker.ingestor.archive.enrichment_arms import (
     materialize_fully_enriched_after_arms,
 )
 from polymarket_insider_tracker.ingestor.archive.funding_sync import FundingLookupResult
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.ingestor.archive.receipt_decode import ORDER_FILLED_V2_TOPIC0
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import HydrateWalkResult
 from polymarket_insider_tracker.storage.models import (
@@ -233,12 +234,32 @@ async def test_enrich_work_item_writes_fully_enriched_after_arms() -> None:
         )
         by_contract = {row.order_as_of_contract: row for row in rows}
         assert set(by_contract) == {"live_as_of", "fully_enriched"}
-        live_core = by_contract["live_as_of"].payload["core"]["fields"]
-        fully_core = by_contract["fully_enriched"].payload["core"]["fields"]
+        live_core = _core_fields(by_contract["live_as_of"].payload)
+        fully_core = _core_fields(by_contract["fully_enriched"].payload)
         assert live_core["funding_lookup_status"] in {None, "not_attempted"}
         assert fully_core["funding_lookup_status"] == "miss"
         assert fully_core["wallet_hydrate_status"] == "miss"
     await engine.dispose()
+
+
+def _core_fields(payload: object) -> dict[str, object]:
+    mapping = json_object(payload)
+    assert mapping is not None
+    core = json_object(mapping.get("core"))
+    assert core is not None
+    fields = json_object(core.get("fields"))
+    assert fields is not None
+    return fields
+
+
+def _useful_field_status(payload: object, field: str) -> object:
+    mapping = json_object(payload)
+    assert mapping is not None
+    useful = json_object(mapping.get("useful"))
+    assert useful is not None
+    status = json_object(useful.get("field_status"))
+    assert status is not None
+    return status[field]
 
 
 def _hit_payload() -> dict[str, object]:
@@ -335,9 +356,7 @@ async def test_hydrate_upgrade_rewrites_fully_enriched_useful() -> None:
                 )
             )
         ).scalar_one()
-        assert first_fe.payload["useful"]["field_status"]["lifetime_is_first_trade"] == (
-            "gated_hydrate"
-        )
+        assert _useful_field_status(first_fe.payload, "lifetime_is_first_trade") == "gated_hydrate"
 
         # Prefer a later hit dim over the truncated partial from insert_time
         # (partial known_at uses wall-clock now during the arm walk).
@@ -387,13 +406,11 @@ async def test_hydrate_upgrade_rewrites_fully_enriched_useful() -> None:
         by_contract = {row.order_as_of_contract: row for row in rows}
         assert len(rows) == 2
         assert (
-            by_contract["fully_enriched"].payload["useful"]["field_status"][
-                "lifetime_is_first_trade"
-            ]
+            _useful_field_status(by_contract["fully_enriched"].payload, "lifetime_is_first_trade")
             == "ok"
         )
         assert (
-            by_contract["live_as_of"].payload["useful"]["field_status"]["lifetime_is_first_trade"]
+            _useful_field_status(by_contract["live_as_of"].payload, "lifetime_is_first_trade")
             == "gated_hydrate"
         )
     await engine.dispose()

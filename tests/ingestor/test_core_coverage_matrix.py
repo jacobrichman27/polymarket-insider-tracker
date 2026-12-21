@@ -24,6 +24,8 @@ def test_matrix_exact_cover_of_data_md_core() -> None:
     matrix_fields = {row.field_id for row in rows}
     assert_exact_cover(data_fields=data_fields, matrix_fields=matrix_fields)
     assert len(rows) == len(data_fields)
+    assert all(row.storage_grain for row in rows)
+    assert all(row.partial_null_rule for row in rows)
 
 
 def test_close_rule_helper_accepts_only_locked_readiness() -> None:

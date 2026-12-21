@@ -35,7 +35,7 @@ async def test_collect_priority_skips_size_anomaly_detector() -> None:
 
     from polymarket_insider_tracker.ingestor.models import TradeEvent
 
-    result, error = await pipeline._detect_size_anomaly(  # noqa: SLF001
+    result, error = await pipeline.detect_size_anomaly(  # noqa: SLF001
         cast(TradeEvent, object()),  # unused when collect priority short-circuits
         datetime.now(UTC),
         cast(Any, installed),

@@ -24,9 +24,11 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import text
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from polymarket_insider_tracker.ingestor.archive.gamma_market_fields import gamma_series_slug
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.ingestor.archive.markets import append_market_version
 from polymarket_insider_tracker.storage.database import create_async_db_engine
 from polymarket_insider_tracker.storage.repos import MarketsRepository
@@ -54,15 +56,24 @@ _UPDATE_SERIES = text("""
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(list(argv) if argv is not None else None)
-    if not args.i_am_using_disposable_db:
-        return _fail("refusing: pass --i-am-using-disposable-db after confirming scratch Postgres")
-    url = args.database_url or os.environ.get("DATABASE_URL", "")
-    if not url:
-        return _fail("DATABASE_URL / --database-url required")
+    url = _validated_database_url(args)
+    if url is None:
+        return 2
     mode = "append" if args.append else "in_place"
     if args.dry_run:
         return asyncio.run(_dry(url, limit=args.limit, mode=mode))
     return asyncio.run(_run(url, limit=args.limit, mode=mode))
+
+
+def _validated_database_url(args: argparse.Namespace) -> str | None:
+    if not args.i_am_using_disposable_db:
+        _fail("refusing: pass --i-am-using-disposable-db after confirming scratch Postgres")
+        return None
+    url = args.database_url or os.environ.get("DATABASE_URL", "")
+    if not url:
+        _fail("DATABASE_URL / --database-url required")
+        return None
+    return url
 
 
 async def _dry(database_url: str, *, limit: int, mode: str) -> int:
@@ -104,7 +115,7 @@ async def _candidates(session: AsyncSession, *, limit: int) -> list[dict[str, An
     out: list[dict[str, Any]] = []
     for row in rows:
         raw = row["raw_market_json"]
-        slug = gamma_series_slug(raw if isinstance(raw, dict) else None)
+        slug = gamma_series_slug(json_object(raw))
         if slug is None:
             continue
         item = dict(row)
@@ -122,7 +133,7 @@ async def _update_one(session: AsyncSession, row: Mapping[str, Any]) -> bool:
             "known_at": row["known_at"],
         },
     )
-    return bool(result.rowcount)
+    return _updated(result)
 
 
 async def _append_one(session: AsyncSession, row: Mapping[str, Any]) -> bool:
@@ -165,6 +176,10 @@ def _parser() -> argparse.ArgumentParser:
         help="Append known_at=now() versions instead of in-place extract fix",
     )
     return parser
+
+
+def _updated(result: object) -> bool:
+    return isinstance(result, CursorResult) and int(result.rowcount or 0) > 0
 
 
 def _fail(message: str) -> int:

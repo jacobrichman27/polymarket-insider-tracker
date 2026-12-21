@@ -14,9 +14,8 @@ import argparse
 import asyncio
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
-from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -51,7 +50,9 @@ async def _run(database_url: str, *, limit: int, dry_run: bool) -> int:
     factory = async_sessionmaker(engine, expire_on_commit=False)
     try:
         async with factory() as session:
-            rows = list((await session.execute(_SELECT, {"limit_n": limit})).all())
+            rows = [
+                dict(row) for row in (await session.execute(_SELECT, {"limit_n": limit})).mappings()
+            ]
             if dry_run:
                 print(f"dry_run would reset+requeue {len(rows)} rows")
                 return 0
@@ -64,7 +65,7 @@ async def _run(database_url: str, *, limit: int, dry_run: bool) -> int:
         await engine.dispose()
 
 
-async def _reset_rows(session: AsyncSession, rows: Sequence[Any]) -> int:
+async def _reset_rows(session: AsyncSession, rows: Sequence[Mapping[str, object]]) -> int:
     count = 0
     for observation_id, trade_ts in (_row_ids(row) for row in rows):
         trade = await session.get(
@@ -83,7 +84,7 @@ async def _reset_rows(session: AsyncSession, rows: Sequence[Any]) -> int:
     return count
 
 
-async def _enqueue(session: AsyncSession, rows: Sequence[Any]) -> int:
+async def _enqueue(session: AsyncSession, rows: Sequence[Mapping[str, object]]) -> int:
     archive = ArchiveSettings()
     repo = FeaturingEnrichmentRepository(session)
     now = datetime.now(UTC)
@@ -100,9 +101,11 @@ async def _enqueue(session: AsyncSession, rows: Sequence[Any]) -> int:
     return queued
 
 
-def _row_ids(row: Any) -> tuple[str, datetime]:
-    observation_id = row[0] if isinstance(row, tuple) else row.observation_id
-    trade_ts = row[1] if isinstance(row, tuple) else row.trade_ts
+def _row_ids(row: Mapping[str, object]) -> tuple[str, datetime]:
+    observation_id = row["observation_id"]
+    trade_ts = row["trade_ts"]
+    if not isinstance(trade_ts, datetime):
+        raise TypeError("trade_ts must be a datetime")
     return str(observation_id), trade_ts
 
 

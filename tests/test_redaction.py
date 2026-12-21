@@ -384,7 +384,7 @@ class TestAmbiguousUrlShapes:
 
     def test_fable_exact_probes_in_text(self) -> None:
         message = (
-            "x https://rpc.example/v2/KEY@prod y " "(wss://https://user:PW@meta.example/v2/KEY) z"
+            "x https://rpc.example/v2/KEY@prod y (wss://https://user:PW@meta.example/v2/KEY) z"
         )
 
         redacted = redact_text(message)
@@ -1566,9 +1566,7 @@ class TestCredentialComponentDerivation:
         assert lengths == sorted(lengths, reverse=True)
 
     def test_masking_covers_decoded_and_query_value_echoes(self) -> None:
-        url = (
-            "https://discord.invalid/api/webhooks/1/%52EST-PATH-SECRET" "?token=QUERY-VALUE-SECRET"
-        )
+        url = "https://discord.invalid/api/webhooks/1/%52EST-PATH-SECRET?token=QUERY-VALUE-SECRET"
 
         masked = redact_text_with_secrets(
             "echo REST-PATH-SECRET and QUERY-VALUE-SECRET back",
@@ -1836,9 +1834,7 @@ class TestAdjacentSinkRedaction:
     ) -> None:
         from polymarket_insider_tracker.redaction import redact_text
 
-        failure = RuntimeError(
-            "could not connect to " f"postgresql://tracker:{MAIN_SECRET}@db:5432/x"
-        )
+        failure = RuntimeError(f"could not connect to postgresql://tracker:{MAIN_SECRET}@db:5432/x")
         failure.__cause__ = ValueError(f"inner https://rpc.internal/v2/{MAIN_SECRET}")
 
         code, output = await _run_pipeline_with_failing_redis(caplog, monkeypatch, failure)

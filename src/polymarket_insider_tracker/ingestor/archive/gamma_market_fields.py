@@ -2,26 +2,28 @@
 
 from __future__ import annotations
 
-from typing import Any
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 
 __all__ = ["gamma_series_slug"]
 
 
-def gamma_series_slug(raw: dict[str, Any] | None) -> str | None:
+def gamma_series_slug(raw: object | None) -> str | None:
     """Resolve series slug from top-level or nested ``events[0]`` Gamma fields."""
-    if not isinstance(raw, dict):
+    mapping = json_object(raw)
+    if mapping is None:
         return None
-    top = _text(raw.get("seriesSlug")) or _text(raw.get("series_slug"))
+    top = _text(mapping.get("seriesSlug")) or _text(mapping.get("series_slug"))
     if top is not None:
         return top
-    return _series_from_events(raw.get("events"))
+    return _series_from_events(mapping.get("events"))
 
 
 def _series_from_events(events: object) -> str | None:
-    if not isinstance(events, list) or not events:
+    items = json_array(events)
+    if items is None or not items:
         return None
-    first = events[0]
-    if not isinstance(first, dict):
+    first = json_object(items[0])
+    if first is None:
         return None
     nested = _text(first.get("seriesSlug")) or _text(first.get("series_slug"))
     if nested is not None:
@@ -30,10 +32,11 @@ def _series_from_events(events: object) -> str | None:
 
 
 def _series_list_slug(series: object) -> str | None:
-    if not isinstance(series, list) or not series:
+    items = json_array(series)
+    if items is None or not items:
         return None
-    entry = series[0]
-    if not isinstance(entry, dict):
+    entry = json_object(items[0])
+    if entry is None:
         return None
     return _text(entry.get("slug"))
 

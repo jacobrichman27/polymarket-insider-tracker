@@ -16,6 +16,11 @@ from polymarket_insider_tracker.ingestor.archive.fingerprint import (
 )
 from polymarket_insider_tracker.ingestor.archive.signed_flow_kpi import classify_disagreement
 
+
+def _empty_notes() -> list[str]:
+    return []
+
+
 __all__ = [
     "AuditCohortReport",
     "TradeAuditRow",
@@ -55,7 +60,7 @@ class AuditCohortReport:
     strong_fingerprint_rows: int
     weak_fingerprint_rows: int
     multi_maker_tx_token_groups: int
-    notes: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=_empty_notes)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
