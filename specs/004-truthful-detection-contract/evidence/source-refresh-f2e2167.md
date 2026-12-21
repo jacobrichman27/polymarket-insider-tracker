@@ -278,3 +278,15 @@ on (landed with slice `006` / A1 on `main` `a99672f`, hash was not re-pinned the
 threshold, literal, ordering or persisted assessment value changes. The `pipeline.py` hash was
 re-pinned from the output of `check_source_hashes` during `007-featured-enrichment` local
 `quality.verify`; every other hash and every other evidence file is unchanged.
+
+## Twentieth refresh: required-gate typing seams + FundingChain.scan_incomplete pin; no scoring change (2026-12-21)
+
+`base_commit` moves to `0fa9565` (`origin/main` tip for the quality-required-gates repair).
+`pipeline.py` gains `AsyncSessionHost` / `FundingChainTracer` Protocols, public
+`bind_session_host` / `bind_funding_tracer` / `persist_wallet_and_funding` /
+`detect_size_anomaly` seams, and session-host indirection for wallet/funding persistence so
+strict mypy/Pyright and Relentless coverage can see the abstract members. Scoring rules,
+thresholds, literals, detector ordering and persisted assessment values are unchanged.
+`profiler/models.py` re-pins the additive `FundingChain.scan_incomplete` field already on
+`main` from slice 010 (`e7fad36`); that field is not on the score path. Hashes for those two
+files were re-pinned from `check_source_hashes`; every other hash is unchanged.

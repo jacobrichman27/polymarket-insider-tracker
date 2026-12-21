@@ -284,38 +284,6 @@ class FundingTracer:
             )
             return None
 
-    async def _get_transfer_logs(
-        self,
-        to_address: str,
-        token_address: str,
-        limit: int = 10,
-        from_block: int | str = 0,
-        to_block: int | str = "latest",
-    ) -> list[dict[str, object]]:
-        """Get ERC20 Transfer event logs.
-
-        Delegates to the shared provider-safe chunk walker; see
-        :class:`polymarket_insider_tracker.profiler._funding_rpc.TransferLogScanner`.
-
-        Args:
-            to_address: Filter by recipient address.
-            token_address: ERC20 token contract address.
-            limit: Maximum logs to return.
-            from_block: Starting block number (0 means
-                ``latest - max_lookback_blocks``).
-            to_block: Ending block number ("latest" resolves to current head).
-
-        Returns:
-            List of log dictionaries, oldest first, capped at ``limit``.
-        """
-        return await self._log_scanner.get_transfer_logs(
-            to_address=to_address,
-            token_address=token_address,
-            limit=limit,
-            from_block=from_block,
-            to_block=to_block,
-        )
-
     async def _log_to_funding_transfer(
         self,
         log: Mapping[str, object],

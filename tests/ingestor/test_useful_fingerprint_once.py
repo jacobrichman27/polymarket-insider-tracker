@@ -38,7 +38,5 @@ def test_shared_strong_fingerprint_counts_once() -> None:
             strength="strong",
         ),
     ]
-    result = produce_market_count_useful(
-        trade_ts=now, notional_usdc=Decimal("1"), priors=priors
-    )
+    result = produce_market_count_useful(trade_ts=now, notional_usdc=Decimal("1"), priors=priors)
     assert result.values["trades_10m"] == 1

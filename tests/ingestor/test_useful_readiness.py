@@ -23,13 +23,9 @@ def test_lambda_gate() -> None:
 
 
 def test_funding_cluster_fail_closed() -> None:
-    miss = useful_funding_cluster_ready(
-        exact_external_funder=False, protocol_only_inbound=False
-    )
+    miss = useful_funding_cluster_ready(exact_external_funder=False, protocol_only_inbound=False)
     assert miss.ready is False
-    protocol = useful_funding_cluster_ready(
-        exact_external_funder=False, protocol_only_inbound=True
-    )
+    protocol = useful_funding_cluster_ready(exact_external_funder=False, protocol_only_inbound=True)
     assert protocol.reason == "gated_funding_cluster"
 
 
@@ -42,6 +38,4 @@ def test_hydrate_and_identity_gates() -> None:
 
 def test_core_readiness_unchanged_helper() -> None:
     assert core_readiness_unchanged_by_useful(core_ready_before=True, core_ready_after=True)
-    assert not core_readiness_unchanged_by_useful(
-        core_ready_before=True, core_ready_after=False
-    )
+    assert not core_readiness_unchanged_by_useful(core_ready_before=True, core_ready_after=False)

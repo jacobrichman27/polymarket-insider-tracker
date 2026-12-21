@@ -350,7 +350,7 @@ def _tape_issue(row: Mapping[str, Any]) -> dict[str, Any] | None:
 def _fetch(engine: Engine, statement: Any, params: Mapping[str, Any]) -> list[dict[str, Any]]:
     with engine.connect() as conn:
         result = conn.execute(statement, dict(params))
-        return [dict(row._mapping) for row in result]
+        return [dict(row) for row in result.mappings()]
 
 
 def _write_receipt(report: dict[str, Any]) -> Path:

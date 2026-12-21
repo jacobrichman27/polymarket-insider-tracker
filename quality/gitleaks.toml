@@ -17,3 +17,9 @@ paths = [
   '^coverage/',
   '(^|/)__pycache__/',
 ]
+
+[[allowlists]]
+description = "A-003 weak-collision forensic dump: hex digests false-positive as generic-api-key"
+paths = [
+  '.*weak-collision-a003-20261129\.json$',
+]

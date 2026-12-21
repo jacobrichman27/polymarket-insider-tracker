@@ -21,10 +21,17 @@ __all__ = [
 
 
 class TapeOrdered(Protocol):
-    trade_ts: datetime
-    observation_id: str
-    block_number: int | None
-    log_index: int | None
+    @property
+    def trade_ts(self) -> datetime: ...
+
+    @property
+    def observation_id(self) -> str: ...
+
+    @property
+    def block_number(self) -> int | None: ...
+
+    @property
+    def log_index(self) -> int | None: ...
 
 
 T = TypeVar("T", bound=TapeOrdered)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import Select, select
@@ -9,6 +10,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.storage.models import ProxyFundingModel
 
 __all__ = [
@@ -42,9 +44,10 @@ def exact_funder_cohort_sync(conn: _SyncConn, *, funder: str, trade_ts: datetime
 
 
 def payload_first_funder(payload: object | None) -> str | None:
-    if not isinstance(payload, dict):
+    mapping = json_object(payload)
+    if mapping is None:
         return None
-    raw = payload.get("first_funder")
+    raw = mapping.get("first_funder")
     if not isinstance(raw, str):
         return None
     text = raw.strip().lower()
@@ -52,7 +55,7 @@ def payload_first_funder(payload: object | None) -> str | None:
 
 
 def _cohort_from_rows(
-    rows: list[ProxyFundingModel], *, funder: str, trade_ts: datetime
+    rows: Sequence[ProxyFundingModel], *, funder: str, trade_ts: datetime
 ) -> list[str]:
     want = funder.strip().lower()
     return [
@@ -62,7 +65,7 @@ def _cohort_from_rows(
     ]
 
 
-def _latest_by_wallet(rows: list[ProxyFundingModel]) -> dict[str, ProxyFundingModel]:
+def _latest_by_wallet(rows: Sequence[ProxyFundingModel]) -> dict[str, ProxyFundingModel]:
     latest: dict[str, ProxyFundingModel] = {}
     for row in rows:
         if row.proxy_wallet in latest:
@@ -83,9 +86,10 @@ def _event_before_trade(payload: object | None, trade_ts: datetime) -> bool:
 
 
 def _parse_funded_at(payload: object | None) -> datetime | None:
-    if not isinstance(payload, dict):
+    mapping = json_object(payload)
+    if mapping is None:
         return None
-    raw = payload.get("first_funded_at")
+    raw = mapping.get("first_funded_at")
     if not isinstance(raw, str) or not raw:
         return None
     try:

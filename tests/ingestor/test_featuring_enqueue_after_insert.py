@@ -21,7 +21,7 @@ from tests.ingestor.featured_enrichment_harness import (
 )
 
 
-def _observation(*, size: str, market: str = "cond-1") -> TradeObservation:
+def observation(*, size: str, market: str = "cond-1") -> TradeObservation:
     now = int(datetime(2026, 11, 25, 12, 0, 0, tzinfo=UTC).timestamp())
     parsed = parse_trade_row(
         provider_row(timestamp=now, size=size, price="0.55", market=market, transaction=9),
@@ -34,7 +34,7 @@ def _observation(*, size: str, market: str = "cond-1") -> TradeObservation:
 @pytest.mark.asyncio
 async def test_eligible_enqueues_work_item() -> None:
     engine, factory, db = await memory_factory()
-    obs = _observation(size="10000")
+    obs = observation(size="10000")
     ts = obs.event.timestamp
     async with factory() as session:
         session.add(market_row(condition_id=obs.event.market_id, known_at=ts - timedelta(hours=1)))
@@ -63,7 +63,7 @@ async def test_eligible_enqueues_work_item() -> None:
 @pytest.mark.asyncio
 async def test_legacy_policy_version_treated_as_unknown() -> None:
     engine, factory, db = await memory_factory()
-    obs = _observation(size="10000")
+    obs = observation(size="10000")
     ts = obs.event.timestamp
     async with factory() as session:
         session.add(
@@ -96,7 +96,7 @@ async def test_legacy_policy_version_treated_as_unknown() -> None:
 @pytest.mark.asyncio
 async def test_ineligible_does_not_enqueue() -> None:
     engine, factory, db = await memory_factory()
-    obs = _observation(size="1")
+    obs = observation(size="1")
     ts = obs.event.timestamp
     async with factory() as session:
         session.add(market_row(condition_id=obs.event.market_id, known_at=ts - timedelta(hours=1)))
@@ -130,10 +130,10 @@ async def test_enqueue_error_increments_metric(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(featuring_mod, "enqueue_after_insert", _boom)
     health = enrichment_health()
     before = health.enqueue_error_count
-    obs = _observation(size="10000")
+    obs = observation(size="10000")
     archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
-    engine, factory, db = await memory_factory()
-    await featuring_mod._run_scheduled_enqueue(db, observation=obs, archive=archive)
+    engine, _factory, db = await memory_factory()
+    await featuring_mod.run_scheduled_enqueue(db, observation=obs, archive=archive)
     assert health.enqueue_error_count > before
     assert health.evaluate().status == "degraded"
     await engine.dispose()

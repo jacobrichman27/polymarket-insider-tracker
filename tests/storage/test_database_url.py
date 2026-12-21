@@ -118,8 +118,7 @@ def test_safe_rendering_masks_credentials_and_path_under_central_policy() -> Non
     secret = "never-render-this"
     query_secret = "never-render-this-query"
     source = (
-        f"postgresql+psycopg://tracker:{secret}@localhost:5432/research"
-        f"?sslpassword={query_secret}"
+        f"postgresql+psycopg://tracker:{secret}@localhost:5432/research?sslpassword={query_secret}"
     )
 
     rendered = module.render_database_url_safe(source)

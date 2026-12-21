@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Generator
+from collections.abc import Awaitable, Generator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from eth_typing import ChecksumAddress
+from eth_typing import ChecksumAddress, HexStr
 from web3 import AsyncWeb3
 from web3.exceptions import Web3Exception
 from web3.types import FilterParams
@@ -209,17 +209,17 @@ class FakeEth:
         if self._always_fail or self.call_count <= self._fail_count:
             raise Web3Exception("RPC error")
 
-    async def get_transaction_count(self, account: str) -> int:
+    async def get_transaction_count(self, account: ChecksumAddress) -> int:
         _ = account
         self._count_call()
         return self._transaction_count
 
-    async def get_balance(self, account: str) -> int:
+    async def get_balance(self, account: ChecksumAddress) -> int:
         _ = account
         self._count_call()
         return self._balance_wei
 
-    async def get_block(self, block_identifier: Any) -> dict[str, Any]:
+    async def get_block(self, block_identifier: int) -> Mapping[str, object]:
         _ = block_identifier
         self._count_call()
         if self._block_lookup_fails:
@@ -234,17 +234,27 @@ class FakeEth:
         self._count_call()
         return self._block_number
 
-    def contract(self, address: ChecksumAddress, **kwargs: Any) -> object:
+    def contract(self, address: ChecksumAddress, **kwargs: object) -> object:
         _ = (address, kwargs)
         if self._contract_proxy is not None:
             return self._contract_proxy
         return FakeContract(self._token_balance, self._token_balance_fails)
 
-    async def get_logs(self, filter_params: FilterParams) -> list[dict[str, Any]]:
+    async def get_logs(self, filter_params: FilterParams) -> Sequence[Mapping[str, object]]:
         self._count_call()
         if self._logs is None:
             return []
         return await self._logs(filter_params)
+
+    async def get_code(self, account: ChecksumAddress, block_identifier: int) -> bytes:
+        _ = (account, block_identifier)
+        self._count_call()
+        return b""
+
+    async def get_transaction(self, transaction_hash: HexStr) -> Mapping[str, object]:
+        _ = transaction_hash
+        self._count_call()
+        return {}
 
 
 class FakeAsyncWeb3:

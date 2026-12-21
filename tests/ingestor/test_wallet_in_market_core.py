@@ -60,6 +60,25 @@ def test_fills_and_avg_entry_and_rank() -> None:
     assert result.field_status["avg_entry_price"] == FIELD_OK
 
 
+def test_wallet_entry_rank_ignores_other_side_first_entries() -> None:
+    subject = _fill(minutes=10, obs="obs-2", price="0.50", size="10", block=2)
+    earlier = _fill(minutes=0, obs="obs-1", price="0.40", size="10", block=1)
+    other_side = _fill(
+        minutes=1, obs="obs-s", wallet="w2", side="SELL", price="0.45", size="5", block=1
+    )
+    result = produce_wallet_in_market_core(
+        WalletInMarketInputs(
+            subject_wallet="w1",
+            subject_token_id="tok",
+            subject_side="BUY",
+            subject_observation_id="obs-2",
+            wallet_fills=[earlier, subject],
+            side_first_entries=[other_side, earlier],
+        )
+    )
+    assert result.values["wallet_entry_rank"] == 1
+
+
 def test_sell_to_flat_nulls_avg_entry() -> None:
     buy = _fill(minutes=0, obs="b", price="0.40", size="10", block=1)
     sell = _fill(minutes=1, obs="s", side="SELL", price="0.50", size="10", block=2)

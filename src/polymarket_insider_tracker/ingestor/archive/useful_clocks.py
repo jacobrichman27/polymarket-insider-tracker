@@ -62,9 +62,7 @@ def _is_off_hours(*, hour: int, weekday: int) -> bool:
     return hour >= _OFF_HOURS_START or hour < _OFF_HOURS_END
 
 
-def _secs_since_open(
-    trade_ts: datetime, market_open_ts: datetime | None
-) -> tuple[int | None, str]:
+def _secs_since_open(trade_ts: datetime, market_open_ts: datetime | None) -> tuple[int | None, str]:
     if market_open_ts is None:
         return None, "market_open_missing"
     delta = trade_ts - market_open_ts

@@ -26,7 +26,8 @@ class _FakeScanner:
         self.calls += 1
         return self.head, self.head_ts
 
-    async def has_code(self, _address: str, block_number: int) -> bool | None:
+    async def has_code(self, address: str, block_number: int) -> bool | None:
+        _ = address
         self.calls += 1
         return block_number >= self.code_from
 
@@ -41,9 +42,7 @@ async def test_resolve_wallet_created_at_binsearch() -> None:
     ledger = BudgetLedger.from_settings(
         ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_ENRICHMENT_RPC_CAP=64)
     )
-    result = await resolve_wallet_created_at(
-        scanner, proxy_wallet=_PROXY, ledger=ledger
-    )
+    result = await resolve_wallet_created_at(scanner, proxy_wallet=_PROXY, ledger=ledger)
     assert result.creation_block == 400
     assert result.wallet_created_at == datetime.fromtimestamp(
         scanner.head_ts - (1000 - 400) * 2, tz=UTC
@@ -58,9 +57,7 @@ async def test_resolve_rejects_invalid_address_without_rpc() -> None:
     ledger = BudgetLedger.from_settings(
         ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_ENRICHMENT_RPC_CAP=64)
     )
-    result = await resolve_wallet_created_at(
-        scanner, proxy_wallet="not-an-address", ledger=ledger
-    )
+    result = await resolve_wallet_created_at(scanner, proxy_wallet="not-an-address", ledger=ledger)
     assert result.wallet_created_at is None
     assert result.reason == "invalid_address"
     assert scanner.calls == 0
@@ -81,9 +78,7 @@ async def test_resolve_checksums_mixed_case_proxy() -> None:
     ledger = BudgetLedger.from_settings(
         ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_ENRICHMENT_RPC_CAP=64)
     )
-    result = await resolve_wallet_created_at(
-        scanner, proxy_wallet=mixed, ledger=ledger
-    )
+    result = await resolve_wallet_created_at(scanner, proxy_wallet=mixed, ledger=ledger)
     from polymarket_insider_tracker.ingestor.archive.evm_ids import checksum_evm_address
 
     assert result.reason == "code_binsearch"
@@ -99,9 +94,7 @@ async def test_resolve_stops_when_rpc_budget_exhausted() -> None:
     ledger = BudgetLedger.from_settings(
         ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_ENRICHMENT_RPC_CAP=2)
     )
-    result = await resolve_wallet_created_at(
-        scanner, proxy_wallet=_PROXY, ledger=ledger
-    )
+    result = await resolve_wallet_created_at(scanner, proxy_wallet=_PROXY, ledger=ledger)
     assert result.wallet_created_at is None
     assert result.reason in {
         "rpc_budget",

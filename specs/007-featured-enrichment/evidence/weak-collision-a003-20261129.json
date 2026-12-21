@@ -37,18 +37,18 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0x6811f6262a470f044b592c33ef8a240c64acb88d12725f7363e4c550c70eb106",
       "tx_count": 1,
       "wallet_count": 5,
       "wallets_prefix": [
-        "0x27ecc8aa\u2026",
-        "0x2f5ad2d3\u2026",
-        "0x5197de93\u2026",
-        "0xc75643ac\u2026",
-        "0xeaba88fd\u2026"
+        "0x27ecc8aa…",
+        "0x2f5ad2d3…",
+        "0x5197de93…",
+        "0xc75643ac…",
+        "0xeaba88fd…"
       ],
-      "weak_key": "a00637e17019f02af4e6cf3d06a9756fa46436febfef2bb67529a9f0d5b60e4a"
+      "weak_fingerprint": "a00637e17019f02af4e6cf3d06a9756fa46436febfef2bb67529a9f0d5b60e4a"
     },
     {
       "all_have_log_index": true,
@@ -85,17 +85,17 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0x3951a5609e7f443a4fbbf2f26f2173b15c6ca9967aa97c559281022d2deab4bc",
       "tx_count": 1,
       "wallet_count": 4,
       "wallets_prefix": [
-        "0x01396c8b\u2026",
-        "0x27ecc8aa\u2026",
-        "0x2f5ad2d3\u2026",
-        "0x5197de93\u2026"
+        "0x01396c8b…",
+        "0x27ecc8aa…",
+        "0x2f5ad2d3…",
+        "0x5197de93…"
       ],
-      "weak_key": "70a8f7e52c56794734a8bff9994fafeef563c18ea0ac39f0ef2b3a274639aee5"
+      "weak_fingerprint": "70a8f7e52c56794734a8bff9994fafeef563c18ea0ac39f0ef2b3a274639aee5"
     },
     {
       "all_have_log_index": true,
@@ -132,17 +132,17 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0xcd797a253ab55be2992c7951bd7818633acef65ed3c3469e57ca93143b1b8f8d",
       "tx_count": 1,
       "wallet_count": 4,
       "wallets_prefix": [
-        "0x27ecc8aa\u2026",
-        "0x5197de93\u2026",
-        "0xc75643ac\u2026",
-        "0xeaba88fd\u2026"
+        "0x27ecc8aa…",
+        "0x5197de93…",
+        "0xc75643ac…",
+        "0xeaba88fd…"
       ],
-      "weak_key": "1e8a682a0b7322d61b2776111d63fd4c01ac5e547f1d83bd23971a3ac738e143"
+      "weak_fingerprint": "1e8a682a0b7322d61b2776111d63fd4c01ac5e547f1d83bd23971a3ac738e143"
     },
     {
       "all_have_log_index": true,
@@ -179,17 +179,17 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0x2c997dcdb818bec7b6b31929fd0d7dd0239eccc77007a3bb2f1532a90e3bf8aa",
       "tx_count": 1,
       "wallet_count": 4,
       "wallets_prefix": [
-        "0x27ecc8aa\u2026",
-        "0x2f5ad2d3\u2026",
-        "0x5197de93\u2026",
-        "0xeaba88fd\u2026"
+        "0x27ecc8aa…",
+        "0x2f5ad2d3…",
+        "0x5197de93…",
+        "0xeaba88fd…"
       ],
-      "weak_key": "760f852ea1304cf9a55a295e50e1c5cce7ac74af0602828a54b5896a6a5c8812"
+      "weak_fingerprint": "760f852ea1304cf9a55a295e50e1c5cce7ac74af0602828a54b5896a6a5c8812"
     },
     {
       "all_have_log_index": true,
@@ -224,16 +224,16 @@
         "100.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "1087211846590436\u2026",
+      "token_id_prefix": "1087211846590436…",
       "transaction_hash": "0x68e55ae8f82138de0d596b8307d52ecf0a95538bfddae020238e2a2ce990a27f",
       "tx_count": 1,
       "wallet_count": 3,
       "wallets_prefix": [
-        "0x0ac250c1\u2026",
-        "0x7fb88c72\u2026",
-        "0x9e8ad9ab\u2026"
+        "0x0ac250c1…",
+        "0x7fb88c72…",
+        "0x9e8ad9ab…"
       ],
-      "weak_key": "2ede46ff2fc3034607a4697c1c1e2b41140d8ab620ca51600c943ca2e2c985d3"
+      "weak_fingerprint": "2ede46ff2fc3034607a4697c1c1e2b41140d8ab620ca51600c943ca2e2c985d3"
     },
     {
       "all_have_log_index": true,
@@ -266,15 +266,15 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0xb94b7d69308efdd5f70901b6cd76788eb0af2db80773d8718ed0f1d76c1bc83d",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x2f5ad2d3\u2026",
-        "0x5197de93\u2026"
+        "0x2f5ad2d3…",
+        "0x5197de93…"
       ],
-      "weak_key": "271fd8022397dec8d391c47d43968f6a99652a1e0e6b6d3687075661b94aae9b"
+      "weak_fingerprint": "271fd8022397dec8d391c47d43968f6a99652a1e0e6b6d3687075661b94aae9b"
     },
     {
       "all_have_log_index": true,
@@ -307,15 +307,15 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0xbd86d3d333a477bf5482ce1d448e462c88bb5363670633e10a17a5d161c891d9",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x2f5ad2d3\u2026",
-        "0x5197de93\u2026"
+        "0x2f5ad2d3…",
+        "0x5197de93…"
       ],
-      "weak_key": "ef53e4cb4b16b631edfe672af9140e901da34357f9912440d4a4d261a52eded6"
+      "weak_fingerprint": "ef53e4cb4b16b631edfe672af9140e901da34357f9912440d4a4d261a52eded6"
     },
     {
       "all_have_log_index": true,
@@ -348,15 +348,15 @@
         "300.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "8032819409191310\u2026",
+      "token_id_prefix": "8032819409191310…",
       "transaction_hash": "0x423dd843b0cd5d893f4957ad87cd49f5f89f482f8e45834a7da936b32b9d1406",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x1524177e\u2026",
-        "0x350bd043\u2026"
+        "0x1524177e…",
+        "0x350bd043…"
       ],
-      "weak_key": "6e0b3b2bf46bee580ddbe29501dc678081f56c7943e742cf1ae15dfd32de06f7"
+      "weak_fingerprint": "6e0b3b2bf46bee580ddbe29501dc678081f56c7943e742cf1ae15dfd32de06f7"
     },
     {
       "all_have_log_index": true,
@@ -390,15 +390,15 @@
         "300.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0x5168f97559f10277cfc54c5bf2db746159d0a880f2bf4514404b575aea2baa3e",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x7d9a514f\u2026",
-        "0x824978ad\u2026"
+        "0x7d9a514f…",
+        "0x824978ad…"
       ],
-      "weak_key": "facc8e4bd8098715a6cfe543cf8e013e61bce2148034a2fdf0f914dbade891a9"
+      "weak_fingerprint": "facc8e4bd8098715a6cfe543cf8e013e61bce2148034a2fdf0f914dbade891a9"
     },
     {
       "all_have_log_index": true,
@@ -431,15 +431,15 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0xad6b7de5a9179629eaa7db629a5d1fb436c3d7dd59a29d6a76b09e32d3f7f8f0",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x01396c8b\u2026",
-        "0x2f5ad2d3\u2026"
+        "0x01396c8b…",
+        "0x2f5ad2d3…"
       ],
-      "weak_key": "bee499a7573dc4345397fc079b34a14212d70c8f0251fe1d3c00ed59f31a732e"
+      "weak_fingerprint": "bee499a7573dc4345397fc079b34a14212d70c8f0251fe1d3c00ed59f31a732e"
     },
     {
       "all_have_log_index": true,
@@ -472,15 +472,15 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0xc06b087c59a911266dcbd1bc162a62fad8c658e654017aa9da08b1971448b1cc",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x01396c8b\u2026",
-        "0x5197de93\u2026"
+        "0x01396c8b…",
+        "0x5197de93…"
       ],
-      "weak_key": "71a89b68a070cf76441e1b311087d733cd490abe39295d3e6bfa73b504ba74a0"
+      "weak_fingerprint": "71a89b68a070cf76441e1b311087d733cd490abe39295d3e6bfa73b504ba74a0"
     },
     {
       "all_have_log_index": true,
@@ -513,15 +513,15 @@
         "200.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "6987617354132620\u2026",
+      "token_id_prefix": "6987617354132620…",
       "transaction_hash": "0x145027e3b7a44c9da04855bbbf25ee172c04103193651ffb1cef28f55b7f6227",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x0d2d845a\u2026",
-        "0xd9e0aaca\u2026"
+        "0x0d2d845a…",
+        "0xd9e0aaca…"
       ],
-      "weak_key": "100c6997ae725349c3e74fcdaa0aa597df4b1e40ce1309f0700f41651696b961"
+      "weak_fingerprint": "100c6997ae725349c3e74fcdaa0aa597df4b1e40ce1309f0700f41651696b961"
     },
     {
       "all_have_log_index": true,
@@ -554,15 +554,15 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0x0524e5bd9c2a7bf36ac9eeba671de35cbafc8095aba3703007ad84e6f5af8a83",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x27ecc8aa\u2026",
-        "0xeaba88fd\u2026"
+        "0x27ecc8aa…",
+        "0xeaba88fd…"
       ],
-      "weak_key": "97429f06ae33c4fae86e51d0aec1712660ad5f6b109f6dc99e0063128a08353b"
+      "weak_fingerprint": "97429f06ae33c4fae86e51d0aec1712660ad5f6b109f6dc99e0063128a08353b"
     },
     {
       "all_have_log_index": true,
@@ -595,15 +595,15 @@
         "300.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "6421639086171800\u2026",
+      "token_id_prefix": "6421639086171800…",
       "transaction_hash": "0xd75d983afe521584ab70466f391c4559f2a1e645cb0164dc9ae4efa149646830",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x350bd043\u2026",
-        "0x7d9a514f\u2026"
+        "0x350bd043…",
+        "0x7d9a514f…"
       ],
-      "weak_key": "1810152a68c07d81edab44392a5e40989906183fbce71809c704b6f732fdbf39"
+      "weak_fingerprint": "1810152a68c07d81edab44392a5e40989906183fbce71809c704b6f732fdbf39"
     },
     {
       "all_have_log_index": true,
@@ -636,15 +636,15 @@
         "100.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "1087211846590436\u2026",
+      "token_id_prefix": "1087211846590436…",
       "transaction_hash": "0xd2407ed62822f3ae602b2f77a52d6b80126bfa424cac6d092564762a326e83f8",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x0ac250c1\u2026",
-        "0x7fb88c72\u2026"
+        "0x0ac250c1…",
+        "0x7fb88c72…"
       ],
-      "weak_key": "dec48253de439d1d86572581cb579ef5b24e5375c1f924a06f21447301fc519d"
+      "weak_fingerprint": "dec48253de439d1d86572581cb579ef5b24e5375c1f924a06f21447301fc519d"
     },
     {
       "all_have_log_index": true,
@@ -677,15 +677,15 @@
         "100.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "6894093076769726\u2026",
+      "token_id_prefix": "6894093076769726…",
       "transaction_hash": "0x002a18b575faa7a7e56b2f0ae702be798a2d3eb9ddd95d3e9eccf9a525f1c4eb",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x0ab606c8\u2026",
-        "0xd426adbc\u2026"
+        "0x0ab606c8…",
+        "0xd426adbc…"
       ],
-      "weak_key": "d391b4ba175d898512835621bcfadbd8f51dca1e4f99a1d3989ba85fd3eb4464"
+      "weak_fingerprint": "d391b4ba175d898512835621bcfadbd8f51dca1e4f99a1d3989ba85fd3eb4464"
     },
     {
       "all_have_log_index": true,
@@ -718,15 +718,15 @@
         "200.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "6421639086171800\u2026",
+      "token_id_prefix": "6421639086171800…",
       "transaction_hash": "0x2d268d04c34c95ae0dd7061b53bb275b4814d005c97025d9d173073fd329e5a1",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x6d499f7b\u2026",
-        "0xf1f2b3c6\u2026"
+        "0x6d499f7b…",
+        "0xf1f2b3c6…"
       ],
-      "weak_key": "5936f8b8e5c8e638b7b5e55e1b2c23be5a61ebeef4538783147363872e15faa1"
+      "weak_fingerprint": "5936f8b8e5c8e638b7b5e55e1b2c23be5a61ebeef4538783147363872e15faa1"
     },
     {
       "all_have_log_index": true,
@@ -759,15 +759,15 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0xf8bff91b5a0a8464a2001c3eef58061e40582328c3fd5a1e044771e7f9c7e7ef",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x27ecc8aa\u2026",
-        "0x5197de93\u2026"
+        "0x27ecc8aa…",
+        "0x5197de93…"
       ],
-      "weak_key": "7201ce4fb78b03e9da94430df5053edc89e7e9d6bd7e8c4a300f9b15bfb91b38"
+      "weak_fingerprint": "7201ce4fb78b03e9da94430df5053edc89e7e9d6bd7e8c4a300f9b15bfb91b38"
     },
     {
       "all_have_log_index": true,
@@ -800,15 +800,15 @@
         "300.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "6421639086171800\u2026",
+      "token_id_prefix": "6421639086171800…",
       "transaction_hash": "0xd35b4a45a611c684f84c141d99cefa25828a80d875a9e07e9ba5cc1deea7ffe2",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x1524177e\u2026",
-        "0x350bd043\u2026"
+        "0x1524177e…",
+        "0x350bd043…"
       ],
-      "weak_key": "60bec7cce6f012209cc2aabbcc8956be78dbb45db39bf9294fdce7c555a1a145"
+      "weak_fingerprint": "60bec7cce6f012209cc2aabbcc8956be78dbb45db39bf9294fdce7c555a1a145"
     },
     {
       "all_have_log_index": true,
@@ -841,15 +841,15 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0x4b63f259922f6137a4864b2eaf834589f9a88dac496cf91aa40b49564508c00b",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x27ecc8aa\u2026",
-        "0x5197de93\u2026"
+        "0x27ecc8aa…",
+        "0x5197de93…"
       ],
-      "weak_key": "ce53de268f4eeb227ac6e9a04c54ad077a31423ddbf0f2aa53363092944a7bd6"
+      "weak_fingerprint": "ce53de268f4eeb227ac6e9a04c54ad077a31423ddbf0f2aa53363092944a7bd6"
     },
     {
       "all_have_log_index": true,
@@ -883,15 +883,15 @@
         "200.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "2492330281303256\u2026",
+      "token_id_prefix": "2492330281303256…",
       "transaction_hash": "0x27396d4f1d27332335b3e93d8860c6a69694c6c4591f96c1f66ac1359d0fd64a",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0xc3cd1d61\u2026",
-        "0xd218e474\u2026"
+        "0xc3cd1d61…",
+        "0xd218e474…"
       ],
-      "weak_key": "a75a64cc1774c13b8b8566f5ca2694f7345842c301b1b1fd46aa365e0460d93a"
+      "weak_fingerprint": "a75a64cc1774c13b8b8566f5ca2694f7345842c301b1b1fd46aa365e0460d93a"
     },
     {
       "all_have_log_index": true,
@@ -924,15 +924,15 @@
         "100.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "4508142284938343\u2026",
+      "token_id_prefix": "4508142284938343…",
       "transaction_hash": "0xe79576d7b565f3aaa267df5ac8213824f6cd0a7061c7f9e2fd8da4954368e522",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x68915897\u2026",
-        "0x758dac51\u2026"
+        "0x68915897…",
+        "0x758dac51…"
       ],
-      "weak_key": "c85bf57d6064f425e8c2b0813dec309eefc209e751364f494ecb03f3b18b9e12"
+      "weak_fingerprint": "c85bf57d6064f425e8c2b0813dec309eefc209e751364f494ecb03f3b18b9e12"
     },
     {
       "all_have_log_index": true,
@@ -965,15 +965,15 @@
         "200.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "7467960742538522\u2026",
+      "token_id_prefix": "7467960742538522…",
       "transaction_hash": "0xd8524b268bf1bb113ad246d46834a8e213d7ac1df56792a9697ff4d7f7570579",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x12ce1645\u2026",
-        "0xdf273e0f\u2026"
+        "0x12ce1645…",
+        "0xdf273e0f…"
       ],
-      "weak_key": "be1bc9dc396d189622ced577cac1d4190aea450a05ccde10a146c3ef383b956e"
+      "weak_fingerprint": "be1bc9dc396d189622ced577cac1d4190aea450a05ccde10a146c3ef383b956e"
     },
     {
       "all_have_log_index": true,
@@ -1006,15 +1006,15 @@
         "100.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "6283800136121651\u2026",
+      "token_id_prefix": "6283800136121651…",
       "transaction_hash": "0x134f81b9dcee61910d3ab392cad56cbb84e9e2323b072de99a48b49fda06bb54",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x9e8ad9ab\u2026",
-        "0xa42715de\u2026"
+        "0x9e8ad9ab…",
+        "0xa42715de…"
       ],
-      "weak_key": "b76a8cc2250324e5731fc3b43b2358d756fdaa362376c3f5c2b3e342929fc5e0"
+      "weak_fingerprint": "b76a8cc2250324e5731fc3b43b2358d756fdaa362376c3f5c2b3e342929fc5e0"
     },
     {
       "all_have_log_index": true,
@@ -1047,15 +1047,15 @@
         "100.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "6653603171968286\u2026",
+      "token_id_prefix": "6653603171968286…",
       "transaction_hash": "0xe3c49953b33d2010a5f2e4cc5981d3a8d7184c1cc6bb5e9ea163b7c020343079",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x571fc6fa\u2026",
-        "0x9e8ad9ab\u2026"
+        "0x571fc6fa…",
+        "0x9e8ad9ab…"
       ],
-      "weak_key": "8343e6407dce98160312ccafd3b4ab7490a8bc1ceebc6594d178916cc3c60acf"
+      "weak_fingerprint": "8343e6407dce98160312ccafd3b4ab7490a8bc1ceebc6594d178916cc3c60acf"
     },
     {
       "all_have_log_index": true,
@@ -1089,15 +1089,15 @@
         "100.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "6653603171968286\u2026",
+      "token_id_prefix": "6653603171968286…",
       "transaction_hash": "0x87ad3f258e3199da6e5881df9a503a00cabf3dbbd499876f525058827a8395bf",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x571fc6fa\u2026",
-        "0x9e8ad9ab\u2026"
+        "0x571fc6fa…",
+        "0x9e8ad9ab…"
       ],
-      "weak_key": "419f9ea4aa1874389a4ba50a9e184237565b20eec01d80075225438b08b21379"
+      "weak_fingerprint": "419f9ea4aa1874389a4ba50a9e184237565b20eec01d80075225438b08b21379"
     }
   ],
   "backlog": "A-003",
@@ -1203,18 +1203,18 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0x6811f6262a470f044b592c33ef8a240c64acb88d12725f7363e4c550c70eb106",
       "tx_count": 1,
       "wallet_count": 5,
       "wallets_prefix": [
-        "0x27ecc8aa\u2026",
-        "0x2f5ad2d3\u2026",
-        "0x5197de93\u2026",
-        "0xc75643ac\u2026",
-        "0xeaba88fd\u2026"
+        "0x27ecc8aa…",
+        "0x2f5ad2d3…",
+        "0x5197de93…",
+        "0xc75643ac…",
+        "0xeaba88fd…"
       ],
-      "weak_key": "a00637e17019f02af4e6cf3d06a9756fa46436febfef2bb67529a9f0d5b60e4a"
+      "weak_fingerprint": "a00637e17019f02af4e6cf3d06a9756fa46436febfef2bb67529a9f0d5b60e4a"
     },
     {
       "all_have_log_index": true,
@@ -1301,17 +1301,17 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0x3951a5609e7f443a4fbbf2f26f2173b15c6ca9967aa97c559281022d2deab4bc",
       "tx_count": 1,
       "wallet_count": 4,
       "wallets_prefix": [
-        "0x01396c8b\u2026",
-        "0x27ecc8aa\u2026",
-        "0x2f5ad2d3\u2026",
-        "0x5197de93\u2026"
+        "0x01396c8b…",
+        "0x27ecc8aa…",
+        "0x2f5ad2d3…",
+        "0x5197de93…"
       ],
-      "weak_key": "70a8f7e52c56794734a8bff9994fafeef563c18ea0ac39f0ef2b3a274639aee5"
+      "weak_fingerprint": "70a8f7e52c56794734a8bff9994fafeef563c18ea0ac39f0ef2b3a274639aee5"
     },
     {
       "all_have_log_index": true,
@@ -1398,17 +1398,17 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0xcd797a253ab55be2992c7951bd7818633acef65ed3c3469e57ca93143b1b8f8d",
       "tx_count": 1,
       "wallet_count": 4,
       "wallets_prefix": [
-        "0x27ecc8aa\u2026",
-        "0x5197de93\u2026",
-        "0xc75643ac\u2026",
-        "0xeaba88fd\u2026"
+        "0x27ecc8aa…",
+        "0x5197de93…",
+        "0xc75643ac…",
+        "0xeaba88fd…"
       ],
-      "weak_key": "1e8a682a0b7322d61b2776111d63fd4c01ac5e547f1d83bd23971a3ac738e143"
+      "weak_fingerprint": "1e8a682a0b7322d61b2776111d63fd4c01ac5e547f1d83bd23971a3ac738e143"
     },
     {
       "all_have_log_index": true,
@@ -1495,17 +1495,17 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0x2c997dcdb818bec7b6b31929fd0d7dd0239eccc77007a3bb2f1532a90e3bf8aa",
       "tx_count": 1,
       "wallet_count": 4,
       "wallets_prefix": [
-        "0x27ecc8aa\u2026",
-        "0x2f5ad2d3\u2026",
-        "0x5197de93\u2026",
-        "0xeaba88fd\u2026"
+        "0x27ecc8aa…",
+        "0x2f5ad2d3…",
+        "0x5197de93…",
+        "0xeaba88fd…"
       ],
-      "weak_key": "760f852ea1304cf9a55a295e50e1c5cce7ac74af0602828a54b5896a6a5c8812"
+      "weak_fingerprint": "760f852ea1304cf9a55a295e50e1c5cce7ac74af0602828a54b5896a6a5c8812"
     },
     {
       "all_have_log_index": true,
@@ -1578,16 +1578,16 @@
         "100.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "1087211846590436\u2026",
+      "token_id_prefix": "1087211846590436…",
       "transaction_hash": "0x68e55ae8f82138de0d596b8307d52ecf0a95538bfddae020238e2a2ce990a27f",
       "tx_count": 1,
       "wallet_count": 3,
       "wallets_prefix": [
-        "0x0ac250c1\u2026",
-        "0x7fb88c72\u2026",
-        "0x9e8ad9ab\u2026"
+        "0x0ac250c1…",
+        "0x7fb88c72…",
+        "0x9e8ad9ab…"
       ],
-      "weak_key": "2ede46ff2fc3034607a4697c1c1e2b41140d8ab620ca51600c943ca2e2c985d3"
+      "weak_fingerprint": "2ede46ff2fc3034607a4697c1c1e2b41140d8ab620ca51600c943ca2e2c985d3"
     },
     {
       "all_have_log_index": true,
@@ -1646,15 +1646,15 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0xb94b7d69308efdd5f70901b6cd76788eb0af2db80773d8718ed0f1d76c1bc83d",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x2f5ad2d3\u2026",
-        "0x5197de93\u2026"
+        "0x2f5ad2d3…",
+        "0x5197de93…"
       ],
-      "weak_key": "271fd8022397dec8d391c47d43968f6a99652a1e0e6b6d3687075661b94aae9b"
+      "weak_fingerprint": "271fd8022397dec8d391c47d43968f6a99652a1e0e6b6d3687075661b94aae9b"
     },
     {
       "all_have_log_index": true,
@@ -1713,15 +1713,15 @@
         "80.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "5596790522863625\u2026",
+      "token_id_prefix": "5596790522863625…",
       "transaction_hash": "0xbd86d3d333a477bf5482ce1d448e462c88bb5363670633e10a17a5d161c891d9",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x2f5ad2d3\u2026",
-        "0x5197de93\u2026"
+        "0x2f5ad2d3…",
+        "0x5197de93…"
       ],
-      "weak_key": "ef53e4cb4b16b631edfe672af9140e901da34357f9912440d4a4d261a52eded6"
+      "weak_fingerprint": "ef53e4cb4b16b631edfe672af9140e901da34357f9912440d4a4d261a52eded6"
     },
     {
       "all_have_log_index": true,
@@ -1780,15 +1780,15 @@
         "300.0000000000"
       ],
       "token_count": 1,
-      "token_id_prefix": "8032819409191310\u2026",
+      "token_id_prefix": "8032819409191310…",
       "transaction_hash": "0x423dd843b0cd5d893f4957ad87cd49f5f89f482f8e45834a7da936b32b9d1406",
       "tx_count": 1,
       "wallet_count": 2,
       "wallets_prefix": [
-        "0x1524177e\u2026",
-        "0x350bd043\u2026"
+        "0x1524177e…",
+        "0x350bd043…"
       ],
-      "weak_key": "6e0b3b2bf46bee580ddbe29501dc678081f56c7943e742cf1ae15dfd32de06f7"
+      "weak_fingerprint": "6e0b3b2bf46bee580ddbe29501dc678081f56c7943e742cf1ae15dfd32de06f7"
     }
   ],
   "export_ref": "cohort-audit-20261129T032842Z.json",

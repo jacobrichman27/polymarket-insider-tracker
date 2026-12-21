@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 import time
 import urllib.request
@@ -101,14 +100,13 @@ def _work_stats(mark: str, *, env_file: Path) -> dict[str, int]:
         return {}
     from sqlalchemy import create_engine, text
 
-    from polymarket_insider_tracker.storage.database import normalize_database_url
+    from polymarket_insider_tracker.storage.database_url import normalize_database_url
 
     eng = create_engine(normalize_database_url(url))
     with eng.connect() as c:
         row = (
             c.execute(
-                text(
-                    """
+                text("""
                 SELECT
                   count(*) FILTER (WHERE status='pending' AND trigger='insert_time')
                     AS pending_insert,
@@ -117,8 +115,7 @@ def _work_stats(mark: str, *, env_file: Path) -> dict[str, int]:
                     WHERE status='completed' AND finished_at >= :m
                   ) AS completed
                 FROM enrichment_work_items
-                """
-                ),
+                """),
                 {"m": mark},
             )
             .mappings()

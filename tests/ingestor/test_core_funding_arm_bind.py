@@ -10,11 +10,11 @@ from polymarket_insider_tracker.ingestor.archive.core_bias import (
     FIELD_OK,
 )
 from polymarket_insider_tracker.ingestor.archive.core_snapshot_build import (
-    _bound_funding_dim,
-    _bound_hydrate_dim,
-    _funding_arm_binds_payload,
-    _hydrate_arm_binds_payload,
-    _trade_arm_status,
+    bound_funding_dim,
+    bound_hydrate_dim,
+    funding_arm_binds_payload,
+    hydrate_arm_binds_payload,
+    trade_arm_status,
 )
 from polymarket_insider_tracker.ingestor.archive.wallet_funding_core import (
     WalletFundingCoreInputs,
@@ -24,24 +24,24 @@ from polymarket_insider_tracker.storage.models import ArchiveWalletModel, ProxyF
 
 
 def test_trade_arm_status_prefers_trade_over_dimension() -> None:
-    assert _trade_arm_status("miss", "hit") == "miss"
-    assert _trade_arm_status(None, "hit") == "hit"
-    assert _trade_arm_status("hit", "miss") == "hit"
+    assert trade_arm_status("miss", "hit") == "miss"
+    assert trade_arm_status(None, "hit") == "hit"
+    assert trade_arm_status("hit", "miss") == "hit"
 
 
 def test_funding_payload_binds_on_hit_partial_or_miss() -> None:
-    assert _funding_arm_binds_payload("hit") is True
-    assert _funding_arm_binds_payload("partial") is True
-    assert _funding_arm_binds_payload("miss") is True
-    assert _funding_arm_binds_payload("pending") is False
-    assert _funding_arm_binds_payload("not_attempted") is False
-    assert _funding_arm_binds_payload(None) is False
+    assert funding_arm_binds_payload("hit") is True
+    assert funding_arm_binds_payload("partial") is True
+    assert funding_arm_binds_payload("miss") is True
+    assert funding_arm_binds_payload("pending") is False
+    assert funding_arm_binds_payload("not_attempted") is False
+    assert funding_arm_binds_payload(None) is False
 
 
 def test_hydrate_payload_only_binds_on_hit() -> None:
-    assert _hydrate_arm_binds_payload("hit") is True
-    assert _hydrate_arm_binds_payload("partial") is False
-    assert _hydrate_arm_binds_payload("miss") is False
+    assert hydrate_arm_binds_payload("hit") is True
+    assert hydrate_arm_binds_payload("partial") is False
+    assert hydrate_arm_binds_payload("miss") is False
 
 
 def test_bound_hydrate_refuses_hit_null_first_trade() -> None:
@@ -52,7 +52,7 @@ def test_bound_hydrate_refuses_hit_null_first_trade() -> None:
         lifetime_is_first_trade=None,
         payload={"source": "data_api_v2", "trade_count": 1},
     )
-    bound, status = _bound_hydrate_dim(wallet, "hit")
+    bound, status = bound_hydrate_dim(wallet, "hit")
     assert bound is None
     assert status == "partial"
 
@@ -71,7 +71,7 @@ def test_bound_funding_drops_protocol_payload() -> None:
             "last_funder": protocol,
         },
     )
-    bound, status = _bound_funding_dim(funding, "hit")
+    bound, status = bound_funding_dim(funding, "hit")
     assert bound is None
     assert status == "hit"
 
@@ -90,7 +90,7 @@ def test_bound_funding_demotes_trade_hit_when_dim_miss() -> None:
             "exactness_reason": "missing_wallet_created_at",
         },
     )
-    bound, status = _bound_funding_dim(funding, "hit")
+    bound, status = bound_funding_dim(funding, "hit")
     assert bound is None
     assert status == "miss"
 
@@ -117,8 +117,9 @@ def test_bound_funding_miss_attaches_current_schema_sidecars() -> None:
             "protocol_inbound_count": 0,
         },
     )
-    bound, status = _bound_funding_dim(funding, "miss")
+    bound, status = bound_funding_dim(funding, "miss")
     assert bound is funding
+    assert bound is not None
     assert status == "miss"
     result = produce_wallet_funding_core(
         WalletFundingCoreInputs(
@@ -149,7 +150,7 @@ def test_bound_funding_miss_refuses_stale_schema() -> None:
         funding_source="transfer_logs",
         payload={"writer": "transfer_logs", "writer_schema": "transfer_logs_v2"},
     )
-    bound, status = _bound_funding_dim(funding, "miss")
+    bound, status = bound_funding_dim(funding, "miss")
     assert bound is None
     assert status == "miss"
 
@@ -166,7 +167,7 @@ def test_bound_funding_miss_refuses_later_hit_dim() -> None:
             "first_funder": "0xabc",
         },
     )
-    bound, status = _bound_funding_dim(funding, "miss")
+    bound, status = bound_funding_dim(funding, "miss")
     assert bound is None
     assert status == "miss"
 

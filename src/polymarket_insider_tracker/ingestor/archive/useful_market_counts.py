@@ -103,9 +103,7 @@ def _count_in_window(
     return sum(1 for fill in fills if start <= fill.trade_ts < trade_ts)
 
 
-def _unique_traders(
-    fills: Sequence[MarketCountFill], trade_ts: datetime, window: timedelta
-) -> int:
+def _unique_traders(fills: Sequence[MarketCountFill], trade_ts: datetime, window: timedelta) -> int:
     start = trade_ts - window
     wallets = {
         fill.proxy_wallet
@@ -126,9 +124,7 @@ def _size_zscore(
     return _z_from_logs(float(notional), logs)
 
 
-def _log_notionals(
-    fills: Sequence[MarketCountFill], start: datetime, end: datetime
-) -> list[float]:
+def _log_notionals(fills: Sequence[MarketCountFill], start: datetime, end: datetime) -> list[float]:
     out: list[float] = []
     for fill in fills:
         if not _in_window_positive(fill, start, end):

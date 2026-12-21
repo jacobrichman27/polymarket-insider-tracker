@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import logging
+import time
 
 import pytest
+from multidict import CIMultiDict, CIMultiDictProxy
 
-from polymarket_insider_tracker import rpc_rate_limit as mod
-
-
-@pytest.fixture(autouse=True)
-def _reset_rate_limit_warn_state() -> None:
-    mod._last_warn_at = 0.0
-    mod._suppressed_since_warn = 0
+from polymarket_insider_tracker.rpc_rate_limit import (
+    WARN_COOLDOWN_SECONDS,
+    exception_looks_like_rate_limit,
+    rate_limit_detail,
+    reset_rate_limit_warn_state,
+    warn_rpc_rate_limit,
+)
 
 
 @pytest.mark.parametrize(
@@ -28,12 +30,13 @@ def _reset_rate_limit_warn_state() -> None:
     ],
 )
 def test_exception_looks_like_rate_limit(message: str, expected: bool) -> None:
-    assert mod.exception_looks_like_rate_limit(RuntimeError(message)) is expected
+    assert exception_looks_like_rate_limit(RuntimeError(message)) is expected
 
 
 def test_warn_rpc_rate_limit_emits_stable_marker(caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(logging.WARNING, logger=mod.__name__):
-        hit = mod.warn_rpc_rate_limit(
+    reset_rate_limit_warn_state()
+    with caplog.at_level(logging.WARNING, logger="polymarket_insider_tracker.rpc_rate_limit"):
+        hit = warn_rpc_rate_limit(
             provider="Alchemy",
             method="eth_getLogs",
             exc=RuntimeError("429 Too Many Requests"),
@@ -47,8 +50,9 @@ def test_warn_rpc_rate_limit_emits_stable_marker(caplog: pytest.LogCaptureFixtur
 def test_warn_rpc_rate_limit_ignores_non_rate_errors(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    with caplog.at_level(logging.WARNING, logger=mod.__name__):
-        hit = mod.warn_rpc_rate_limit(
+    reset_rate_limit_warn_state()
+    with caplog.at_level(logging.WARNING, logger="polymarket_insider_tracker.rpc_rate_limit"):
+        hit = warn_rpc_rate_limit(
             provider="Primary",
             method="eth_call",
             exc=RuntimeError("execution reverted"),
@@ -64,7 +68,7 @@ def test_aiohttp_client_response_error_429_detected() -> None:
     info = RequestInfo(
         url=URL("https://polygon-mainnet.g.alchemy.com/v2/SECRET"),
         method="POST",
-        headers={},
+        headers=CIMultiDictProxy(CIMultiDict[str]()),
         real_url=URL("https://polygon-mainnet.g.alchemy.com/v2/SECRET"),
     )
     exc = ClientResponseError(
@@ -74,30 +78,31 @@ def test_aiohttp_client_response_error_429_detected() -> None:
         message="Too Many Requests",
         headers=None,
     )
-    assert mod.exception_looks_like_rate_limit(exc) is True
-    assert "status=429" in mod._rate_limit_detail(exc)
+    assert exception_looks_like_rate_limit(exc) is True
+    assert "status=429" in rate_limit_detail(exc)
 
 
 def test_warn_rpc_rate_limit_cooldown_suppresses_and_counts(
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    reset_rate_limit_warn_state()
     clock = {"t": 1000.0}
-    monkeypatch.setattr(mod.time, "monotonic", lambda: clock["t"])
-    with caplog.at_level(logging.WARNING, logger=mod.__name__):
-        assert mod.warn_rpc_rate_limit(
+    monkeypatch.setattr(time, "monotonic", lambda: clock["t"])
+    with caplog.at_level(logging.WARNING, logger="polymarket_insider_tracker.rpc_rate_limit"):
+        assert warn_rpc_rate_limit(
             provider="Alchemy",
             method="eth_call",
             exc=RuntimeError("rate limit"),
         )
         clock["t"] += 5.0
-        assert mod.warn_rpc_rate_limit(
+        assert warn_rpc_rate_limit(
             provider="Alchemy",
             method="eth_call",
             exc=RuntimeError("rate limit"),
         )
         clock["t"] += 5.0
-        assert mod.warn_rpc_rate_limit(
+        assert warn_rpc_rate_limit(
             provider="Alchemy",
             method="eth_call",
             exc=RuntimeError("rate limit"),
@@ -106,8 +111,8 @@ def test_warn_rpc_rate_limit_cooldown_suppresses_and_counts(
         assert len(first_wave) == 1
         assert "suppressed_since_last" not in first_wave[0].message
 
-        clock["t"] += mod._WARN_COOLDOWN_SECONDS
-        assert mod.warn_rpc_rate_limit(
+        clock["t"] += WARN_COOLDOWN_SECONDS
+        assert warn_rpc_rate_limit(
             provider="Alchemy",
             method="eth_call",
             exc=RuntimeError("rate limit"),

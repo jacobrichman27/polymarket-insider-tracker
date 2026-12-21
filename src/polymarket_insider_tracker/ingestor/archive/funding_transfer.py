@@ -3,16 +3,22 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from abc import abstractmethod
+from collections.abc import Awaitable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
+from eth_typing import HexStr
 from sqlalchemy import select
 
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, BudgetLedger
-from polymarket_insider_tracker.ingestor.archive.funding_sync import FundingLookupResult
+from polymarket_insider_tracker.ingestor.archive.funding_sync import (
+    FundingLookupResult,
+    FundingLookupRunner,
+)
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.profiler._funding_rpc import (
     USDC_BRIDGED,
     USDC_NATIVE,
@@ -22,19 +28,27 @@ from polymarket_insider_tracker.profiler._funding_rpc import (
 from polymarket_insider_tracker.storage.models import ProxyFundingModel
 
 if TYPE_CHECKING:
+    from polymarket_insider_tracker.ingestor.archive.wallet_creation import CreationResolveResult
     from polymarket_insider_tracker.profiler.rpc_handle import Web3Handle
 
 __all__ = [
+    "CreationCodeScanner",
     "FUNDING_TOKEN_NATIVE_USDC",
     "FUNDING_TOKEN_USDC_E",
     "InboundTransfer",
     "POLYMARKET_PROTOCOL_CONTRACTS",
     "WRITER_SCHEMA",
+    "attach_block_times",
     "build_transfer_funding_runner",
+    "clear_block_timestamp_cache",
     "funding_payload_has_protocol_funder",
+    "funding_scan_hosts",
     "funding_token_label",
     "install_polygon_poa_middleware",
+    "is_external_inbound",
     "lookup_funding_from_transfers",
+    "scan_token",
+    "timestamp_seconds",
     "transfers_to_funding_result",
 ]
 
@@ -69,10 +83,11 @@ POLYMARKET_PROTOCOL_CONTRACTS: frozenset[str] = frozenset(
 
 def funding_payload_has_protocol_funder(payload: object | None) -> bool:
     """True when payload first/last funder is a Polymarket protocol contract."""
-    if not isinstance(payload, dict):
+    mapping = json_object(payload)
+    if mapping is None:
         return False
     for key in ("first_funder", "last_funder"):
-        funder = payload.get(key)
+        funder = mapping.get(key)
         if isinstance(funder, str) and funder.lower() in POLYMARKET_PROTOCOL_CONTRACTS:
             return True
     return False
@@ -127,18 +142,17 @@ def build_transfer_funding_runner(
     *,
     fallback_rpc_url: str | None = None,
     max_lookback_blocks: int | None = None,
-):
+) -> FundingLookupRunner:
     """Build an archive funding runner over a lightweight AsyncWeb3 Transfer scanner.
 
     ``eth_getLogs`` prefers a non-Alchemy endpoint when ``fallback_rpc_url`` is set
     (see :func:`select_funding_logs_rpc_url`) to spare Alchemy compute units.
     Creation ``eth_getCode`` and its block timestamp stay on ``rpc_url``.
     """
-    from polymarket_insider_tracker.ingestor.archive.funding_sync import FundingLookupRunner
     from polymarket_insider_tracker.profiler._funding_rpc import DEFAULT_MAX_LOOKBACK_BLOCKS
 
     lookback = DEFAULT_MAX_LOOKBACK_BLOCKS if max_lookback_blocks is None else max_lookback_blocks
-    scanner, creation = _funding_scan_hosts(rpc_url, fallback_rpc_url, max_lookback_blocks=lookback)
+    scanner, creation = funding_scan_hosts(rpc_url, fallback_rpc_url, max_lookback_blocks=lookback)
 
     async def _run(context: ArmContext) -> FundingLookupResult:
         return await lookup_funding_from_transfers(context, scanner=scanner, creation=creation)
@@ -155,7 +169,7 @@ def _rpc_host_label(url: str) -> str:
     return host or "unknown"
 
 
-def _funding_scan_hosts(
+def funding_scan_hosts(
     rpc_url: str,
     fallback_rpc_url: str | None,
     *,
@@ -237,7 +251,7 @@ async def lookup_funding_from_transfers(
         created_at=created,
         creation_block=creation_result.creation_block,
     )
-    first_pass = await _scan_tokens(
+    first_pass = await scan_tokens(
         context, scanner, from_block=bound.from_block, limit=_ENDPOINT_LIMIT
     )
     last_pass = await _last_deposit_pass(context, scanner, first_pass)
@@ -264,7 +278,7 @@ async def lookup_funding_from_transfers(
         scanner=scanner,
         ledger=context.ledger,
     )
-    await _attach_block_times(result.payload, scanner=scanner, ledger=context.ledger)
+    await attach_block_times(result.payload, scanner=scanner, ledger=context.ledger)
     result.payload["creation_reason"] = creation_result.reason
     return result
 
@@ -482,12 +496,12 @@ async def _last_deposit_pass(
     """Newest external deposit, unless the first walk already covered the window."""
     if first_pass.covered_full:
         return first_pass
-    return await _scan_tokens(
+    return await scan_tokens(
         context, scanner, from_block=0, limit=_ENDPOINT_LIMIT, newest_first=True
     )
 
 
-async def _scan_tokens(
+async def scan_tokens(
     context: ArmContext,
     scanner: TransferLogScanner,
     *,
@@ -503,7 +517,7 @@ async def _scan_tokens(
     for token in (USDC_BRIDGED, USDC_NATIVE):
         if not context.ledger.can_spend_rpc():
             return _ScanChunk(inbound, True, pruned, covered)
-        chunk = await _scan_token(
+        chunk = await scan_token(
             scanner,
             str(context.trade.proxy_wallet),
             token,
@@ -546,7 +560,7 @@ def _min_block(left: int | None, right: int | None) -> int | None:
     return min(left, right)
 
 
-async def _scan_token(
+async def scan_token(
     scanner: TransferLogScanner,
     wallet: str,
     token: str,
@@ -559,7 +573,7 @@ async def _scan_token(
 ) -> _ScanChunk:
     ledger.spend_rpc(1)
     try:
-        return await _scan_token_bounds(
+        return await scan_token_bounds(
             scanner,
             wallet,
             token,
@@ -572,7 +586,7 @@ async def _scan_token(
         return _ScanChunk([], truncated=True, pruned=False, covered_from_block=None)
 
 
-async def _scan_token_bounds(
+async def scan_token_bounds(
     scanner: TransferLogScanner,
     wallet: str,
     token: str,
@@ -712,7 +726,7 @@ def _keep_until_external(
 ) -> tuple[list[InboundTransfer], bool]:
     kept: list[InboundTransfer] = []
     for row in ordered:
-        if not _is_external_inbound(row, max_block=None):
+        if not is_external_inbound(row, max_block=None):
             kept.append(row)
             continue
         if remaining <= 0:
@@ -723,10 +737,10 @@ def _keep_until_external(
 
 
 def _external_kept(rows: list[InboundTransfer]) -> int:
-    return sum(1 for row in rows if _is_external_inbound(row, max_block=None))
+    return sum(1 for row in rows if is_external_inbound(row, max_block=None))
 
 
-def _is_external_inbound(row: InboundTransfer, *, max_block: int | None) -> bool:
+def is_external_inbound(row: InboundTransfer, *, max_block: int | None) -> bool:
     if row.funder.lower() in POLYMARKET_PROTOCOL_CONTRACTS:
         return False
     return max_block is None or row.block_number <= max_block
@@ -736,7 +750,7 @@ async def _ensure_wallet_created_at(
     context: ArmContext,
     scanner: TransferLogScanner,
     prior: ProxyFundingModel | None,
-):
+) -> CreationResolveResult:
     """Resolve on-chain creation time when prior dim lacks wallet_created_at (D-002)."""
     from polymarket_insider_tracker.ingestor.archive.wallet_creation import (
         CreationResolveResult,
@@ -746,7 +760,7 @@ async def _ensure_wallet_created_at(
     if prior is not None and prior.wallet_created_at is not None:
         return CreationResolveResult(prior.wallet_created_at, None, "prior_dim")
     resolved = await resolve_wallet_created_at(
-        _CodeScanner(scanner),
+        CreationCodeScanner(scanner),
         proxy_wallet=str(context.trade.proxy_wallet),
         ledger=context.ledger,
     )
@@ -790,7 +804,7 @@ def _bound_in_lookback(
     return _GenesisBound(created, block, block, True, "genesis_candidate")
 
 
-class _CodeScanner:
+class CreationCodeScanner:
     """Adapt TransferLogScanner host to wallet_creation.CodePresenceScanner."""
 
     def __init__(self, scanner: TransferLogScanner) -> None:
@@ -804,7 +818,7 @@ class _CodeScanner:
         except Exception as exc:
             logger.warning("creation head RPC failed err=%s", type(exc).__name__)
             return None
-        ts = _timestamp_seconds(block)
+        ts = timestamp_seconds(block)
         if ts is None:
             return None
         return number, ts
@@ -818,14 +832,11 @@ class _CodeScanner:
             return None
         try:
             w3 = self._scanner.polygon_client.select_web3()
-            code = await w3.eth.get_code(checksum, block_identifier=block_number)
+            code = await w3.eth.get_code(checksum, block_number)
         except Exception as exc:
             logger.warning("creation get_code failed err=%s", type(exc).__name__)
             return None
-        if code is None:
-            return False
-        raw = bytes(code) if not isinstance(code, (bytes, bytearray)) else code
-        return len(raw) > 0
+        return len(code) > 0
 
     async def block_timestamp(self, block_number: int) -> int | None:
         try:
@@ -834,7 +845,7 @@ class _CodeScanner:
         except Exception as exc:
             logger.warning("creation block ts failed err=%s", type(exc).__name__)
             return None
-        return _timestamp_seconds(block)
+        return timestamp_seconds(block)
 
 
 @dataclass(frozen=True)
@@ -854,7 +865,7 @@ async def _head_block(scanner: TransferLogScanner, ledger: BudgetLedger) -> _Hea
     except Exception as exc:
         logger.warning("funding head block RPC failed err=%s", type(exc).__name__)
         return None
-    ts = _timestamp_seconds(block)
+    ts = timestamp_seconds(block)
     if ts is None:
         return None
     return _Head(number, ts)
@@ -924,7 +935,7 @@ async def _attach_funding_route(
     ledger.spend_rpc(1)
     try:
         w3 = scanner.polygon_client.select_web3()
-        raw = await w3.eth.get_transaction(tx_hash)
+        raw = await w3.eth.get_transaction(HexStr(tx_hash))
     except Exception as exc:
         logger.warning("funding_route tx fetch failed err=%s", type(exc).__name__)
         return
@@ -937,10 +948,8 @@ async def _attach_funding_route(
 def _tx_mapping(raw: object) -> dict[str, object] | None:
     if raw is None:
         return None
-    if isinstance(raw, dict):
-        to_addr = raw.get("to")
-    else:
-        to_addr = getattr(raw, "to", None)
+    mapping = json_object(raw)
+    to_addr = mapping.get("to") if mapping is not None else getattr(raw, "to", None)
     if to_addr is None:
         return None
     from polymarket_insider_tracker.ingestor.archive.evm_ids import checksum_evm_address
@@ -958,8 +967,42 @@ def _merge_inbounds(
     return list(by_tx.values())
 
 
-async def _attach_block_times(
-    payload: dict[str, object], *, scanner: TransferLogScanner, ledger: BudgetLedger
+class BlockLookupEth(Protocol):
+    """``eth_getBlock`` surface used when attaching funding clocks."""
+
+    @abstractmethod
+    def get_block(self, block_identifier: int) -> Awaitable[Mapping[str, object]]:
+        """The block numbered ``block_identifier``."""
+
+
+class BlockLookupWeb3(Protocol):
+    """A web3 handle that can read blocks."""
+
+    @property
+    @abstractmethod
+    def eth(self) -> BlockLookupEth:
+        """The ``eth`` namespace."""
+
+
+class BlockLookupHost(Protocol):
+    """A host that selects the web3 handle for block timestamps."""
+
+    @abstractmethod
+    def select_web3(self) -> BlockLookupWeb3:
+        """Return the handle that serves ``eth_getBlock``."""
+
+
+class BlockTimestampScanner(Protocol):
+    """Scanner surface ``attach_block_times`` needs: a host that can read blocks."""
+
+    @property
+    @abstractmethod
+    def polygon_client(self) -> BlockLookupHost:
+        """Host used for ``eth_getBlock``."""
+
+
+async def attach_block_times(
+    payload: dict[str, object], *, scanner: BlockTimestampScanner, ledger: BudgetLedger
 ) -> None:
     first_block = payload.get("first_funded_block")
     last_block = payload.get("last_funded_block")
@@ -975,7 +1018,7 @@ async def _attach_block_times(
 
 
 async def _block_timestamp(
-    scanner: TransferLogScanner, block_number: int, ledger: BudgetLedger
+    scanner: BlockTimestampScanner, block_number: int, ledger: BudgetLedger
 ) -> int | None:
     cached = _BLOCK_TS_CACHE.get(block_number)
     if cached is not None:
@@ -993,33 +1036,52 @@ async def _block_timestamp(
             type(exc).__name__,
         )
         return None
-    ts = _timestamp_seconds(block)
+    ts = timestamp_seconds(block)
     if ts is not None:
         _store_block_timestamp(block_number, ts)
     return ts
 
 
+def clear_block_timestamp_cache() -> None:
+    """Drop process-local funding block timestamps."""
+    _BLOCK_TS_CACHE.clear()
+
+
 def _store_block_timestamp(block_number: int, timestamp: int) -> None:
     if len(_BLOCK_TS_CACHE) >= _BLOCK_TS_CACHE_MAX:
-        _BLOCK_TS_CACHE.clear()
+        clear_block_timestamp_cache()
     _BLOCK_TS_CACHE[block_number] = timestamp
 
 
-def _timestamp_seconds(block: object) -> int | None:
-    raw = block.get("timestamp") if isinstance(block, dict) else getattr(block, "timestamp", None)
+def timestamp_seconds(block: object) -> int | None:
+    mapping = json_object(block)
+    raw = mapping.get("timestamp") if mapping is not None else getattr(block, "timestamp", None)
+    return _int_seconds(raw)
+
+
+def _int_seconds(raw: object) -> int | None:
     if raw is None or isinstance(raw, bool):
         return None
+    if isinstance(raw, int):
+        return raw
+    if isinstance(raw, str):
+        return _parsed_int(raw)
+    return None
+
+
+def _parsed_int(raw: str) -> int | None:
     try:
         return int(raw)
-    except (TypeError, ValueError):
+    except ValueError:
         return None
 
 
 def _inbound_from_log(log: object, token: str) -> InboundTransfer | None:
-    if not isinstance(log, dict):
+    mapping = json_object(log)
+    if mapping is None:
         return None
     try:
-        fields = parse_transfer_log(log)
+        fields = parse_transfer_log(mapping)
     except ValueError:
         return None
     funder = "0x" + fields.from_topic.hex()[_TOPIC_ADDR_OFFSET * 2 :]

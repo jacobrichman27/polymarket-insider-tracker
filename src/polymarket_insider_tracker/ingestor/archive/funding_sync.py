@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy import select
 
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.storage.models import ProxyFundingModel
 
 __all__ = [
@@ -133,23 +134,24 @@ def _carry(primary: Any, fallback: Any) -> Any:
 
 
 def is_stub_funding_payload(payload: object | None) -> bool:
-    if not isinstance(payload, dict):
-        return False
-    return payload.get("writer") == _STUB_WRITER
+    mapping = json_object(payload)
+    return mapping is not None and mapping.get("writer") == _STUB_WRITER
 
 
 def funding_payload_current(payload: object | None) -> bool:
     """True when a non-stub funding payload includes the current Transfer schema marker."""
-    if is_stub_funding_payload(payload) or not isinstance(payload, dict):
+    mapping = json_object(payload)
+    if is_stub_funding_payload(payload) or mapping is None:
         return False
-    return payload.get("writer_schema") == WRITER_SCHEMA_CURRENT
+    return mapping.get("writer_schema") == WRITER_SCHEMA_CURRENT
 
 
 def funding_payload_scan_incomplete(payload: object | None) -> bool:
     """True when a Transfer scan stopped early (RPC/page cap) or pruned history."""
-    if not isinstance(payload, dict):
+    mapping = json_object(payload)
+    if mapping is None:
         return False
-    return payload.get("truncated") is True or payload.get("pruned") is True
+    return mapping.get("truncated") is True or mapping.get("pruned") is True
 
 
 _SETTLED_WITHOUT_CREATION = frozenset({"no_code_at_head", "invalid_address"})
@@ -177,8 +179,9 @@ def _creation_needs_rescan(row: ProxyFundingModel) -> bool:
     """A null creation time is unfinished unless the search settled on no code."""
     if row.wallet_created_at is not None:
         return False
-    payload = row.payload if isinstance(row.payload, dict) else {}
-    return payload.get("creation_reason") not in _SETTLED_WITHOUT_CREATION
+    mapping = json_object(row.payload)
+    reason = None if mapping is None else mapping.get("creation_reason")
+    return reason not in _SETTLED_WITHOUT_CREATION
 
 
 async def _defer_creation_rescan(context: ArmContext, row: ProxyFundingModel) -> bool:

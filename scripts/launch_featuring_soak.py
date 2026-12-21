@@ -34,7 +34,14 @@ def main() -> int:
     args.mark_file.write_text(f"{mark}\n", encoding="utf-8")
     python = str(root / ".venv" / "bin" / "python")
     tracker = _spawn(
-        [python, "-u", "-m", "polymarket_insider_tracker", "--dry-run", f"--health-port={args.health_port}"],
+        [
+            python,
+            "-u",
+            "-m",
+            "polymarket_insider_tracker",
+            "--dry-run",
+            f"--health-port={args.health_port}",
+        ],
         cwd=root,
         env=env,
         log_path=args.tracker_log,

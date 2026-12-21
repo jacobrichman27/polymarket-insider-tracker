@@ -36,8 +36,7 @@ from polymarket_insider_tracker.storage.database import create_async_db_engine
 from polymarket_insider_tracker.storage.models import TradeModel
 from polymarket_insider_tracker.storage.repos import FeaturingEnrichmentRepository
 
-_SELECT = text(
-    """
+_SELECT = text("""
     SELECT tf.observation_id, tf.trade_ts
     FROM trade_features tf
     INNER JOIN trades t
@@ -48,22 +47,29 @@ _SELECT = text(
       AND tf.order_as_of_contract = 'fully_enriched'
     ORDER BY tf.trade_ts DESC
     LIMIT :limit_n
-    """
-)
+    """)
 
-_DELETE_ONE = text(
-    """
+_DELETE_ONE = text("""
     DELETE FROM trade_features
     WHERE observation_id = :observation_id
       AND trade_ts = :trade_ts
       AND feature_version = :feature_version
       AND order_as_of_contract = 'fully_enriched'
-    """
-)
+    """)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(list(argv) if argv is not None else None)
+    prepared = _prepared_rebuild(args)
+    if isinstance(prepared, int):
+        return prepared
+    url, archive = prepared
+    if args.dry_run:
+        return asyncio.run(_dry(url, limit=args.limit, feature_version=archive.feature_version))
+    return asyncio.run(_run(url, limit=args.limit, archive=archive))
+
+
+def _prepared_rebuild(args: argparse.Namespace) -> tuple[str, ArchiveSettings] | int:
     if not args.i_am_using_disposable_db:
         return _fail("refusing: pass --i-am-using-disposable-db after confirming scratch Postgres")
     url = args.database_url or os.environ.get("DATABASE_URL", "")
@@ -74,9 +80,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     pinned = mismatch_message(archive.feature_version, expect=args.expect_feature_version)
     if pinned is not None:
         return _fail(pinned)
-    if args.dry_run:
-        return asyncio.run(_dry(url, limit=args.limit, feature_version=archive.feature_version))
-    return asyncio.run(_run(url, limit=args.limit, archive=archive))
+    return url, archive
 
 
 async def _dry(database_url: str, *, limit: int, feature_version: str) -> int:
@@ -130,10 +134,7 @@ async def _run(database_url: str, *, limit: int, archive: ArchiveSettings) -> in
                 if await _reinsert_one(session, mapping, archive=archive):
                     rebuilt += 1
             await session.commit()
-        print(
-            f"rebuilt={rebuilt} candidates={len(rows)} "
-            f"feature_version={archive.feature_version}"
-        )
+        print(f"rebuilt={rebuilt} candidates={len(rows)} feature_version={archive.feature_version}")
         return 0
     finally:
         await engine.dispose()

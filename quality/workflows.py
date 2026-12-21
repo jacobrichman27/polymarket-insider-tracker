@@ -55,7 +55,7 @@ def verify_workflows(root: Path) -> None:
     paths = workflow_paths(root)
     commands = policy(root)
     version = tool(root, command(commands["shellcheck"]))
-    if f'version: {text(commands["shellcheckVersion"])}' not in version.splitlines():
+    if f"version: {text(commands['shellcheckVersion'])}" not in version.splitlines():
         raise ValueError("required ShellCheck version receipt is missing or wrong")
     tool(root, [*command(commands["actionlint"]), *paths])
     report = tool(root, [*command(commands["zizmor"]), *paths])

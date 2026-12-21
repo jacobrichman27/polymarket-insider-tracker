@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from polymarket_insider_tracker.config import ArchiveSettings
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, BudgetLedger
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import run_hydrate_arm
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import (
     HydrateWalkResult,
@@ -52,5 +53,7 @@ async def test_hydrate_arm_persists_injected_walk() -> None:
         ).scalar_one()
         assert row.wallet_hydrate_status == "hit"
         assert row.lifetime_is_first_trade is True
-        assert row.payload["source"] == "data_api_v2"
+        payload = json_object(row.payload)
+        assert payload is not None
+        assert payload["source"] == "data_api_v2"
     await engine.dispose()

@@ -13,6 +13,7 @@ from polymarket_insider_tracker.ingestor.archive.useful_outcome_share import (
     share_from_priors,
 )
 from polymarket_insider_tracker.storage.models import Base
+from tests.closeness import is_close
 from tests.ingestor.featured_enrichment_harness import trade_row
 
 
@@ -23,7 +24,8 @@ def test_share_from_priors_includes_subject_and_stays_in_unit_interval() -> None
         wallet_side_prior=Decimal("50"),
     )
     assert status == "ok"
-    assert value == pytest.approx(150 / 1000)
+    assert value is not None
+    assert is_close(value, 150 / 1000)
 
 
 def test_share_from_priors_first_print_is_one() -> None:

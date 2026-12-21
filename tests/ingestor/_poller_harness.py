@@ -60,7 +60,7 @@ def build_poller(
     clock: FakeClock,
     redis: FakeAsyncRedis,
     settings: PolymarketSettings,
-    callback: RecordingTradeCallback,
+    callback: Callable[[TradeEvent], Awaitable[None]],
     *,
     archive_write: ArchiveWriteFn | None = None,
     abandon_write: AbandonFn | None = None,

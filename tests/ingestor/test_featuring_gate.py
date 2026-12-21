@@ -25,7 +25,7 @@ def test_private_edge_at_cutoff_is_eligible() -> None:
     decision = evaluate_featuring(
         archive=_archive(),
         regime="private_edge_possible",
-        notional_usdc=Decimal("5000"),
+        notional_usdc=Decimal(DEFAULT_FEATURING_NOTIONAL_CUTOFF_USDC),
         observation_id="obs-eligible",
     )
     assert decision.eligible is True
@@ -36,7 +36,7 @@ def test_below_notional_is_excluded() -> None:
     decision = evaluate_featuring(
         archive=_archive(),
         regime="private_edge_possible",
-        notional_usdc=Decimal("4999.99"),
+        notional_usdc=Decimal(DEFAULT_FEATURING_NOTIONAL_CUTOFF_USDC) - Decimal("0.01"),
         observation_id="obs-small",
     )
     assert decision.eligible is False

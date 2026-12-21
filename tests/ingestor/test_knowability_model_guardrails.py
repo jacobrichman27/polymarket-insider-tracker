@@ -77,6 +77,9 @@ async def test_model_disabled_leaves_unknown() -> None:
 def test_circuit_opens_after_errors() -> None:
     gate = BudgetGate(max_calls_per_day=100, error_threshold=2)
     assert gate.allow("2026-11-24") is True
+    gate.record_success(input_tokens=3, output_tokens=5)
+    assert gate.input_tokens_today == 3
+    assert gate.output_tokens_today == 5
     gate.record_error()
     gate.record_error()
     assert gate.circuit_open is True

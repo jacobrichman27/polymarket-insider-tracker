@@ -12,6 +12,7 @@ and holds no per-trace state of its own.
 from __future__ import annotations
 
 import logging
+from abc import abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, TypeGuard
@@ -68,13 +69,13 @@ _PRUNED_HISTORY_MARKERS: tuple[str, ...] = (
 class TransferLogHost(Protocol):
     """The RPC surface a Transfer-log scan needs: one slot, then ``eth_getLogs``."""
 
+    @abstractmethod
     async def acquire_rate_limit(self) -> None:
         """Wait for a request slot. A dedicated logs host may no-op."""
-        ...
 
+    @abstractmethod
     def select_web3(self) -> Web3Handle:
         """Return the handle that serves ``eth_getLogs`` for this scan."""
-        ...
 
 
 class FundingLogsHost:

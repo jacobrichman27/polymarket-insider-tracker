@@ -10,7 +10,10 @@ from typing import Final
 from polymarket_insider_tracker.redaction import redact_exception_message
 
 __all__ = [
+    "WARN_COOLDOWN_SECONDS",
     "exception_looks_like_rate_limit",
+    "rate_limit_detail",
+    "reset_rate_limit_warn_state",
     "warn_rpc_rate_limit",
 ]
 
@@ -30,14 +33,19 @@ _PHRASE_MARKERS: Final[tuple[str, ...]] = (
     "capacity limit",
     "request rate",
 )
-_CODE_MARKERS: Final[tuple[str, ...]] = (
-    "-32005",  # common Alchemy rate / CU style code
-)
+_CODE_MARKERS: Final[tuple[str, ...]] = ("-32005",)  # common Alchemy rate / CU style code
 _HTTP_429 = re.compile(r"(?:status[=:\s]|http[/\s]?)?429\b|\b429\b")
 
-_WARN_COOLDOWN_SECONDS = 30.0
+WARN_COOLDOWN_SECONDS = 30.0
 _last_warn_at = 0.0
 _suppressed_since_warn = 0
+
+
+def reset_rate_limit_warn_state() -> None:
+    """Clear cooldown counters so the next rate-limit warning can emit."""
+    global _last_warn_at, _suppressed_since_warn
+    _last_warn_at = 0.0
+    _suppressed_since_warn = 0
 
 
 def exception_looks_like_rate_limit(exc: BaseException) -> bool:
@@ -83,13 +91,13 @@ def warn_rpc_rate_limit(*, provider: str, method: str, exc: BaseException) -> bo
     if not exception_looks_like_rate_limit(exc):
         return False
     now = time.monotonic()
-    if now - _last_warn_at < _WARN_COOLDOWN_SECONDS:
+    if now - _last_warn_at < WARN_COOLDOWN_SECONDS:
         _suppressed_since_warn += 1
         return True
     suppressed = _suppressed_since_warn
     _suppressed_since_warn = 0
     _last_warn_at = now
-    detail = _rate_limit_detail(exc)
+    detail = rate_limit_detail(exc)
     if suppressed:
         logger.warning(
             "RPC_RATE_LIMIT provider=%s method=%s suppressed_since_last=%d detail=%s",
@@ -132,7 +140,7 @@ def _text_looks_like_rate_limit(text: str) -> bool:
     return _HTTP_429.search(lowered) is not None
 
 
-def _rate_limit_detail(exc: BaseException) -> str:
+def rate_limit_detail(exc: BaseException) -> str:
     """Prefer status+message over fully scrubbed ``(*** , ***)`` arg tuples."""
     status = _http_status(exc)
     message = _safe_attr_text(exc, "message") or _safe_attr_text(exc, "reason")

@@ -18,46 +18,83 @@ from polymarket_insider_tracker.ingestor.archive.decisions_client import (
     no_edge_title_rule,
     title_cue_notes,
 )
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 
 
 def test_choice_payload_matches_decisions_create_contract() -> None:
     payload = choice_payload("Will the match end in a draw?", "series-a")
+    _assert_choice_payload_envelope(payload)
+    questions = json_array(payload["questions"])
+    assert questions is not None
+    q0 = json_object(questions[0])
+    assert q0 is not None
+    _assert_choice_question_shape(q0)
+    _assert_regime_instructions(q0["instructions"])
+    _assert_regime_choice_copy(q0)
+    assert "knowability.prompt.v8" in KNOWABILITY_MODEL_VERSION
+
+
+def _choice_maps(raw: object) -> list[dict[str, object]]:
+    items = json_array(raw)
+    assert items is not None
+    mapped: list[dict[str, object]] = []
+    for item in items:
+        choice = json_object(item)
+        assert choice is not None
+        mapped.append(choice)
+    return mapped
+
+
+def _assert_choice_payload_envelope(payload: dict[str, object]) -> None:
+    questions = json_array(payload["questions"])
     assert payload["model"] == "gpt-6-luna"
-    assert "Market question:" in payload["input"]
-    assert "series-a" in payload["input"]
-    assert "Resolution source:" in payload["input"]
-    assert "Description:" in payload["input"]
-    questions = payload["questions"]
+    assert "Market question:" in str(payload["input"])
+    assert "series-a" in str(payload["input"])
+    assert "Resolution source:" in str(payload["input"])
+    assert "Description:" in str(payload["input"])
+    assert questions is not None
     assert len(questions) == 1
-    q0 = questions[0]
+
+
+def _assert_choice_question_shape(q0: dict[str, object]) -> None:
     assert q0["type"] == "choice"
     assert q0["name"] == REGIME_QUESTION_NAME
-    assert [c["value"] for c in q0["choices"]] == list(REGIME_CHOICES)
-    assert all("description" in c for c in q0["choices"])
-    instructions = q0["instructions"].lower()
-    assert "watching a public process finish" in instructions
-    assert "topic resemblance" in instructions
-    assert "season of public contests" in instructions
-    assert "single contest moneyline/spread/handicap" in instructions
-    assert "held decisions, votes, awards, ballots" in instructions
-    assert "probability that the chosen regime is correct" in instructions
-    assert "do not choose private_edge_possible over no_private_edge" in instructions
-    assert "if it is unclear, choose unknown" in instructions
-    assert "private_settlement_possible" not in instructions
-    assert "private_factor_possible" not in instructions
+    choices = _choice_maps(q0["choices"])
+    assert [c["value"] for c in choices] == list(REGIME_CHOICES)
+    assert all("description" in c for c in choices)
+
+
+def _assert_regime_instructions(instructions: object) -> None:
+    text = str(instructions).lower()
+    required = (
+        "watching a public process finish",
+        "topic resemblance",
+        "season of public contests",
+        "single contest moneyline/spread/handicap",
+        "held decisions, votes, awards, ballots",
+        "probability that the chosen regime is correct",
+        "do not choose private_edge_possible over no_private_edge",
+        "if it is unclear, choose unknown",
+    )
+    assert all(fragment in text for fragment in required)
+    assert "private_settlement_possible" not in text
+    assert "private_factor_possible" not in text
+    assert "windowed" not in text
+
+
+def _assert_regime_choice_copy(q0: dict[str, object]) -> None:
     assert set(REGIME_CHOICES) == {
         "no_private_edge",
         "private_edge_possible",
         "unknown",
     }
-    private = next(c for c in q0["choices"] if c["value"] == "private_edge_possible")
-    assert "privileged, non-public informational" in private["description"].lower()
-    assert "intermediate information" in private["description"].lower()
-    no_edge = next(c for c in q0["choices"] if c["value"] == "no_private_edge")
-    assert "windowed" not in q0["instructions"].lower()
-    assert "e.g." not in no_edge["description"].lower()
-    assert "crypto" not in no_edge["description"].lower()
-    assert "knowability.prompt.v8" in KNOWABILITY_MODEL_VERSION
+    choices = _choice_maps(q0["choices"])
+    private = next(c for c in choices if c["value"] == "private_edge_possible")
+    assert "privileged, non-public informational" in str(private["description"]).lower()
+    assert "intermediate information" in str(private["description"]).lower()
+    no_edge = next(c for c in choices if c["value"] == "no_private_edge")
+    assert "e.g." not in str(no_edge["description"]).lower()
+    assert "crypto" not in str(no_edge["description"]).lower()
 
 
 def test_choice_payload_includes_clipped_market_json_evidence() -> None:
@@ -84,10 +121,20 @@ def test_no_edge_title_rule_covers_easy_public_shapes() -> None:
 
 
 def test_title_cue_notes_for_scoring_path_and_in_event() -> None:
+    _assert_ou_title_notes()
+    _assert_handicap_title_notes()
+    _assert_public_path_title_notes()
+    _assert_count_and_plain_title_notes()
+
+
+def _assert_ou_title_notes() -> None:
     ou = title_cue_notes("Team A vs Team B: O/U 2.5")
     assert any("over/under point-total" in note.lower() for note in ou)
     assert any("no_private_edge" in note for note in ou)
     assert not any("private_edge_possible" in note for note in ou)
+
+
+def _assert_handicap_title_notes() -> None:
     spread = title_cue_notes("Spread: Team A (-1.5)")
     assert any("spread or handicap" in note.lower() for note in spread)
     assert any("private_edge_possible" in note for note in spread)
@@ -95,20 +142,34 @@ def test_title_cue_notes_for_scoring_path_and_in_event() -> None:
     assert any("private_edge_possible" in note for note in map_handicap)
     signed_line = title_cue_notes("Broncos (-2.5)")
     assert any("private_edge_possible" in note for note in signed_line)
-    moneyline = title_cue_notes("Nets vs. Raptors")
-    assert moneyline == ()
-    exact = title_cue_notes("Exact Score: Team A 1 - 0 Team B?")
-    assert any("exact-scoreline" in note.lower() for note in exact)
-    assert any("no_private_edge" in note for note in exact)
-    in_event = title_cue_notes("Team A leading at halftime?")
-    assert any("in-progress or partial state" in note.lower() for note in in_event)
-    path = title_cue_notes("Asset Up or Down - November 26, 12:00PM-1:00PM ET")
-    assert any("up-or-down path" in note.lower() for note in path)
-    dollar = title_cue_notes("Will the price be above $64,000 on December 1?")
-    assert any("dollar-denominated level" in note.lower() for note in dollar)
-    temperature = title_cue_notes("Will the highest temperature in Paris be -2°C on November 28?")
-    assert any("temperature" in note.lower() for note in temperature)
-    assert any("no_private_edge" in note for note in temperature)
+    assert title_cue_notes("Nets vs. Raptors") == ()
+
+
+def _assert_public_path_title_notes() -> None:
+    _assert_note_contains("Exact Score: Team A 1 - 0 Team B?", "exact-scoreline", "no_private_edge")
+    _assert_note_contains("Team A leading at halftime?", "in-progress or partial state")
+    _assert_note_contains(
+        "Asset Up or Down - November 26, 12:00PM-1:00PM ET",
+        "up-or-down path",
+    )
+    _assert_note_contains(
+        "Will the price be above $64,000 on December 1?",
+        "dollar-denominated level",
+    )
+    _assert_note_contains(
+        "Will the highest temperature in Paris be -2°C on November 28?",
+        "temperature",
+        "no_private_edge",
+    )
+
+
+def _assert_note_contains(question: str, *needles: str) -> None:
+    notes = title_cue_notes(question)
+    lowered = tuple(note.lower() for note in notes)
+    assert all(any(needle.lower() in note for note in lowered) for needle in needles)
+
+
+def _assert_count_and_plain_title_notes() -> None:
     tweets = title_cue_notes("Will someone post 100-120 tweets this week?")
     assert any(
         "tweets, truth social posts, or similar public posts" in note.lower() for note in tweets
@@ -119,8 +180,7 @@ def test_title_cue_notes_for_scoring_path_and_in_event() -> None:
     )
     assert any("truth social" in note.lower() for note in truth)
     assert any("no_private_edge" in note for note in truth)
-    plain = title_cue_notes("Will the committee approve the nominee?")
-    assert plain == ()
+    assert title_cue_notes("Will the committee approve the nominee?") == ()
 
 
 def test_choice_payload_appends_title_cue_notes() -> None:

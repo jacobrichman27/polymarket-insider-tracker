@@ -30,11 +30,15 @@ __all__ = [
 _INCOMPLETE = frozenset({"pending", "failed", "skipped_budget", "miss", "not_attempted"})
 
 
+def _empty_field_status() -> dict[str, str]:
+    return {}
+
+
 @dataclass(frozen=True)
 class ProducerResult:
     status: str
     values: Mapping[str, Any]
-    field_status: Mapping[str, str] = field(default_factory=dict)
+    field_status: Mapping[str, str] = field(default_factory=_empty_field_status)
 
 
 @dataclass(frozen=True)

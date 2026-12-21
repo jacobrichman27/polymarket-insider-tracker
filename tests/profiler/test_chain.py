@@ -2,6 +2,7 @@
 
 import asyncio
 import inspect
+import logging
 import time
 from decimal import Decimal
 from typing import Any
@@ -11,6 +12,7 @@ from fakeredis import FakeAsyncRedis
 from redis.asyncio import Redis
 from web3 import AsyncWeb3
 from web3.eth import AsyncEth
+from web3.exceptions import Web3Exception
 from web3.providers import AsyncBaseProvider
 from web3.types import RPCEndpoint, RPCResponse
 
@@ -20,6 +22,7 @@ from polymarket_insider_tracker.profiler.chain import (
     RateLimiter,
     RPCError,
 )
+from polymarket_insider_tracker.rpc_rate_limit import reset_rate_limit_warn_state
 from tests.fakes.web3 import FakeAsyncWeb3, FakeEth
 
 # Valid Ethereum addresses for testing
@@ -432,6 +435,32 @@ class TestPolygonClientRetryLogic:
 
         with pytest.raises(RPCError):
             await client.get_transaction_count(VALID_ADDRESS)
+
+    @pytest.mark.asyncio
+    async def test_rate_limit_failures_skip_generic_retry_warning(
+        self, fake_redis: FakeAsyncRedis, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        class RateLimitedEth(FakeEth):
+            def _count_call(self) -> None:
+                self.call_count += 1
+                raise Web3Exception("429 Too Many Requests")
+
+        reset_rate_limit_warn_state()
+        client = PolygonClient(
+            "https://polygon-rpc.com",
+            redis=fake_redis,
+            max_retries=1,
+            retry_delay_seconds=0.0,
+            web3=FakeAsyncWeb3(RateLimitedEth(always_fail=True)),
+        )
+        with (
+            caplog.at_level(logging.WARNING, logger="polymarket_insider_tracker.profiler.chain"),
+            pytest.raises(RPCError),
+        ):
+            await client.get_transaction_count(VALID_ADDRESS)
+        assert not any(
+            "RPC get_transaction_count failed" in record.message for record in caplog.records
+        )
 
 
 class TestPolygonClientRateLimiting:

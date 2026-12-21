@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -70,7 +72,7 @@ async def _maybe_reuse_arm(
     arm: str,
     allowed: frozenset[str],
     column: str,
-    allowed_dim,
+    allowed_dim: Callable[[AsyncSession, TradeModel], Awaitable[bool]],
 ) -> None:
     if not await allowed_dim(session, trade):
         return

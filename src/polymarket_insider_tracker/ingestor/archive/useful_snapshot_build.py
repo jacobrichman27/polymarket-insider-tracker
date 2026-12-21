@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -17,6 +17,7 @@ from polymarket_insider_tracker.ingestor.archive.funding_cluster_query import (
 from polymarket_insider_tracker.ingestor.archive.funding_transfer import (
     funding_payload_has_protocol_funder,
 )
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 from polymarket_insider_tracker.ingestor.archive.useful_cotrade_metrics import (
     co_trading_score_v1,
 )
@@ -51,7 +52,7 @@ from polymarket_insider_tracker.storage.models import (
 )
 from polymarket_insider_tracker.storage.repos import MarketsRepository
 
-__all__ = ["build_useful_producer_result_for_trade"]
+__all__ = ["build_useful_producer_result_for_trade", "hydrate_ts"]
 
 # Newest-N contract for cadence / round-trip only (explicit formula window).
 _ARCHIVE_CADENCE_FILL_LIMIT = 500
@@ -142,7 +143,7 @@ async def _outcome_share_priors(
     token_id = str(trade.token_id or "")
     side = str(trade.side or "")
     wallet = str(trade.proxy_wallet or "")
-    if not token_id or not side or not wallet or trade.trade_ts is None:
+    if not token_id or not side or not wallet:
         return None, None
     return await load_outcome_side_share_priors(
         session,
@@ -157,28 +158,29 @@ async def _market_context_ts(
     session: AsyncSession, trade: TradeModel
 ) -> tuple[datetime | None, datetime | None, str | None]:
     row = await MarketsRepository(session).latest_at_or_before(trade.condition_id, trade.trade_ts)
-    if row is None or not isinstance(row.raw_market_json, dict):
+    raw = None if row is None else json_object(row.raw_market_json)
+    if raw is None:
         return None, None, None
-    raw = row.raw_market_json
     open_ts = _first_ts(raw, ("createdAt", "created_at", "startDate", "start_date"))
     end_ts = _first_ts(raw, ("endDate", "end_date", "closedTime", "closed_time"))
     return open_ts, end_ts, _event_id_from_raw(raw)
 
 
 def _event_id_from_raw(raw: object | None) -> str | None:
-    if not isinstance(raw, dict):
+    mapping = json_object(raw)
+    if mapping is None:
         return None
-    events = raw.get("events")
-    if not isinstance(events, list) or not events:
+    events = json_array(mapping.get("events"))
+    if events is None or not events:
         return None
-    first = events[0]
-    if not isinstance(first, dict):
+    first = json_object(events[0])
+    if first is None:
         return None
     event_id = first.get("id")
     return str(event_id) if event_id is not None else None
 
 
-def _first_ts(raw: dict[str, Any], keys: tuple[str, ...]) -> datetime | None:
+def _first_ts(raw: dict[str, object], keys: tuple[str, ...]) -> datetime | None:
     for key in keys:
         parsed = _parse_ts(raw.get(key))
         if parsed is not None:
@@ -214,7 +216,7 @@ async def _load_market_priors(session: AsyncSession, trade: TradeModel) -> list[
         .where(TradeModel.trade_ts < trade.trade_ts)
         .order_by(TradeModel.trade_ts.desc())
     )
-    return [_row_to_market_fill(row) for row in result.all()]
+    return [_row_to_market_fill(tuple(row)) for row in result.all()]
 
 
 async def _load_wallet_priors_for_split(
@@ -236,7 +238,7 @@ async def _load_wallet_priors_for_split(
         .order_by(TradeModel.trade_ts.desc())
         .limit(_ARCHIVE_CADENCE_FILL_LIMIT)
     )
-    return [_row_to_market_fill(row) for row in result.all()]
+    return [_row_to_market_fill(tuple(row)) for row in result.all()]
 
 
 async def _load_archive_wallet_fills(
@@ -259,13 +261,13 @@ async def _load_archive_wallet_fills(
         .order_by(TradeModel.trade_ts.desc())
         .limit(_ARCHIVE_CADENCE_FILL_LIMIT)
     )
-    return [_row_to_market_fill(row) for row in result.all()]
+    return [_row_to_market_fill(tuple(row)) for row in result.all()]
 
 
 async def _secs_since_first_entry(
     session: AsyncSession, trade: TradeModel
 ) -> tuple[int | None, str]:
-    if not trade.proxy_wallet or not trade.condition_id or trade.trade_ts is None:
+    if not trade.proxy_wallet or not trade.condition_id:
         return None, "no_prior_entry"
     first = (
         await session.execute(
@@ -312,7 +314,7 @@ async def _cross_market_same_event(
     session: AsyncSession, trade: TradeModel, event_id: str | None
 ) -> bool | None:
     """True when wallet has same-side fill on a sibling condition in the same event (7d)."""
-    if not event_id or not trade.proxy_wallet or trade.trade_ts is None:
+    if not event_id or not trade.proxy_wallet:
         return None
     side = str(trade.side or "").upper()
     if not side:
@@ -324,7 +326,9 @@ async def _cross_market_same_event(
         .where(TradeModel.trade_ts < trade.trade_ts)
         .where(TradeModel.trade_ts >= trade.trade_ts - timedelta(days=7))
     )
-    return await _any_same_event_side(session, trade, event_id, side, result.all())
+    return await _any_same_event_side(
+        session, trade, event_id, side, [tuple(row) for row in result.all()]
+    )
 
 
 async def _any_same_event_side(
@@ -375,8 +379,10 @@ async def _event_id_cached(
 
 def _row_to_market_fill(row: tuple[object, ...]) -> MarketCountFill:
     trade_ts, wallet, notional, fp, side, price = row
+    if not isinstance(trade_ts, datetime):
+        raise TypeError("market fill trade_ts must be a datetime")
     return MarketCountFill(
-        trade_ts=trade_ts,  # type: ignore[arg-type]
+        trade_ts=trade_ts,
         proxy_wallet=str(wallet or ""),
         notional_usdc=Decimal(str(notional)) if notional is not None else None,
         fill_fingerprint=str(fp) if fp is not None else None,
@@ -408,8 +414,7 @@ async def _fills_in_tx_count(session: AsyncSession, trade: TradeModel) -> int | 
         .where(TradeModel.transaction_hash == trade.transaction_hash)
         .where(TradeModel.proxy_wallet == trade.proxy_wallet)
     )
-    count = result.scalar_one()
-    return int(count) if count is not None else None
+    return int(result.scalar_one())
 
 
 async def _latest_funding(session: AsyncSession, proxy_wallet: str) -> ProxyFundingModel | None:
@@ -435,9 +440,10 @@ def _funding_fields(
 
 
 def _payload_str(payload: object | None, key: str) -> str | None:
-    if not isinstance(payload, dict):
+    mapping = json_object(payload)
+    if mapping is None:
         return None
-    value = payload.get(key)
+    value = mapping.get(key)
     return value if isinstance(value, str) and value else None
 
 
@@ -447,7 +453,7 @@ async def _lifetime_fields(session: AsyncSession, trade: TradeModel) -> dict[str
     if wallet is not None and wallet.wallet_hydrate_status:
         status = wallet.wallet_hydrate_status
     hydrate = _hydrate_map(None if wallet is None else wallet.payload)
-    last_ts = _hydrate_ts(hydrate, "last_trade_ts")
+    last_ts = hydrate_ts(hydrate, "last_trade_ts")
     volume = _hydrate_decimal(hydrate, "lifetime_volume_usdc")
     prior_count = _hydrate_int(hydrate, "trade_count")
     if prior_count is None and wallet is not None and wallet.lifetime_is_first_trade is True:
@@ -475,13 +481,13 @@ async def _latest_wallet(session: AsyncSession, proxy_wallet: str) -> ArchiveWal
     return result.scalar_one_or_none()
 
 
-def _hydrate_map(payload: object | None) -> dict[str, Any] | None:
-    if is_stub_hydrate_payload(payload) or not isinstance(payload, dict):
+def _hydrate_map(payload: object | None) -> dict[str, object] | None:
+    if is_stub_hydrate_payload(payload):
         return None
-    return payload
+    return json_object(payload)
 
 
-def _hydrate_ts(hydrate: dict[str, Any] | None, key: str) -> datetime | None:
+def hydrate_ts(hydrate: Mapping[str, object] | None, key: str) -> datetime | None:
     if hydrate is None:
         return None
     value = hydrate.get(key)
@@ -494,7 +500,7 @@ def _hydrate_ts(hydrate: dict[str, Any] | None, key: str) -> datetime | None:
     return _parse_ts(value)
 
 
-def _hydrate_decimal(hydrate: dict[str, Any] | None, key: str) -> Decimal | None:
+def _hydrate_decimal(hydrate: dict[str, object] | None, key: str) -> Decimal | None:
     if hydrate is None:
         return None
     value = hydrate.get(key)
@@ -506,7 +512,17 @@ def _hydrate_decimal(hydrate: dict[str, Any] | None, key: str) -> Decimal | None
         return None
 
 
-def _hydrate_int(hydrate: dict[str, Any] | None, key: str) -> int | None:
+def _coerce_int(value: object) -> int:
+    if isinstance(value, bool):
+        raise TypeError("bool is not an int field")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        return int(value)
+    raise TypeError(f"cannot coerce {type(value).__name__} to int")
+
+
+def _hydrate_int(hydrate: dict[str, object] | None, key: str) -> int | None:
     if hydrate is None:
         return None
     value = hydrate.get(key)
@@ -515,12 +531,12 @@ def _hydrate_int(hydrate: dict[str, Any] | None, key: str) -> int | None:
     if isinstance(value, int):
         return value
     try:
-        return int(value)  # type: ignore[arg-type]
+        return _coerce_int(value)
     except (TypeError, ValueError):
         return None
 
 
-def _hydrate_float(hydrate: dict[str, Any] | None, key: str) -> float | None:
+def _hydrate_float(hydrate: dict[str, object] | None, key: str) -> float | None:
     if hydrate is None:
         return None
     value = hydrate.get(key)
@@ -539,8 +555,9 @@ def _counterparty_list(trade: TradeModel) -> list[str] | None:
 
 
 def _normalize_counterparties(raw: object) -> list[str] | None:
-    if isinstance(raw, list):
-        return _nonempty_str_list(raw)
+    items = json_array(raw)
+    if items is not None:
+        return _nonempty_str_list(items)
     if isinstance(raw, str) and raw:
         return [raw]
     return None
@@ -558,7 +575,7 @@ def _wash_and_signed(
     hour = window_fills(priors, trade.trade_ts, timedelta(hours=1))
     vol = admitted_volume(day)
     size_vs = None
-    if trade.notional_usdc is not None and vol > 0:
+    if vol > 0:
         size_vs = trade.notional_usdc / vol
     wash = {
         "volume": vol if vol > 0 else None,

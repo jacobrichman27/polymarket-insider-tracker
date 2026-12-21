@@ -13,7 +13,7 @@ from polymarket_insider_tracker.ingestor.archive.featuring import (
     tracked_featuring_task_count,
 )
 from tests.ingestor.featured_enrichment_harness import memory_factory
-from tests.ingestor.test_featuring_enqueue_after_insert import _observation
+from tests.ingestor.test_featuring_enqueue_after_insert import observation
 
 
 @pytest.mark.asyncio
@@ -30,7 +30,7 @@ async def test_schedule_tracks_and_cancel_clears(monkeypatch: pytest.MonkeyPatch
 
     monkeypatch.setattr(featuring_mod, "enqueue_after_insert", _hold)
     before = tracked_featuring_task_count()
-    schedule_featuring_enqueue(loop, db, observation=_observation(size="10000"), archive=archive)
+    schedule_featuring_enqueue(loop, db, observation=observation(size="10000"), archive=archive)
     assert tracked_featuring_task_count() == before + 1
     await cancel_featuring_background_tasks()
     assert tracked_featuring_task_count() == 0

@@ -8,6 +8,7 @@ from typing import Any
 
 from polymarket_insider_tracker.constants import RECEIPT_VALUE_OK
 from polymarket_insider_tracker.ingestor.archive.core_producers import receipt_dependent_core
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 
 __all__ = [
     "end_date_from_raw_market",
@@ -114,9 +115,9 @@ def gamma_join_issue(*, gamma_status: str | None, has_asof_row: bool) -> str | N
 
 def end_date_from_raw_market(raw: object) -> datetime | None:
     """Parse Gamma ``endDate`` / ``endDateIso`` from stored raw market JSON."""
-    if not isinstance(raw, Mapping):
+    raw_map = json_object(raw)
+    if raw_map is None:
         return None
-    raw_map: Mapping[str, Any] = raw
     value = raw_map.get("endDate")
     if value is None:
         value = raw_map.get("endDateIso")

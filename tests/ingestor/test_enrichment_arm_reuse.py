@@ -130,7 +130,7 @@ async def test_same_proxy_reuses_funding_and_hydrate_status() -> None:
     later = ts + timedelta(minutes=1)
     calls = {"funding": 0, "hydrate": 0}
 
-    async def funding_count(context: object) -> str:
+    async def funding_count(context: ArmContext) -> str:
         from datetime import UTC, datetime
 
         from polymarket_insider_tracker.storage.models import ProxyFundingModel
@@ -165,13 +165,13 @@ async def test_same_proxy_reuses_funding_and_hydrate_status() -> None:
         await arm.session.flush()
         return "hit"
 
-    async def hydrate_count(context: object) -> str:
+    async def hydrate_count(context: ArmContext) -> str:
         from datetime import UTC, datetime
 
         from polymarket_insider_tracker.storage.models import ArchiveWalletModel
 
         calls["hydrate"] += 1
-        arm = context  # ArmContext
+        arm = context
         arm.session.add(
             ArchiveWalletModel(
                 proxy_wallet=arm.trade.proxy_wallet,
@@ -215,8 +215,8 @@ async def test_same_proxy_reuses_funding_and_hydrate_status() -> None:
         await session.flush()
         archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
         runners = default_arm_runners()
-        runners["funding"] = funding_count  # type: ignore[assignment]
-        runners["hydrate"] = hydrate_count  # type: ignore[assignment]
+        runners["funding"] = funding_count
+        runners["hydrate"] = hydrate_count
         for obs, when in (("obs-p1", ts), ("obs-p2", later)):
             work = EnrichmentWorkItemModel(
                 observation_id=obs,
@@ -244,7 +244,7 @@ async def test_hit_missing_first_trade_blocks_sibling_hydrate_reuse() -> None:
     later = ts + timedelta(minutes=1)
     calls = {"hydrate": 0}
 
-    async def hydrate_count(context: object) -> str:
+    async def hydrate_count(context: ArmContext) -> str:
         from datetime import UTC, datetime
 
         from polymarket_insider_tracker.storage.models import ArchiveWalletModel
@@ -295,7 +295,7 @@ async def test_hit_missing_first_trade_blocks_sibling_hydrate_reuse() -> None:
         await session.flush()
         archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
         runners = default_arm_runners()
-        runners["hydrate"] = hydrate_count  # type: ignore[assignment]
+        runners["hydrate"] = hydrate_count
         for obs, when in (("obs-h1", ts), ("obs-h2", later)):
             work = EnrichmentWorkItemModel(
                 observation_id=obs,
@@ -321,7 +321,7 @@ async def test_partial_truncated_blocks_sibling_hydrate_reuse() -> None:
     later = ts + timedelta(minutes=1)
     calls = {"hydrate": 0}
 
-    async def hydrate_count(context: object) -> str:
+    async def hydrate_count(context: ArmContext) -> str:
         from datetime import UTC, datetime
 
         from polymarket_insider_tracker.storage.models import ArchiveWalletModel
@@ -372,7 +372,7 @@ async def test_partial_truncated_blocks_sibling_hydrate_reuse() -> None:
         await session.flush()
         archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
         runners = default_arm_runners()
-        runners["hydrate"] = hydrate_count  # type: ignore[assignment]
+        runners["hydrate"] = hydrate_count
         for obs, when in (("obs-t1", ts), ("obs-t2", later)):
             work = EnrichmentWorkItemModel(
                 observation_id=obs,
@@ -398,7 +398,7 @@ async def test_funding_reuses_latest_dim_miss_not_sibling_hit() -> None:
     later = ts + timedelta(minutes=1)
     calls = {"funding": 0}
 
-    async def funding_should_not_run(context: object) -> str:
+    async def funding_should_not_run(_context: ArmContext) -> str:
         calls["funding"] += 1
         return "hit"
 
@@ -447,7 +447,7 @@ async def test_funding_reuses_latest_dim_miss_not_sibling_hit() -> None:
         await session.flush()
         archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
         runners = default_arm_runners()
-        runners["funding"] = funding_should_not_run  # type: ignore[assignment]
+        runners["funding"] = funding_should_not_run
         work = EnrichmentWorkItemModel(
             observation_id="obs-s030-2",
             trade_ts=later,
@@ -475,7 +475,7 @@ async def test_protocol_funder_blocks_sibling_funding_reuse() -> None:
     calls = {"funding": 0}
     protocol = "0xc417fd8e9661c0d2120b64a04bb3278c17e99db1"
 
-    async def funding_count(context: object) -> str:
+    async def funding_count(context: ArmContext) -> str:
         from datetime import UTC, datetime
 
         from polymarket_insider_tracker.storage.models import ProxyFundingModel
@@ -524,7 +524,7 @@ async def test_protocol_funder_blocks_sibling_funding_reuse() -> None:
         await session.flush()
         archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
         runners = default_arm_runners()
-        runners["funding"] = funding_count  # type: ignore[assignment]
+        runners["funding"] = funding_count
         for obs, when in (("obs-f1", ts), ("obs-f2", later)):
             work = EnrichmentWorkItemModel(
                 observation_id=obs,

@@ -72,8 +72,6 @@ def useful_match_once_ready(
     )
 
 
-def core_readiness_unchanged_by_useful(
-    *, core_ready_before: bool, core_ready_after: bool
-) -> bool:
+def core_readiness_unchanged_by_useful(*, core_ready_before: bool, core_ready_after: bool) -> bool:
     """Useful merge must not flip Core readiness."""
     return core_ready_before == core_ready_after

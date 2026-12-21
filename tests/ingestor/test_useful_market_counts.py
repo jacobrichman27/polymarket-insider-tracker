@@ -36,9 +36,7 @@ def test_window_counts_and_fp_once() -> None:
             strength="strong",
         ),
     ]
-    result = produce_market_count_useful(
-        trade_ts=now, notional_usdc=Decimal("200"), priors=priors
-    )
+    result = produce_market_count_useful(trade_ts=now, notional_usdc=Decimal("200"), priors=priors)
     assert result.values["trades_10m"] == 1  # fp1 once
     assert result.values["trades_1h"] == 2  # fp1 + fp2
     assert result.values["unique_traders_24h"] == 2  # a and c after dedupe
@@ -58,12 +56,13 @@ def test_counts_include_fills_beyond_former_500_cap() -> None:
         )
         for i in range(600)
     ]
-    result = produce_market_count_useful(
-        trade_ts=now, notional_usdc=Decimal("10"), priors=priors
-    )
+    result = produce_market_count_useful(trade_ts=now, notional_usdc=Decimal("10"), priors=priors)
     assert result.values["trades_1h"] == 600
     assert result.values["unique_traders_24h"] == 600
     # Newest-500-only would undercount:
-    assert produce_market_count_useful(
-        trade_ts=now, notional_usdc=Decimal("10"), priors=priors[:500]
-    ).values["trades_1h"] == 500
+    assert (
+        produce_market_count_useful(
+            trade_ts=now, notional_usdc=Decimal("10"), priors=priors[:500]
+        ).values["trades_1h"]
+        == 500
+    )

@@ -25,18 +25,35 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.engine import CursorResult
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from polymarket_insider_tracker.config import ArchiveSettings, get_settings
+from polymarket_insider_tracker.ingestor.archive.enrichment import ArmRunner
+from polymarket_insider_tracker.ingestor.archive.funding_sync import FundingLookupRunner
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
+from polymarket_insider_tracker.ingestor.archive.receipt_decode import ReceiptFetcher
+from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import HydrateJsonFetcher
 from polymarket_insider_tracker.storage.database import create_async_db_engine
 from polymarket_insider_tracker.storage.repos import FeaturingEnrichmentRepository
+
+
+@dataclass(frozen=True)
+class _DrainFetchers:
+    fetch_receipt: ReceiptFetcher
+    fetch_hydrate_json: HydrateJsonFetcher
+    fetch_funding: FundingLookupRunner
+
+
+def _updated(result: object) -> bool:
+    return isinstance(result, CursorResult) and int(result.rowcount or 0) > 0
+
 
 _EVIDENCE = (
     Path(__file__).resolve().parents[1] / "specs" / "010-featured-core-features" / "evidence"
 )
 
-_SELECT_CANDIDATES = text(
-    """
+_SELECT_CANDIDATES = text("""
     SELECT observation_id, trade_ts, funding_lookup_status, notional_usdc
     FROM trades
     WHERE featuring_reason = 'eligible'
@@ -44,11 +61,9 @@ _SELECT_CANDIDATES = text(
       AND funding_lookup_status IN ('miss', 'failed', 'pending', 'skipped_budget')
     ORDER BY trade_ts DESC
     LIMIT :limit_n
-    """
-)
+    """)
 
-_SELECT_CANDIDATES_ONE_PER_WALLET = text(
-    """
+_SELECT_CANDIDATES_ONE_PER_WALLET = text("""
     SELECT DISTINCT ON (proxy_wallet)
       observation_id, trade_ts, funding_lookup_status, notional_usdc
     FROM trades
@@ -57,20 +72,16 @@ _SELECT_CANDIDATES_ONE_PER_WALLET = text(
       AND funding_lookup_status IN ('miss', 'failed', 'pending', 'skipped_budget')
     ORDER BY proxy_wallet, trade_ts DESC
     LIMIT :limit_n
-    """
-)
+    """)
 
-_RESET_FUNDING_ARM = text(
-    """
+_RESET_FUNDING_ARM = text("""
     UPDATE trades
     SET funding_lookup_status = 'not_attempted'
     WHERE observation_id = :observation_id
       AND trade_ts = :trade_ts
-    """
-)
+    """)
 
-_REOPEN_RETRY = text(
-    """
+_REOPEN_RETRY = text("""
     UPDATE enrichment_work_items
     SET status = 'pending',
         started_at = NULL,
@@ -82,20 +93,16 @@ _REOPEN_RETRY = text(
       AND enrichment_budget_version = :budget
       AND trigger = 'retry'
       AND status IN ('completed', 'abandoned', 'running')
-    """
-)
+    """)
 
-_TRADE_STATUS_BY_KEY = text(
-    """
+_TRADE_STATUS_BY_KEY = text("""
     SELECT funding_lookup_status
     FROM trades
     WHERE observation_id = :observation_id
       AND trade_ts = :trade_ts
-    """
-)
+    """)
 
-_FEATURE_ROW_BY_KEY = text(
-    """
+_FEATURE_ROW_BY_KEY = text("""
     SELECT payload, order_as_of_contract
     FROM trade_features
     WHERE observation_id = :observation_id
@@ -110,8 +117,7 @@ _FEATURE_ROW_BY_KEY = text(
       END,
       materialized_at DESC
     LIMIT 1
-    """
-)
+    """)
 
 
 @dataclass(frozen=True)
@@ -196,9 +202,7 @@ async def _load_candidates(
 ) -> list[_Candidate]:
     query = _SELECT_CANDIDATES_ONE_PER_WALLET if one_per_wallet else _SELECT_CANDIDATES
     rows = (
-        await session.execute(
-            query, {"limit_n": limit, "min_notional": min_notional}
-        )
+        await session.execute(query, {"limit_n": limit, "min_notional": min_notional})
     ).mappings()
     out: list[_Candidate] = []
     for row in rows:
@@ -219,20 +223,28 @@ async def _snapshot_cluster_views(
     views: dict[tuple[str, datetime], _ClusterView] = {}
     for candidate in candidates:
         trade_status_row = (
-            await session.execute(
-                _TRADE_STATUS_BY_KEY,
-                {"observation_id": candidate.observation_id, "trade_ts": candidate.trade_ts},
+            (
+                await session.execute(
+                    _TRADE_STATUS_BY_KEY,
+                    {"observation_id": candidate.observation_id, "trade_ts": candidate.trade_ts},
+                )
             )
-        ).mappings().first()
+            .mappings()
+            .first()
+        )
         funding_lookup_status = None
         if trade_status_row is not None:
             funding_lookup_status = _to_opt_str(trade_status_row.get("funding_lookup_status"))
         row = (
-            await session.execute(
-                _FEATURE_ROW_BY_KEY,
-                {"observation_id": candidate.observation_id, "trade_ts": candidate.trade_ts},
+            (
+                await session.execute(
+                    _FEATURE_ROW_BY_KEY,
+                    {"observation_id": candidate.observation_id, "trade_ts": candidate.trade_ts},
+                )
             )
-        ).mappings().first()
+            .mappings()
+            .first()
+        )
         if row is None:
             views[(candidate.observation_id, candidate.trade_ts)] = _ClusterView(
                 funding_lookup_status=funding_lookup_status,
@@ -285,13 +297,13 @@ async def _requeue(
                 "enqueued_at": now,
             },
         )
-        if reopened.rowcount:
+        if _updated(reopened):
             enqueued += 1
     await session.flush()
     return enqueued
 
 
-async def _drain(engine: object, *, limit: int) -> int:
+async def _drain(engine: AsyncEngine, *, limit: int) -> int:
     from polymarket_insider_tracker.ingestor.archive.enrichment_arms import default_arm_runners
     from polymarket_insider_tracker.ingestor.archive.funding_transfer import (
         build_transfer_funding_runner,
@@ -305,12 +317,12 @@ async def _drain(engine: object, *, limit: int) -> int:
 
     settings = get_settings()
     runners = default_arm_runners()
-    fetchers = {
-        "fetch_receipt": build_http_receipt_fetcher(str(settings.polygon.rpc_url)),
-        "fetch_hydrate_json": build_http_hydrate_fetcher(),
-        "fetch_funding": build_transfer_funding_runner(str(settings.polygon.rpc_url)),
-    }
-    factory = async_sessionmaker(engine, expire_on_commit=False)  # type: ignore[arg-type]
+    fetchers = _DrainFetchers(
+        fetch_receipt=build_http_receipt_fetcher(str(settings.polygon.rpc_url)),
+        fetch_hydrate_json=build_http_hydrate_fetcher(),
+        fetch_funding=build_transfer_funding_runner(str(settings.polygon.rpc_url)),
+    )
+    factory = async_sessionmaker(engine, expire_on_commit=False)
     archive = ArchiveSettings()
     processed = 0
     for _ in range(limit):
@@ -324,8 +336,8 @@ async def _drain_one(
     factory: async_sessionmaker[AsyncSession],
     *,
     archive: ArchiveSettings,
-    runners: dict[str, object],
-    fetchers: dict[str, object],
+    runners: dict[str, ArmRunner],
+    fetchers: _DrainFetchers,
 ) -> bool:
     from polymarket_insider_tracker.ingestor.archive.enrichment import enrich_work_item
 
@@ -338,10 +350,10 @@ async def _drain_one(
             session,
             work,
             archive=archive,
-            runners=runners,  # type: ignore[arg-type]
-            fetch_receipt=fetchers["fetch_receipt"],  # type: ignore[arg-type]
-            fetch_hydrate_json=fetchers["fetch_hydrate_json"],  # type: ignore[arg-type]
-            fetch_funding=fetchers["fetch_funding"],  # type: ignore[arg-type]
+            runners=runners,
+            fetch_receipt=fetchers.fetch_receipt,
+            fetch_hydrate_json=fetchers.fetch_hydrate_json,
+            fetch_funding=fetchers.fetch_funding,
         )
         finished = datetime.now(UTC)
         if result.trade_missing:
@@ -362,58 +374,24 @@ def _build_report(
     min_notional: float,
     dry_run: bool,
 ) -> dict[str, Any]:
-    cluster_before = 0
-    cluster_after = 0
-    fanout_before = 0
-    fanout_after = 0
-    converted_cluster = 0
-    funding_before = Counter()
-    funding_after = Counter()
-    cluster_status_before = Counter()
-    cluster_status_after = Counter()
+    funding_before: Counter[str] = Counter()
+    funding_after: Counter[str] = Counter()
+    cluster_status_before: Counter[str] = Counter()
+    cluster_status_after: Counter[str] = Counter()
     sample: list[dict[str, Any]] = []
+    tally = _ClusterTally()
     for candidate in candidates:
         key = (candidate.observation_id, candidate.trade_ts)
-        b = before[key]
-        a = after[key]
-        if b.funding_cluster_id is not None:
-            cluster_before += 1
-        if a.funding_cluster_id is not None:
-            cluster_after += 1
-        if b.wallets_same_first_funder is not None:
-            fanout_before += 1
-        if a.wallets_same_first_funder is not None:
-            fanout_after += 1
-        if b.funding_cluster_id is None and a.funding_cluster_id is not None:
-            converted_cluster += 1
-        funding_before[_counter_key(b.funding_lookup_status)] += 1
-        funding_after[_counter_key(a.funding_lookup_status)] += 1
-        cluster_status_before[_counter_key(b.cluster_status)] += 1
-        cluster_status_after[_counter_key(a.cluster_status)] += 1
-        if len(sample) < 25 and (b.funding_cluster_id != a.funding_cluster_id):
-            sample.append(
-                {
-                    "observation_id": candidate.observation_id,
-                    "trade_ts": candidate.trade_ts.isoformat(),
-                    "notional_usdc": candidate.notional_usdc,
-                    "before": {
-                        "funding_lookup_status": b.funding_lookup_status,
-                        "funding_cluster_id": b.funding_cluster_id,
-                        "wallets_same_first_funder": b.wallets_same_first_funder,
-                        "cluster_status": b.cluster_status,
-                        "fanout_status": b.fanout_status,
-                        "surface": b.surface,
-                    },
-                    "after": {
-                        "funding_lookup_status": a.funding_lookup_status,
-                        "funding_cluster_id": a.funding_cluster_id,
-                        "wallets_same_first_funder": a.wallets_same_first_funder,
-                        "cluster_status": a.cluster_status,
-                        "fanout_status": a.fanout_status,
-                        "surface": a.surface,
-                    },
-                }
-            )
+        _tally_candidate(tally, before[key], after[key])
+        _count_statuses(
+            before[key],
+            after[key],
+            funding_before,
+            funding_after,
+            cluster_status_before,
+            cluster_status_after,
+        )
+        _maybe_sample(sample, candidate, before[key], after[key])
     total = len(candidates)
     return {
         "checked_at": datetime.now(UTC).isoformat(),
@@ -423,15 +401,15 @@ def _build_report(
         "requeued": enqueued,
         "processed": processed,
         "summary": {
-            "cluster_populated_before": cluster_before,
-            "cluster_populated_after": cluster_after,
-            "cluster_populated_delta": cluster_after - cluster_before,
-            "cluster_populated_rate_before": _ratio(cluster_before, total),
-            "cluster_populated_rate_after": _ratio(cluster_after, total),
-            "fanout_populated_before": fanout_before,
-            "fanout_populated_after": fanout_after,
-            "fanout_populated_delta": fanout_after - fanout_before,
-            "new_cluster_conversions": converted_cluster,
+            "cluster_populated_before": tally.cluster_before,
+            "cluster_populated_after": tally.cluster_after,
+            "cluster_populated_delta": tally.cluster_after - tally.cluster_before,
+            "cluster_populated_rate_before": _ratio(tally.cluster_before, total),
+            "cluster_populated_rate_after": _ratio(tally.cluster_after, total),
+            "fanout_populated_before": tally.fanout_before,
+            "fanout_populated_after": tally.fanout_after,
+            "fanout_populated_delta": tally.fanout_after - tally.fanout_before,
+            "new_cluster_conversions": tally.converted_cluster,
         },
         "funding_lookup_status_counts_before": dict(funding_before),
         "funding_lookup_status_counts_after": dict(funding_after),
@@ -454,14 +432,78 @@ def _write_receipt(report: Mapping[str, Any]) -> Path:
     return path
 
 
-def _core_map(payload: object, key: str) -> dict[str, Any]:
-    if not isinstance(payload, Mapping):
+@dataclass
+class _ClusterTally:
+    cluster_before: int = 0
+    cluster_after: int = 0
+    fanout_before: int = 0
+    fanout_after: int = 0
+    converted_cluster: int = 0
+
+
+def _tally_candidate(tally: _ClusterTally, before: _ClusterView, after: _ClusterView) -> None:
+    tally.cluster_before += int(before.funding_cluster_id is not None)
+    tally.cluster_after += int(after.funding_cluster_id is not None)
+    tally.fanout_before += int(before.wallets_same_first_funder is not None)
+    tally.fanout_after += int(after.wallets_same_first_funder is not None)
+    if before.funding_cluster_id is None and after.funding_cluster_id is not None:
+        tally.converted_cluster += 1
+
+
+def _count_statuses(
+    before: _ClusterView,
+    after: _ClusterView,
+    funding_before: Counter[str],
+    funding_after: Counter[str],
+    cluster_status_before: Counter[str],
+    cluster_status_after: Counter[str],
+) -> None:
+    funding_before[_counter_key(before.funding_lookup_status)] += 1
+    funding_after[_counter_key(after.funding_lookup_status)] += 1
+    cluster_status_before[_counter_key(before.cluster_status)] += 1
+    cluster_status_after[_counter_key(after.cluster_status)] += 1
+
+
+def _maybe_sample(
+    sample: list[dict[str, Any]],
+    candidate: _Candidate,
+    before: _ClusterView,
+    after: _ClusterView,
+) -> None:
+    if len(sample) >= 25 or before.funding_cluster_id == after.funding_cluster_id:
+        return
+    sample.append(
+        {
+            "observation_id": candidate.observation_id,
+            "trade_ts": candidate.trade_ts.isoformat(),
+            "notional_usdc": candidate.notional_usdc,
+            "initial_funding_status": candidate.initial_funding_status,
+            "before": _cluster_view_dict(before),
+            "after": _cluster_view_dict(after),
+        }
+    )
+
+
+def _cluster_view_dict(view: _ClusterView) -> dict[str, Any]:
+    return {
+        "funding_lookup_status": view.funding_lookup_status,
+        "funding_cluster_id": view.funding_cluster_id,
+        "wallets_same_first_funder": view.wallets_same_first_funder,
+        "cluster_status": view.cluster_status,
+        "fanout_status": view.fanout_status,
+        "surface": view.surface,
+    }
+
+
+def _core_map(payload: object, key: str) -> dict[str, object]:
+    mapping = json_object(payload)
+    if mapping is None:
         return {}
-    core = payload.get("core")
-    if not isinstance(core, Mapping):
+    core = json_object(mapping.get("core"))
+    if core is None:
         return {}
-    value = core.get(key)
-    return dict(value) if isinstance(value, Mapping) else {}
+    value = json_object(core.get(key))
+    return {} if value is None else value
 
 
 def _to_opt_str(value: object) -> str | None:
@@ -471,7 +513,9 @@ def _to_opt_str(value: object) -> str | None:
 
 
 def _counter_key(value: str | None) -> str:
-    return value if value not in (None, "") else "null"
+    if value is None or value == "":
+        return "null"
+    return value
 
 
 def _ratio(part: int, total: int) -> float:

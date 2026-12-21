@@ -2,16 +2,26 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
 
 import httpx
 import pytest
 
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import (
+    HydrateJsonFetcher,
     walk_lifetime_hydrate,
 )
+from tests.closeness import is_close
 
 _TRADE_TS = datetime(2026, 12, 1, tzinfo=UTC)
+
+
+def _payload_float(value: object) -> float:
+    assert isinstance(value, float)
+    return value
+
+
 _END = int(_TRADE_TS.timestamp())
 
 
@@ -21,7 +31,7 @@ def _empty_closed() -> object:
 
 @pytest.mark.asyncio
 async def test_walk_hit_empty_sets_first_trade() -> None:
-    async def fetch(path: str, _params: dict[str, str]) -> object:
+    async def fetch(path: str, _params: Mapping[str, str]) -> object:
         if path.endswith("/user-stats"):
             return {"data": {"trades": 0, "join_date": None}}
         if path.endswith("/positions"):
@@ -48,18 +58,7 @@ async def test_walk_hit_empty_sets_first_trade() -> None:
 
 @pytest.mark.asyncio
 async def test_walk_retries_one_connect_error() -> None:
-    calls = {"n": 0}
-
-    async def fetch(path: str, _params: dict[str, str]) -> object:
-        calls["n"] += 1
-        if calls["n"] == 1:
-            raise httpx.ConnectError("temporary")
-        if path.endswith("/user-stats"):
-            return {"data": {"trades": 0, "join_date": None}}
-        if path.endswith("/positions"):
-            return _empty_closed()
-        return {"data": [], "pagination": {"next_cursor": None, "has_more": False}}
-
+    fetch = _retry_once_fetch()
     result = await walk_lifetime_hydrate(
         proxy_wallet="0xabc",
         trade_ts=_TRADE_TS,
@@ -71,9 +70,29 @@ async def test_walk_retries_one_connect_error() -> None:
     assert result.payload["first_trade_ts"] == _END
 
 
+def _retry_once_fetch() -> HydrateJsonFetcher:
+    calls = {"n": 0}
+
+    async def fetch(path: str, _params: Mapping[str, str]) -> object:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise httpx.ConnectError("temporary")
+        return _hydrate_fixture_page(path)
+
+    return fetch
+
+
+def _hydrate_fixture_page(path: str) -> object:
+    if path.endswith("/user-stats"):
+        return {"data": {"trades": 0, "join_date": None}}
+    if path.endswith("/positions"):
+        return _empty_closed()
+    return {"data": [], "pagination": {"next_cursor": None, "has_more": False}}
+
+
 @pytest.mark.asyncio
 async def test_walk_failed_when_connect_error_repeats() -> None:
-    async def fetch(_path: str, _params: dict[str, str]) -> object:
+    async def fetch(_path: str, _params: Mapping[str, str]) -> object:
         raise httpx.ConnectError("down")
 
     result = await walk_lifetime_hydrate(
@@ -88,7 +107,7 @@ async def test_walk_failed_when_connect_error_repeats() -> None:
 
 @pytest.mark.asyncio
 async def test_walk_miss_when_user_stats_null() -> None:
-    async def fetch(_path: str, _params: dict[str, str]) -> object:
+    async def fetch(_path: str, _params: Mapping[str, str]) -> object:
         return {"data": None}
 
     result = await walk_lifetime_hydrate(
@@ -103,37 +122,21 @@ async def test_walk_miss_when_user_stats_null() -> None:
 
 def test_page_budget_escalates_when_stats_trades_exceed_standard() -> None:
     from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import (
-        _page_budget_for_stats,
+        page_budget_for_stats,
     )
 
-    assert _page_budget_for_stats(page_budget=5, page_budget_heavy=20, stats={"trades": 100}) == 5
+    assert page_budget_for_stats(page_budget=5, page_budget_heavy=20, stats={"trades": 100}) == 5
     # 4 trade pages * 100 = 400 capacity after user-stats
-    assert _page_budget_for_stats(page_budget=5, page_budget_heavy=20, stats={"trades": 401}) == 20
+    assert page_budget_for_stats(page_budget=5, page_budget_heavy=20, stats={"trades": 401}) == 20
     assert (
-        _page_budget_for_stats(page_budget=5, page_budget_heavy=None, stats={"trades": 10_000}) == 5
+        page_budget_for_stats(page_budget=5, page_budget_heavy=None, stats={"trades": 10_000}) == 5
     )
 
 
 @pytest.mark.asyncio
 async def test_walk_escalates_to_heavy_budget_from_user_stats() -> None:
     calls = {"trades": 0}
-
-    async def fetch(path: str, _params: dict[str, str]) -> object:
-        if path.endswith("/user-stats"):
-            return {"data": {"trades": 10_000}}
-        if path.endswith("/positions"):
-            return _empty_closed()
-        calls["trades"] += 1
-        # Finish after enough pages that only heavy budget can complete.
-        has_more = calls["trades"] < 8
-        return {
-            "data": [{"id": f"t{calls['trades']}", "timestamp": 1764547200, "conditionId": "c1"}],
-            "pagination": {
-                "next_cursor": f"c{calls['trades']}" if has_more else None,
-                "has_more": has_more,
-            },
-        }
-
+    fetch = _heavy_budget_fetch(calls)
     result = await walk_lifetime_hydrate(
         proxy_wallet="0xabc",
         trade_ts=_TRADE_TS,
@@ -146,9 +149,32 @@ async def test_walk_escalates_to_heavy_budget_from_user_stats() -> None:
     assert calls["trades"] == 8
 
 
+def _heavy_budget_fetch(calls: dict[str, int]) -> HydrateJsonFetcher:
+    async def fetch(path: str, _params: Mapping[str, str]) -> object:
+        if path.endswith("/user-stats"):
+            return {"data": {"trades": 10_000}}
+        if path.endswith("/positions"):
+            return _empty_closed()
+        return _next_heavy_trade_page(calls)
+
+    return fetch
+
+
+def _next_heavy_trade_page(calls: dict[str, int]) -> dict[str, object]:
+    calls["trades"] += 1
+    has_more = calls["trades"] < 8
+    return {
+        "data": [{"id": f"t{calls['trades']}", "timestamp": 1764547200, "conditionId": "c1"}],
+        "pagination": {
+            "next_cursor": f"c{calls['trades']}" if has_more else None,
+            "has_more": has_more,
+        },
+    }
+
+
 @pytest.mark.asyncio
 async def test_walk_partial_when_page_budget_binds() -> None:
-    async def fetch(path: str, _params: dict[str, str]) -> object:
+    async def fetch(path: str, _params: Mapping[str, str]) -> object:
         if path.endswith("/user-stats"):
             return {"data": {"trades": 2}}
         if path.endswith("/positions"):
@@ -174,7 +200,7 @@ async def test_walk_partial_when_page_budget_binds() -> None:
 
 @pytest.mark.asyncio
 async def test_walk_hit_tracks_trades_and_closed_positions() -> None:
-    async def fetch(path: str, _params: dict[str, str]) -> object:
+    async def fetch(path: str, _params: Mapping[str, str]) -> object:
         if path.endswith("/user-stats"):
             return {"data": {"trades": 2}}
         if path.endswith("/positions"):
@@ -221,9 +247,9 @@ async def test_walk_hit_tracks_trades_and_closed_positions() -> None:
     assert result.payload["market_count"] == 2
     assert result.payload["first_trade_ts"] == 1764547200
     assert result.payload["last_trade_ts"] == 1764633600
-    assert result.payload["lifetime_volume_usdc"] == pytest.approx(3.0)
+    assert is_close(_payload_float(result.payload["lifetime_volume_usdc"]), 3.0)
     assert result.payload["resolved_bets"] == 2
     assert result.payload["wins"] == 1
-    assert result.payload["expected_wins"] == pytest.approx(1.0)
-    assert result.payload["realized_pnl_sum"] == pytest.approx(1.0)
-    assert result.payload["cost_basis_sum"] == pytest.approx(7.0)
+    assert is_close(_payload_float(result.payload["expected_wins"]), 1.0)
+    assert is_close(_payload_float(result.payload["realized_pnl_sum"]), 1.0)
+    assert is_close(_payload_float(result.payload["cost_basis_sum"]), 7.0)

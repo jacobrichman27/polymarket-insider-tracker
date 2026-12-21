@@ -369,8 +369,9 @@ async def test_a_real_redis_volume_record_reads_available_then_stale_then_expire
     redis = await connect_redis(_required_redis_url())
     prefix = f"pit-test:volume:{uuid.uuid4().hex}:"
     metadata = market_for_trade(sample_trade_event, "science")
-    product, expiring = VolumeStore(redis, key_prefix=prefix), VolumeStore(
-        redis, key_prefix=prefix, ttl_seconds=1
+    product, expiring = (
+        VolumeStore(redis, key_prefix=prefix),
+        VolumeStore(redis, key_prefix=prefix, ttl_seconds=1),
     )
     now = datetime.now(UTC)
     try:

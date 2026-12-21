@@ -4,24 +4,25 @@ from __future__ import annotations
 
 import asyncio
 from decimal import Decimal
-from typing import Any
 
+from eth_typing import ChecksumAddress
 from web3 import AsyncWeb3
 
-from polymarket_insider_tracker.ingestor.archive.enrichment import BudgetLedger
+from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, BudgetLedger
+from polymarket_insider_tracker.ingestor.archive.funding_sync import FundingLookupResult
 from polymarket_insider_tracker.ingestor.archive.funding_transfer import (
     FUNDING_TOKEN_NATIVE_USDC,
     FUNDING_TOKEN_USDC_E,
     POLYMARKET_PROTOCOL_CONTRACTS,
     WRITER_SCHEMA,
+    CreationCodeScanner,
     InboundTransfer,
-    _attach_block_times,
-    _CodeScanner,
-    _funding_scan_hosts,
-    _scan_token,
-    _timestamp_seconds,
+    attach_block_times,
+    funding_scan_hosts,
     funding_token_label,
     install_polygon_poa_middleware,
+    scan_token,
+    timestamp_seconds,
     transfers_to_funding_result,
 )
 from polymarket_insider_tracker.profiler._funding_rpc import (
@@ -29,7 +30,7 @@ from polymarket_insider_tracker.profiler._funding_rpc import (
     USDC_NATIVE,
     TransferLogScanner,
 )
-from tests.fakes import FakeEth, TransferLogIndex
+from tests.fakes import FakeAsyncWeb3, FakeEth, TransferLogIndex
 from tests.profiler.funding_support import (
     TEST_SOURCE,
     TEST_WALLET,
@@ -42,7 +43,7 @@ def test_creation_search_stays_on_primary_when_logs_move() -> None:
     primary = "https://polygon-mainnet.g.alchemy.com/v2/test-key"
     fallback = "https://polygon-bor.publicnode.com"
 
-    logs, creation = _funding_scan_hosts(primary, fallback, max_lookback_blocks=1_000)
+    logs, creation = funding_scan_hosts(primary, fallback, max_lookback_blocks=1_000)
 
     assert _host_label(logs) == "polygon-bor.publicnode.com"
     assert _host_label(creation) == "polygon-mainnet.g.alchemy.com"
@@ -52,7 +53,7 @@ def test_creation_search_stays_on_primary_when_logs_move() -> None:
 def test_creation_search_shares_the_log_host_on_one_endpoint() -> None:
     primary = "https://polygon-bor.publicnode.com"
 
-    logs, creation = _funding_scan_hosts(primary, None, max_lookback_blocks=1_000)
+    logs, creation = funding_scan_hosts(primary, None, max_lookback_blocks=1_000)
 
     assert logs is creation
     assert _host_label(logs) == "polygon-bor.publicnode.com"
@@ -62,37 +63,42 @@ def _host_label(scanner: TransferLogScanner) -> object:
     return getattr(scanner.polygon_client, "provider_label", None)
 
 
-class _RecordingEth:
-    """Minimal web3 surface that records ``eth_getCode`` for one creation host."""
+class _RecordingEth(FakeEth):
+    """``FakeEth`` that records ``eth_getCode`` for one creation host."""
 
     def __init__(self) -> None:
+        super().__init__()
         self.methods: list[str] = []
+
+    async def get_code(self, account: ChecksumAddress, block_identifier: int) -> bytes:
+        self.methods.append(f"get_code:{account}:{block_identifier}")
+        return b"\x60"
+
+
+class _RecordingHost:
+    """Transfer-log host wrapping one recording ``FakeEth``."""
+
+    def __init__(self) -> None:
+        self.eth = _RecordingEth()
+        self._w3 = FakeAsyncWeb3(self.eth)
 
     async def acquire_rate_limit(self) -> None:
         return None
 
-    def select_web3(self) -> _RecordingEth:
-        return self
-
-    @property
-    def eth(self) -> _RecordingEth:
-        return self
-
-    async def get_code(self, address: str, block_identifier: int) -> bytes:
-        self.methods.append(f"get_code:{address}:{block_identifier}")
-        return b"\x60"
+    def select_web3(self) -> FakeAsyncWeb3:
+        return self._w3
 
 
 async def test_code_search_uses_the_creation_host() -> None:
-    creation = _RecordingEth()
-    untouched = _RecordingEth()
-    scanner = _CodeScanner(TransferLogScanner(creation))
+    creation = _RecordingHost()
+    untouched = _RecordingHost()
+    scanner = CreationCodeScanner(TransferLogScanner(creation))
 
     assert await scanner.has_code(TEST_WALLET, 50) is True
 
     checksum = AsyncWeb3.to_checksum_address(TEST_WALLET)
-    assert creation.methods == [f"get_code:{checksum}:50"]
-    assert untouched.methods == []
+    assert creation.eth.methods == [f"get_code:{checksum}:50"]
+    assert untouched.eth.methods == []
 
 
 def _ledger() -> BudgetLedger:
@@ -113,7 +119,7 @@ async def test_failed_chunk_is_truncated_and_keeps_a_later_transfer() -> None:
     )
     scanner = _log_scanner(logs, block_number=1_018_000)
 
-    chunk = await _scan_token(scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 1_000_000, 10)
+    chunk = await scan_token(scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 1_000_000, 10)
 
     assert chunk.truncated is True
     assert chunk.pruned is False
@@ -123,7 +129,7 @@ async def test_failed_chunk_is_truncated_and_keeps_a_later_transfer() -> None:
 async def test_complete_empty_scan_is_not_truncated() -> None:
     scanner = _log_scanner(TransferLogIndex(), block_number=1_008_000)
 
-    chunk = await _scan_token(scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 1_000_000, 10)
+    chunk = await scan_token(scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 1_000_000, 10)
 
     assert chunk.truncated is False
     assert chunk.pruned is False
@@ -144,7 +150,7 @@ async def test_newest_external_walk_starts_at_the_head() -> None:
     logs.add_transfer(USDC_BRIDGED, transfer_to(TEST_WALLET, TEST_SOURCE, block_number=230, seed=3))
     scanner = _endpoint_scanner(logs, block_number=250)
 
-    newest = await _scan_token(
+    newest = await scan_token(
         scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 0, 1, newest_first=True
     )
 
@@ -161,7 +167,7 @@ async def test_oldest_external_walk_skips_a_leading_payout() -> None:
     logs.add_transfer(USDC_BRIDGED, transfer_to(TEST_WALLET, TEST_SOURCE, block_number=230, seed=2))
     scanner = _endpoint_scanner(logs, block_number=250)
 
-    oldest = await _scan_token(scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 0, 1)
+    oldest = await scan_token(scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 0, 1)
 
     externals = [row for row in oldest.transfers if row.funder == TEST_SOURCE.lower()]
     assert [row.block_number for row in externals] == [230]
@@ -207,7 +213,7 @@ async def test_creation_only_rescan_defers_when_insert_time_backlog_deep() -> No
     ts = stamp()
     calls = {"n": 0}
 
-    async def fetch_funding(_context: object) -> object:
+    async def fetch_funding(_context: ArmContext) -> FundingLookupResult:
         calls["n"] += 1
         raise AssertionError("creation-only rescan must defer under backlog")
 
@@ -243,7 +249,7 @@ async def test_creation_only_rescan_defers_when_insert_time_backlog_deep() -> No
             trade=trade,
             archive=archive,
             ledger=BudgetLedger.from_settings(archive),
-            fetch_funding=fetch_funding,  # type: ignore[arg-type]
+            fetch_funding=fetch_funding,
         )
         status = await run_funding_arm(context)
         assert status == "miss"
@@ -352,10 +358,10 @@ def test_polygon_poa_middleware_is_installed() -> None:
 
 
 def test_timestamp_seconds_accepts_int_like_values() -> None:
-    assert _timestamp_seconds({"timestamp": 1_700_000_000}) == 1_700_000_000
-    assert _timestamp_seconds({"timestamp": "1700000000"}) == 1_700_000_000
-    assert _timestamp_seconds({"timestamp": None}) is None
-    assert _timestamp_seconds({"timestamp": True}) is None
+    assert timestamp_seconds({"timestamp": 1_700_000_000}) == 1_700_000_000
+    assert timestamp_seconds({"timestamp": "1700000000"}) == 1_700_000_000
+    assert timestamp_seconds({"timestamp": None}) is None
+    assert timestamp_seconds({"timestamp": True}) is None
 
 
 def test_attach_block_times_writes_iso_clocks_from_get_block() -> None:
@@ -365,28 +371,32 @@ def test_attach_block_times_writes_iso_clocks_from_get_block() -> None:
 async def _assert_attach_writes_clocks() -> None:
     from polymarket_insider_tracker.ingestor.archive import funding_transfer as ft
 
-    ft._BLOCK_TS_CACHE.clear()
+    ft.clear_block_timestamp_cache()
     scanner = _FakeTimestampScanner()
     ledger = BudgetLedger(wall_seconds=60, rpc_cap=8, hydrate_pages=10, hydrate_seconds=15)
-    payload: dict[str, Any] = {"first_funded_block": 100, "last_funded_block": 200}
-    await _attach_block_times(payload, scanner=scanner, ledger=ledger)  # type: ignore[arg-type]
+    payload: dict[str, object] = {"first_funded_block": 100, "last_funded_block": 200}
+    await attach_block_times(payload, scanner=scanner, ledger=ledger)
     assert payload["first_funded_at"] == "2023-11-14T22:13:20+00:00"
     assert payload["last_deposit_at"] == "2023-11-14T22:30:00+00:00"
     assert ledger.rpc_used == 2
-    again: dict[str, Any] = {"first_funded_block": 100, "last_funded_block": 200}
-    await _attach_block_times(again, scanner=scanner, ledger=ledger)  # type: ignore[arg-type]
+    again: dict[str, object] = {"first_funded_block": 100, "last_funded_block": 200}
+    await attach_block_times(again, scanner=scanner, ledger=ledger)
     assert again["first_funded_at"] == payload["first_funded_at"]
     assert ledger.rpc_used == 2
 
 
 class _FakeEth:
-    async def get_block(self, block_number: int) -> dict[str, int]:
-        return {"timestamp": 1_700_000_000 + (block_number - 100) * 10}
+    async def get_block(self, block_identifier: int) -> dict[str, object]:
+        return {"timestamp": 1_700_000_000 + (block_identifier - 100) * 10}
 
 
 class _FakeWeb3:
     def __init__(self) -> None:
-        self.eth = _FakeEth()
+        self._eth = _FakeEth()
+
+    @property
+    def eth(self) -> _FakeEth:
+        return self._eth
 
 
 class _FakeHost:
@@ -395,7 +405,9 @@ class _FakeHost:
 
 
 class _FakeTimestampScanner:
-    polygon_client = _FakeHost()
+    @property
+    def polygon_client(self) -> _FakeHost:
+        return _FakeHost()
 
 
 def test_funding_dim_blocks_reuse_partial_scan_incomplete() -> None:
@@ -531,8 +543,8 @@ def test_empty_window_capital_kind_no_usdc() -> None:
 def test_is_external_inbound_excludes_protocol_and_post_trade_blocks() -> None:
     from polymarket_insider_tracker.ingestor.archive.funding_transfer import (
         POLYMARKET_PROTOCOL_CONTRACTS,
-        _is_external_inbound,
         funding_payload_has_protocol_funder,
+        is_external_inbound,
     )
 
     protocol_addr = next(iter(POLYMARKET_PROTOCOL_CONTRACTS))
@@ -557,9 +569,9 @@ def test_is_external_inbound_excludes_protocol_and_post_trade_blocks() -> None:
         tx_hash="0x3",
         token=USDC_BRIDGED,
     )
-    assert _is_external_inbound(protocol_tx, max_block=100) is False
-    assert _is_external_inbound(post_trade_tx, max_block=100) is False
-    assert _is_external_inbound(external_tx, max_block=100) is True
+    assert is_external_inbound(protocol_tx, max_block=100) is False
+    assert is_external_inbound(post_trade_tx, max_block=100) is False
+    assert is_external_inbound(external_tx, max_block=100) is True
     assert funding_payload_has_protocol_funder({"first_funder": protocol_addr}) is True
     assert funding_payload_has_protocol_funder({"last_funder": protocol_addr}) is True
     assert (
@@ -620,7 +632,7 @@ async def test_scan_inbound_carries_scanned_token() -> None:
     )
     scanner = _log_scanner(logs, block_number=1_018_000)
 
-    chunk = await _scan_token(scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 1_000_000, 10)
+    chunk = await scan_token(scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 1_000_000, 10)
 
     assert len(chunk.transfers) == 1
     assert chunk.transfers[0].token == USDC_BRIDGED.lower()

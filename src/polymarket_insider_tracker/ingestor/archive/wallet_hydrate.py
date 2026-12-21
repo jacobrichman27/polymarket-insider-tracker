@@ -11,6 +11,7 @@ from polymarket_insider_tracker.ingestor.archive.enrichment import (
     HYDRATE_UPGRADE_TRIGGER,
     ArmContext,
 )
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import (
     HydrateWalkResult,
     walk_lifetime_hydrate,
@@ -19,6 +20,8 @@ from polymarket_insider_tracker.storage.models import ArchiveWalletModel
 
 __all__ = [
     "HydrateWalkRunner",
+    "apply_heavy_ledger_caps",
+    "heavy_pages_configured",
     "hydrate_dim_blocks_reuse",
     "hydrate_payload_current",
     "hydrate_payload_truncated",
@@ -62,31 +65,30 @@ def require_hydrate_status(status: str | None) -> str:
 
 
 def is_stub_hydrate_payload(payload: object | None) -> bool:
-    if not isinstance(payload, dict):
-        return False
-    return payload.get("source") == _STUB_SOURCE
+    mapping = json_object(payload)
+    return mapping is not None and mapping.get("source") == _STUB_SOURCE
 
 
 def hydrate_payload_current(payload: object | None) -> bool:
     """True when a non-stub hydrate payload includes the current lifetime keys."""
-    if is_stub_hydrate_payload(payload) or not isinstance(payload, dict):
+    mapping = json_object(payload)
+    if is_stub_hydrate_payload(payload) or mapping is None:
         return False
-    return _CURRENT_PAYLOAD_KEYS.issubset(payload)
+    return _CURRENT_PAYLOAD_KEYS.issubset(mapping)
 
 
 def _hit_missing_first_trade_clock(row: ArchiveWalletModel) -> bool:
     """Complete empty history still needs this trade's timestamp as the first clock."""
     if row.wallet_hydrate_status != "hit" or row.lifetime_is_first_trade is not True:
         return False
-    payload = row.payload if isinstance(row.payload, dict) else {}
-    return payload.get("first_trade_ts") is None
+    mapping = json_object(row.payload)
+    return mapping is None or mapping.get("first_trade_ts") is None
 
 
 def hydrate_payload_truncated(payload: object | None) -> bool:
     """True when a hydrate walk stopped early for page budget."""
-    if not isinstance(payload, dict):
-        return False
-    return payload.get("truncated") is True
+    mapping = json_object(payload)
+    return mapping is not None and mapping.get("truncated") is True
 
 
 def hydrate_dim_blocks_reuse(row: ArchiveWalletModel, *, can_upgrade: bool) -> bool:
@@ -104,7 +106,7 @@ async def run_hydrate_arm(context: ArmContext) -> str:
     existing = await _latest_wallet(context)
     allow_heavy = _allow_heavy_hydrate(context)
     heavy = allow_heavy and _resolve_heavy_hydrate(context, existing)
-    _apply_heavy_ledger_caps(context, heavy=heavy)
+    apply_heavy_ledger_caps(context, heavy=heavy)
     # Start hydrate seconds here so funding/creation wall-clock does not consume them.
     context.ledger.mark_hydrate_clock_start()
     skipped = _hydrate_budget_skip(context)
@@ -149,16 +151,16 @@ def _allow_heavy_hydrate(context: ArmContext) -> bool:
 
 def _resolve_heavy_hydrate(context: ArmContext, existing: ArchiveWalletModel | None) -> bool:
     """Selective heavy when configured and the prior walk stopped early."""
-    if not _heavy_pages_configured(context):
+    if not heavy_pages_configured(context):
         return False
     return existing is not None and hydrate_payload_truncated(existing.payload)
 
 
-def _heavy_pages_configured(context: ArmContext) -> bool:
+def heavy_pages_configured(context: ArmContext) -> bool:
     return context.archive.enrichment_hydrate_pages_heavy > context.archive.enrichment_hydrate_pages
 
 
-def _apply_heavy_ledger_caps(context: ArmContext, *, heavy: bool) -> None:
+def apply_heavy_ledger_caps(context: ArmContext, *, heavy: bool) -> None:
     """Raise ledger hydrate page/time caps for a selective heavy attempt."""
     if not heavy:
         return
@@ -210,7 +212,7 @@ async def _enqueue_hydrate_upgrade_if_truncated(context: ArmContext, payload: ob
     """Queue a lower-priority heavy walk when this attempt stopped early."""
     if context.work_trigger == HYDRATE_UPGRADE_TRIGGER:
         return
-    if not _heavy_pages_configured(context) or not hydrate_payload_truncated(payload):
+    if not heavy_pages_configured(context) or not hydrate_payload_truncated(payload):
         return
     from polymarket_insider_tracker.storage.repos import FeaturingEnrichmentRepository
 

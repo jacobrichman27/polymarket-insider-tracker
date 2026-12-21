@@ -5,10 +5,9 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-import pytest
-
 from polymarket_insider_tracker.ingestor.archive.useful_lifetime import produce_lifetime_useful
 from polymarket_insider_tracker.ingestor.archive.useful_market_counts import MarketCountFill
+from tests.closeness import is_close
 
 
 def test_lifetime_fails_closed_without_hydrate_hit() -> None:
@@ -117,7 +116,9 @@ def test_lifetime_archive_median_cadence_round_trip() -> None:
         lifetime_volume_usdc=Decimal("300"),
     )
     # Median of [100, 100, 50, 50] is 75 → 100/75.
-    assert result.values["size_vs_wallet_median"] == pytest.approx(100 / 75)
+    size = result.values["size_vs_wallet_median"]
+    assert isinstance(size, float)
+    assert is_close(size, 100 / 75)
     assert result.field_status["size_vs_wallet_median"] == "ok"
     assert result.values["bot_cadence_score"] is not None
     assert result.field_status["bot_cadence_score"] == "ok"

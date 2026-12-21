@@ -41,6 +41,7 @@ __all__ = [
     "hot_cutoff",
     "is_still_hot",
     "schedule_featuring_enqueue",
+    "run_scheduled_enqueue",
     "schedule_regime_upgrade_backfill",
     "should_run_featuring_workers",
     "tracked_featuring_task_count",
@@ -249,7 +250,7 @@ def schedule_featuring_enqueue(
         return
     _track_background(
         loop.create_task(
-            _run_scheduled_enqueue(db_manager, observation=observation, archive=archive)
+            run_scheduled_enqueue(db_manager, observation=observation, archive=archive)
         )
     )
 
@@ -279,7 +280,7 @@ def _track_background(task: asyncio.Task[None]) -> None:
     task.add_done_callback(_BACKGROUND_TASKS.discard)
 
 
-async def _run_scheduled_enqueue(
+async def run_scheduled_enqueue(
     db_manager: SessionFactory,
     *,
     observation: TradeObservation,

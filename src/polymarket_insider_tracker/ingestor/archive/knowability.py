@@ -122,9 +122,7 @@ async def classify_market(
     if title_hit is not None:
         return title_hit
     if not model_enabled:
-        return KnowabilityClassification(
-            regime=REGIME_UNKNOWN, label_source=LABEL_SOURCE_UNKNOWN
-        )
+        return KnowabilityClassification(regime=REGIME_UNKNOWN, label_source=LABEL_SOURCE_UNKNOWN)
     return await _try_model(
         repo,
         decisions=decisions or NullDecisionsClient(),
@@ -333,9 +331,7 @@ async def _try_model(
     stamp: datetime,
 ) -> KnowabilityClassification:
     if budget is not None and not budget.allow(date_key(stamp)):
-        return KnowabilityClassification(
-            regime=REGIME_UNKNOWN, label_source=LABEL_SOURCE_UNKNOWN
-        )
+        return KnowabilityClassification(regime=REGIME_UNKNOWN, label_source=LABEL_SOURCE_UNKNOWN)
     result = await decisions.classify_regime(
         question=question, series_slug=series_slug, market_json=market_json
     )

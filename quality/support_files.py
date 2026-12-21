@@ -78,7 +78,7 @@ def shell(root: Path, paths: list[Path]) -> None:
             raise ValueError("inline ShellCheck suppression is unsupported")
     commands = policy(root)
     version = tool(root, command(commands["shellcheck"]))
-    if f'version: {commands["shellcheckVersion"]}' not in version.splitlines():
+    if f"version: {commands['shellcheckVersion']}" not in version.splitlines():
         raise ValueError("required ShellCheck version receipt is missing or wrong")
     tool(root, ["shellcheck", "--norc", *(str(path) for path in paths)])
 

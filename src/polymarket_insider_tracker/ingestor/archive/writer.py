@@ -75,20 +75,32 @@ def is_partition_miss(error: ProgrammingError) -> bool:
     return "partition" in message and "not found" in message
 
 
-def _outcome_fields(
+def outcome_fields(
     observation: TradeObservation,
 ) -> tuple[str | None, int | None, str, str | None, int | None]:
     """Return API outcome columns, repair status, and repaired fields."""
     event = observation.event
     if observation.outcome_resolution is OutcomeResolution.PROVIDED:
-        outcome = event.outcome or None
-        return outcome, (event.outcome_index if outcome else None), "not_needed", None, None
+        return _providedoutcome_fields(event.outcome, event.outcome_index)
     if observation.outcome_resolution is OutcomeResolution.REPAIRED:
-        repaired = event.outcome or None
-        repaired_index = event.outcome_index if repaired else None
-        # Keep API columns thin; hot-path Gamma fill lives in repaired fields.
-        return None, None, "ok", repaired, repaired_index
+        return _repairedoutcome_fields(event.outcome, event.outcome_index)
     return None, None, "not_attempted", None, None
+
+
+def _providedoutcome_fields(
+    outcome: str, outcome_index: int
+) -> tuple[str | None, int | None, str, str | None, int | None]:
+    label = outcome or None
+    return label, (outcome_index if label else None), "not_needed", None, None
+
+
+def _repairedoutcome_fields(
+    outcome: str, outcome_index: int
+) -> tuple[str | None, int | None, str, str | None, int | None]:
+    repaired = outcome or None
+    repaired_index = outcome_index if repaired else None
+    # Keep API columns thin; hot-path Gamma fill lives in repaired fields.
+    return None, None, "ok", repaired, repaired_index
 
 
 def _provisional_weak_fingerprint(
@@ -120,7 +132,7 @@ def _to_dto(
     fingerprint_version: str,
 ) -> TradeTapeDTO:
     event = observation.event
-    outcome, outcome_index, status, repaired, repaired_index = _outcome_fields(observation)
+    outcome, outcome_index, status, repaired, repaired_index = outcome_fields(observation)
     fill_fingerprint, fp_version = _provisional_weak_fingerprint(
         observation, fingerprint_version=fingerprint_version
     )

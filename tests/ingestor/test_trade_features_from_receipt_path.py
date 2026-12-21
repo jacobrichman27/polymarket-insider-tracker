@@ -10,9 +10,9 @@ from sqlalchemy import select
 from polymarket_insider_tracker.config import ArchiveSettings
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, BudgetLedger
 from polymarket_insider_tracker.ingestor.archive.enrichment_arms import (
-    _run_receipt_and_fingerprint,
     apply_observation_fingerprint,
     materialize_fully_enriched_after_arms,
+    run_receipt_and_fingerprint,
 )
 from polymarket_insider_tracker.storage.models import TradeFeaturesModel
 from tests.ingestor.featured_enrichment_harness import memory_factory, stamp, trade_row
@@ -38,7 +38,7 @@ async def test_pending_receipt_fingerprints_without_live_as_of() -> None:
             archive=archive,
             ledger=BudgetLedger.from_settings(archive),
         )
-        status = await _run_receipt_and_fingerprint(context)
+        status = await run_receipt_and_fingerprint(context)
         assert status == "pending"
         assert trade.fill_fingerprint is not None
         rows = (

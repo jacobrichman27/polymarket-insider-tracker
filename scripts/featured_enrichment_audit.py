@@ -82,7 +82,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 def _load_rows(engine: Engine, *, limit: int) -> list[Any]:
     with engine.connect() as conn:
         result = conn.execute(_SELECT, {"limit_n": limit})
-        mappings = [dict(row._mapping) for row in result]
+        mappings = [dict(row) for row in result.mappings()]
     return list(rows_from_mappings(mappings))
 
 

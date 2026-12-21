@@ -50,7 +50,7 @@ def test_stale_report_live_cluster_without_clones_fails() -> None:
 def test_stale_report_resolved_cluster_that_still_has_clones_fails() -> None:
     clusters = [_cluster("resolved", watch=f"{ALPHA} <-> {BETA}")]
     found = problems(clusters, [_clone(BETA, ALPHA)])
-    assert found == ["cluster 03 is resolved but clones remain: " f"{BETA}:3 <-> {ALPHA}:40"]
+    assert found == [f"cluster 03 is resolved but clones remain: {BETA}:3 <-> {ALPHA}:40"]
 
 
 def test_resolved_cluster_without_remaining_clones_passes() -> None:

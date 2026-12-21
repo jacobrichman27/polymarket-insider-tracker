@@ -19,15 +19,25 @@ of this repository and adding one is outside this change's scope.
 from __future__ import annotations
 
 import inspect
+import logging
 from collections.abc import Callable
 from typing import Any
 
 import pytest
+from web3.types import FilterParams
 
 from polymarket_insider_tracker.profiler import _funding_rpc as rpc
 from polymarket_insider_tracker.profiler import funding
-from polymarket_insider_tracker.profiler._funding_rpc import TransferLogScanner
-from tests.fakes import FakeEth, TransferLogIndex
+from polymarket_insider_tracker.profiler._funding_rpc import (
+    FundingLogsHost,
+    TransferLogScanner,
+    build_funding_logs_host,
+)
+from polymarket_insider_tracker.rpc_rate_limit import (
+    exception_looks_like_rate_limit,
+    reset_rate_limit_warn_state,
+)
+from tests.fakes import FakeAsyncWeb3, FakeEth, TransferLogIndex
 from tests.pickle_reference import pickled_global, resolve_pickled_global
 from tests.profiler.funding_support import (
     CHAIN_HEAD,
@@ -63,6 +73,21 @@ def _scanner(
 ) -> TransferLogScanner:
     client = polygon_client_on(FakeEth(block_number=block_number, logs=logs))
     return TransferLogScanner(client, **kwargs)
+
+
+class _OnceFaultIndex(TransferLogIndex):
+    """Fails the first ``eth_getLogs`` call, then answers like ``TransferLogIndex``."""
+
+    def __init__(self, error: Exception) -> None:
+        super().__init__()
+        self._error = error
+        self._failures_left = 1
+
+    async def __call__(self, filter_params: FilterParams) -> list[dict[str, Any]]:
+        if self._failures_left > 0:
+            self._failures_left -= 1
+            raise self._error
+        return await super().__call__(filter_params)
 
 
 class TestReExportIdentity:
@@ -326,6 +351,104 @@ class TestTransferLogScanner:
 
         assert result == []
         assert logs.queries == []
+
+    def test_max_lookback_blocks_property_exposes_constructor_bound(self) -> None:
+        scanner = _scanner(TransferLogIndex(), max_lookback_blocks=777)
+        assert scanner.max_lookback_blocks == 777
+
+    async def test_funding_logs_host_surface_is_callable(self) -> None:
+        eth = FakeEth()
+        host = FundingLogsHost(FakeAsyncWeb3(eth), provider_label="publicnode")
+        await host.acquire_rate_limit()
+        assert host.select_web3().eth is eth
+        built = build_funding_logs_host("https://polygon-bor.publicnode.com")
+        assert built.provider_label == "polygon-bor.publicnode.com"
+        await built.acquire_rate_limit()
+        assert built.select_web3() is not None
+
+    async def test_head_chunk_same_range_retry_succeeds(self) -> None:
+        tip_error = RuntimeError("{'code': -32000, 'message': 'invalid block range params'}")
+        kept = transfer_to(TEST_WALLET, TEST_SOURCE, block_number=220, seed=0x11)
+        logs = _OnceFaultIndex(tip_error)
+        logs.add_transfer(funding.USDC_BRIDGED, kept)
+        scanner = _scanner(logs, chunk_size_blocks=100)
+        result = await scanner.fetch_chunk_logs(
+            TEST_WALLET,
+            funding.USDC_BRIDGED,
+            200,
+            250,
+            at_head=True,
+        )
+        assert result.incomplete is False
+        assert result.logs == [kept]
+        assert result.end_block == 250
+
+    async def test_head_chunk_too_short_to_trim_returns_incomplete(self) -> None:
+        tip_error = RuntimeError("{'code': -32000, 'message': 'invalid block range params'}")
+        logs = TransferLogIndex()
+        logs.fail_chunk(200, tip_error)
+        scanner = _scanner(logs, chunk_size_blocks=100)
+        result = await scanner.fetch_chunk_logs(
+            TEST_WALLET,
+            funding.USDC_BRIDGED,
+            200,
+            205,
+            at_head=True,
+        )
+        assert result.incomplete is True
+        assert result.logs == []
+
+    async def test_head_chunk_shortened_retry_failure_is_incomplete(self) -> None:
+        tip_error = RuntimeError("{'code': -32000, 'message': 'invalid block range params'}")
+        logs = TransferLogIndex()
+        logs.fail_chunk(200, tip_error)
+        scanner = _scanner(logs, chunk_size_blocks=100)
+        result = await scanner.fetch_chunk_logs(
+            TEST_WALLET,
+            funding.USDC_BRIDGED,
+            200,
+            250,
+            at_head=True,
+        )
+        assert result.incomplete is True
+        assert result.logs == []
+
+    async def test_fetch_chunk_pruned_history_marks_stop(self) -> None:
+        logs = TransferLogIndex()
+        logs.fail_chunk(1_000_000, PRUNED_HISTORY_ERROR)
+        scanner = _scanner(logs)
+        result = await scanner.fetch_chunk_logs(
+            TEST_WALLET,
+            funding.USDC_BRIDGED,
+            1_000_000,
+            1_000_100,
+            at_head=False,
+        )
+        assert result.pruned is True
+        assert result.incomplete is False
+        assert result.logs == []
+
+    async def test_rate_limit_chunk_failure_skips_generic_warning(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        reset_rate_limit_warn_state()
+        logs = TransferLogIndex()
+        rate_limited = RuntimeError("429 Too Many Requests")
+        logs.fail_chunk(1_000_000, rate_limited)
+        scanner = _scanner(logs)
+        with caplog.at_level(
+            logging.WARNING, logger="polymarket_insider_tracker.profiler._funding_rpc"
+        ):
+            result = await scanner.fetch_chunk_logs(
+                TEST_WALLET,
+                funding.USDC_BRIDGED,
+                1_000_000,
+                1_000_100,
+                at_head=False,
+            )
+        assert result.incomplete is True
+        assert exception_looks_like_rate_limit(rate_limited) is True
+        assert not any("eth_getLogs chunk" in record.message for record in caplog.records)
 
 
 def _log(**overrides: object) -> dict[str, object]:

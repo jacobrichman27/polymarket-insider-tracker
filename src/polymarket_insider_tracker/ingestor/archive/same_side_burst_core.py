@@ -110,9 +110,7 @@ def _as_utc(value: datetime) -> datetime:
     return value.astimezone(UTC)
 
 
-def _wallets_before(
-    fills: Sequence[SameSideFill], subject_ts: datetime, window: timedelta
-) -> int:
+def _wallets_before(fills: Sequence[SameSideFill], subject_ts: datetime, window: timedelta) -> int:
     start = subject_ts - window
     wallets: set[str] = set()
     for fill in fills:
@@ -135,11 +133,11 @@ def _burst_notional(fills: Sequence[SameSideFill], subject_ts: datetime) -> Deci
     return sum(notionals, start=Decimal(0)).quantize(Decimal("0.000001"))
 
 
-def _active_burst(
-    fills: Sequence[SameSideFill], inputs: SameSideBurstInputs
-) -> dict[str, Any]:
+def _active_burst(fills: Sequence[SameSideFill], inputs: SameSideBurstInputs) -> dict[str, Any]:
     empty = {"burst_id": None, "is_burst_originator": None, "secs_after_burst_start": None}
-    segment = _segment_through_subject(fills, inputs.subject_trade_ts, inputs.subject_observation_id)
+    segment = _segment_through_subject(
+        fills, inputs.subject_trade_ts, inputs.subject_observation_id
+    )
     origin = _burst_origin(segment)
     if origin is None:
         return empty

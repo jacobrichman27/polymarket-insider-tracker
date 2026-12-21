@@ -37,7 +37,7 @@ counts osv alias groups instead (one per underlying advisory): 60 groups in 17 p
 | 5 | pytest/pygments | pytest | 9.0.2 | 9.0.3 | 2 | runtime (via poly-eip712-structs); also dev pin, done: locked 9.0.3 |
 | 5 | pytest/pygments | pygments | 2.19.2 | 2.20.0 | 2 | runtime (via pytest), done: locked 2.20.0 |
 | 6 | dev tooling | virtualenv | 20.35.4 | 21.14.13 | 18 | dev-only (via pre-commit), done: locked 21.14.13 (21.7.13 first, then 21.14.7 for four later advisories, then 21.14.12 for three more, then 21.14.13 for one more on 2026-10-26) |
-| 6 | dev tooling | filelock | 3.20.2 | 4.2.1 | 5 | dev-only (via virtualenv and python-discovery), done: locked 4.2.1 (3.32.7 first, then 4.2.1 for three later advisories on 2026-10-26) |
+| 6 | dev tooling | filelock | 3.20.2 | 4.7.0 | 35 | dev-only (via virtualenv and python-discovery), done: locked 4.7.0 (3.32.7 first, then 4.2.1 for three later advisories on 2026-10-26, then 4.7.0 for thirty more on 2026-12-21) |
 | 7 | formatter | black | 26.5.1 | 26.10.1 | 1 | dev-only (direct dev pin), done: locked 26.10.1 (follow-up, 2026-10-22) |
 
 No advisory lacks a fixed release. h11, httpx and httpcore have no advisories; they are
@@ -112,3 +112,9 @@ lock alone is enough; no pin edits are expected for family 1.
    offline: `virtualenv.cli_run` creates a working environment with filelock 4.2.1 and
    `pre-commit --version` runs. Clears 4 alias groups; `python -m quality.security_main` is back to
    0 advisory groups.
+9. **Family 6, filelock** (follow-up 2026-12-21, done): osv published thirty further filelock
+   advisories against 4.2.1 (Windows TOCTOU / symlink / hardlink and related lock-file handling).
+   filelock 4.2.1 -> 4.7.0 via `uv lock --upgrade-package filelock==4.7.0`; `uv.lock` changes only
+   that entry and `pyproject.toml` is unchanged. Dev-only (virtualenv / python-discovery /
+   pre-commit). Clears 30 alias groups; `python -m quality.security_main` is back to 0 advisory
+   groups.

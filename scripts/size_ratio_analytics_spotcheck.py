@@ -13,12 +13,12 @@ import math
 import os
 import statistics
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import create_engine, text
 
-from polymarket_insider_tracker.storage.database import normalize_database_url
+from polymarket_insider_tracker.storage.database_url import normalize_database_url
 
 _MIN_PRIORS_USABLE = 5
 _RETIRED_FROM_MINOR = 15
@@ -72,18 +72,16 @@ def main() -> int:
 def _load_rows(args: argparse.Namespace) -> list[Any]:
     engine = create_engine(normalize_database_url(os.environ["DATABASE_URL"]))
     where, params = _where_clause(args)
-    sql = text(
-        f"""
+    sql = text(f"""
         SELECT t.notional_usdc::float AS notional,
                tf.payload->'core'->'fields'->>'size_vs_market_median_24h' AS ratio
         FROM trades t
         JOIN trade_features tf
           ON tf.observation_id = t.observation_id AND tf.trade_ts = t.trade_ts
-        WHERE {' AND '.join(where)}
+        WHERE {" AND ".join(where)}
         ORDER BY t.observed_at DESC
         LIMIT :lim
-        """
-    )
+        """)
     with engine.connect() as conn:
         return list(conn.execute(sql, params).mappings())
 
@@ -110,7 +108,7 @@ def _build_report(rows: list[Any]) -> dict[str, Any]:
     peer_med = statistics.median(notionals) if notionals else None
     raw, logs, peers = _ratio_series(rows, peer_med)
     return {
-        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "n_rows": len(rows),
         "n_raw": len(raw),
         "raw": _summarize(raw),

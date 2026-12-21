@@ -24,6 +24,7 @@ from polymarket_insider_tracker.ingestor.archive.core_bias import (
     core_status_from_fields,
 )
 from polymarket_insider_tracker.ingestor.archive.core_producers import ProducerResult
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 from polymarket_insider_tracker.ingestor.archive.markets import parse_token_outcome_prices
 
 __all__ = [
@@ -164,25 +165,30 @@ def is_deadline_contract(question: str | None, *, end_date_present: bool) -> boo
 
 
 def proposal_pending(raw_market_json: object | None) -> bool:
-    if not isinstance(raw_market_json, Mapping):
+    mapping = json_object(raw_market_json)
+    if mapping is None:
         return False
-    singular = raw_market_json.get("umaResolutionStatus")
+    singular = mapping.get("umaResolutionStatus")
     if isinstance(singular, str) and singular.lower() == "proposed":
         return True
-    statuses = _parse_uma_statuses(raw_market_json.get("umaResolutionStatuses"))
+    statuses = _parse_uma_statuses(mapping.get("umaResolutionStatuses"))
     return any(str(item).lower() == "proposed" for item in statuses)
 
 
 def _parse_uma_statuses(raw: object) -> Sequence[object]:
     if isinstance(raw, str):
-        try:
-            decoded = json.loads(raw)
-        except ValueError:
-            return ()
-        return decoded if isinstance(decoded, list) else ()
-    if isinstance(raw, Sequence) and not isinstance(raw, bytes):
-        return raw
-    return ()
+        return _decoded_uma_statuses(raw)
+    items = json_array(raw)
+    return () if items is None else items
+
+
+def _decoded_uma_statuses(raw: str) -> Sequence[object]:
+    try:
+        decoded: object = json.loads(raw)
+    except ValueError:
+        return ()
+    items = json_array(decoded)
+    return () if items is None else items
 
 
 def outcome_rank_in_event(trade_token_id: str, sibling_prices: Mapping[str, Decimal]) -> int | None:
@@ -320,11 +326,13 @@ def _drift(trade_price: Decimal, before: Decimal | None) -> Decimal | None:
 
 
 def _outcome_label(token_outcomes: object | None, token_id: str) -> str | None:
-    if not isinstance(token_outcomes, Mapping):
+    mapping = json_object(token_outcomes)
+    if mapping is None:
         return None
-    entry = token_outcomes.get(token_id)
-    if isinstance(entry, Mapping):
-        label = entry.get("outcome")
+    entry = mapping.get(token_id)
+    nested = json_object(entry)
+    if nested is not None:
+        label = nested.get("outcome")
         return str(label) if label is not None else None
     if entry is None:
         return None
