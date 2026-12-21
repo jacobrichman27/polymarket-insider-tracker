@@ -29,7 +29,7 @@ Proposed execution order:
 8. `010-featured-core-features` (Phase B.1 — **US1–US5 + polish** 2026-12-01; G-052 Open with staged `not_ready`; activate for converge/close)
 9. `011-featured-useful-features` (Phase B.2 — **implemented**; **G-053 Closed** 2026-12-18)
 10. `012-funding-token-label` (transfer_logs `first_funding_token` — **merged** fork `b91465e`; organic soak PASS 2026-12-18; T020 pUSD deferred)
-11. `013-signed-flow-honesty` (G-050 aggressor-gate / λ KPI publish — **implemented / locally verified** 2026-12-19; aggressor-disagree follow-up logged; T027–T029 prefer-taker picker landed; match-pair / Yes-fold follow-up under `b.v21`; two-outcome complementary fold under `b.v22`)
+11. `013-signed-flow-honesty` (G-050 aggressor-gate / λ KPI publish — **merged / main-verified** fork `457c738` / PR #3, 2026-12-21; latch unpublished by default; aggressor-disagree follow-up logged; T027–T029 prefer-taker picker landed; match-pair / Yes-fold under `b.v21`; two-outcome complementary fold under `b.v22`)
 12. `008-labels-resolutions` (Phase C — proposed)
 13. `009-archive-retention` (Phase D — proposed)
 
