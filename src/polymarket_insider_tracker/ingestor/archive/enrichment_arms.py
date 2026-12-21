@@ -186,7 +186,9 @@ async def _core_snapshot_payload(
         core_status=core.status,
         field_status=core.field_status,
     )
-    useful = await build_useful_producer_result_for_trade(context.session, context.trade)
+    useful = await build_useful_producer_result_for_trade(
+        context.session, context.trade, archive=context.archive
+    )
     return merge_useful_payload(
         payload,
         useful_values=useful.values,

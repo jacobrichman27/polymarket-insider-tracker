@@ -24,6 +24,14 @@ class MarketCountFill:
         "strength",
         "side",
         "price",
+        "observation_id",
+        "block_number",
+        "log_index",
+        "maker_wallet",
+        "taker_wallet",
+        "transaction_hash",
+        "token_id",
+        "size_shares",
     )
 
     def __init__(
@@ -36,6 +44,14 @@ class MarketCountFill:
         strength: str | None = "strong",
         side: str | None = None,
         price: Decimal | None = None,
+        observation_id: str = "",
+        block_number: int | None = None,
+        log_index: int | None = None,
+        maker_wallet: str | None = None,
+        taker_wallet: str | None = None,
+        transaction_hash: str = "",
+        token_id: str = "",
+        size_shares: Decimal | None = None,
     ) -> None:
         self.trade_ts = trade_ts
         self.proxy_wallet = proxy_wallet
@@ -44,6 +60,14 @@ class MarketCountFill:
         self.strength = strength
         self.side = side
         self.price = price
+        self.observation_id = observation_id
+        self.block_number = block_number
+        self.log_index = log_index
+        self.maker_wallet = maker_wallet
+        self.taker_wallet = taker_wallet
+        self.transaction_hash = transaction_hash
+        self.token_id = token_id
+        self.size_shares = size_shares
 
 
 def produce_market_count_useful(
@@ -86,7 +110,9 @@ def _fingerprint_once(priors: Sequence[MarketCountFill]) -> list[MarketCountFill
 
 
 def _skip_strong_duplicate(fill: MarketCountFill, seen_strong: set[str]) -> bool:
-    strength = fill.strength or "strong"
+    strength = fill.strength or "weak"
+    if fill.log_index is not None:
+        strength = "strong"
     fp = fill.fill_fingerprint
     if strength != "strong" or not fp:
         return False

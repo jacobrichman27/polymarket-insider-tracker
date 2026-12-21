@@ -34,6 +34,7 @@ from polymarket_insider_tracker.archive_defaults import (
     DEFAULT_FUNDING_MAX_LOOKBACK_BLOCKS,
     DEFAULT_HOT_WINDOW_DAYS,
     DEFAULT_KNOWABILITY_MODEL_MAX_CALLS_PER_DAY,
+    DEFAULT_SIGNED_FLOW_PUBLISH_FEATURE_VERSION,
 )
 from polymarket_insider_tracker.deprecated_api_key import DeprecatedApiKey
 from polymarket_insider_tracker.endpoints import OFFICIAL_V2_TRADES_URL, reject_v1_trades_url
@@ -538,6 +539,14 @@ class ArchiveSettings(BaseSettings):
         alias="ARCHIVE_FEATURE_VERSION",
         description="Version stamp for optional trade_features snapshots",
     )
+    signed_flow_publish_feature_version: str = Field(
+        default=DEFAULT_SIGNED_FLOW_PUBLISH_FEATURE_VERSION,
+        alias="ARCHIVE_SIGNED_FLOW_PUBLISH_FEATURE_VERSION",
+        description=(
+            "Explicit Useful λ publish latch: feature_version authorized after dual-stratum "
+            "evidence. Empty = unpublished. Disagreement rates do not flip this latch."
+        ),
+    )
     hot_window_days: int = Field(
         default=DEFAULT_HOT_WINDOW_DAYS,
         alias="ARCHIVE_HOT_WINDOW_DAYS",
@@ -693,6 +702,8 @@ class Settings(BaseSettings):
             "enrichment_concurrency": str(archive.enrichment_concurrency),
             "fingerprint_version": archive.fingerprint_version,
             "feature_version": archive.feature_version,
+            "signed_flow_publish_feature_version": archive.signed_flow_publish_feature_version
+            or "(unpublished)",
             "hot_window_days": str(archive.hot_window_days),
             "collect_priority": str(archive.collect_priority),
         }

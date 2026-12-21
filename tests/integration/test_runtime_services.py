@@ -139,8 +139,8 @@ def test_expected_revisions_do_not_depend_on_the_working_directory(
     backend = module.RealMigrationBackend(LOCAL_DATABASE_URL)
     head, previous = backend.expected_revisions()
 
-    assert head == "009_knowability_confidence"
-    assert previous == "008_featured_enrichment"
+    assert head == "010_receipt_maker_taker"
+    assert previous == "009_knowability_confidence"
 
 
 def test_alembic_subprocess_environment_drops_libpq_variables(

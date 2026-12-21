@@ -1,0 +1,17 @@
+{
+  "feature_version": "b.v20",
+  "generated_at": "2026-12-19T20:56:25.642747+00:00",
+  "lambda_ok_counts": {
+    "buy_imbalance_1h": 0,
+    "kyle_lambda_1h": 0,
+    "kyle_lambda_24h": 0,
+    "lambda_percentile": 0,
+    "size_over_implied_depth": 0
+  },
+  "latched_feature_version": "",
+  "ok_plus_null": 0,
+  "rebuilt": 0,
+  "rewrite": false,
+  "rows_with_gated_lambda": 25,
+  "sampled": 25
+}

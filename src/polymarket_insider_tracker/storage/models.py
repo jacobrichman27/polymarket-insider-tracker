@@ -272,6 +272,8 @@ class TradeModel(Base):
     onchain_direction: Mapped[str | None] = mapped_column(Text, nullable=True)
     fee_usdc: Mapped[Decimal | None] = mapped_column(Numeric(30, 10), nullable=True)
     counterparty_wallets: Mapped[object | None] = mapped_column(JSON, nullable=True)
+    maker_wallet: Mapped[str | None] = mapped_column(Text, nullable=True)
+    taker_wallet: Mapped[str | None] = mapped_column(Text, nullable=True)
     fill_fingerprint: Mapped[str | None] = mapped_column(Text, nullable=True)
     fingerprint_version: Mapped[str | None] = mapped_column(Text, nullable=True)
     featuring_config_version: Mapped[str | None] = mapped_column(Text, nullable=True)

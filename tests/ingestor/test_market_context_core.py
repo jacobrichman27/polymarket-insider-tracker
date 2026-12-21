@@ -104,6 +104,63 @@ def test_yes_equivalent_folds_no_leg() -> None:
     ) == Decimal("0.8")
 
 
+def test_yes_equivalent_folds_two_outcome_complement() -> None:
+    outcomes = {
+        "up-tok": {"outcome": "Up"},
+        "down-tok": {"outcome": "Down"},
+    }
+    assert yes_equivalent_price(
+        Decimal("0.28"),
+        source_token_id="down-tok",
+        target_token_id="up-tok",
+        token_outcomes=outcomes,
+    ) == Decimal("0.72")
+
+
+def test_yes_equivalent_rejects_multi_outcome() -> None:
+    outcomes = {
+        "a": {"outcome": "A"},
+        "b": {"outcome": "B"},
+        "c": {"outcome": "C"},
+    }
+    assert (
+        yes_equivalent_price(
+            Decimal("0.20"),
+            source_token_id="b",
+            target_token_id="a",
+            token_outcomes=outcomes,
+        )
+        is None
+    )
+
+
+def test_price_before_folds_two_outcome_complement_print() -> None:
+    ts = datetime(2026, 11, 30, 12, tzinfo=UTC)
+    prints = stabilize_prior_prints(
+        [TapePricePrint(ts - timedelta(minutes=2), "down-tok", Decimal("0.28"), "fp-down")]
+    )
+    result = produce_market_context_core(
+        MarketContextCoreInputs(
+            trade_ts=ts,
+            trade_price=Decimal("0.72"),
+            trade_token_id="up-tok",
+            regime=REGIME_PRIVATE_EDGE,
+            question="Will BTC be up?",
+            end_date_present=True,
+            raw_market_json={"umaResolutionStatuses": []},
+            token_outcomes={
+                "up-tok": {"outcome": "Up"},
+                "down-tok": {"outcome": "Down"},
+            },
+            volume_notionals_1h_fp_once=[Decimal("10")],
+            volume_notionals_24h_fp_once=[Decimal("10")],
+            prior_prints_fp_once=prints,
+        )
+    )
+    assert result.values["price_before_1m"] == Decimal("0.720000")
+    assert result.field_status["price_before_1m"] == FIELD_OK
+
+
 def test_stabilize_prior_prints_is_order_independent() -> None:
     ts = datetime(2026, 11, 30, 12, tzinfo=UTC)
     shared_ts = ts - timedelta(minutes=30)

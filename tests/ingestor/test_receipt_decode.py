@@ -172,3 +172,5 @@ def test_apply_decoded_fill_writes_trade_fields() -> None:
     assert trade.log_index == 2
     assert trade.fee_usdc == Decimal("0.1")
     assert trade.counterparty_wallets == ["0xcp"]
+    assert trade.maker_wallet == "0xm"
+    assert trade.taker_wallet == "0xt"

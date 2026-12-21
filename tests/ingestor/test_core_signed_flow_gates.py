@@ -31,6 +31,15 @@ def test_convention_canonical_leg_uses_api_side_after_match_once() -> None:
     assert legs == [("maker", "BUY"), ("other", "BUY")]
 
 
+def test_convention_prefers_tape_order_over_arrival() -> None:
+    rows = [
+        ("second", "fp-shared", "strong", "BUY"),
+        ("first", "fp-shared", "strong", "SELL"),
+    ]
+    legs = convention_canonical_legs(rows)
+    assert legs == [("first", "SELL")]
+
+
 def test_convention_does_not_invent_aggressor_from_arrival_order() -> None:
     """Second observation on a shared strong FP is dropped, not treated as aggressor."""
     rows = [

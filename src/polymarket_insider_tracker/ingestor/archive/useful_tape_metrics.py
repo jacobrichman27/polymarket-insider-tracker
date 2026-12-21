@@ -6,6 +6,9 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 
+from polymarket_insider_tracker.ingestor.archive.convention_canonical import (
+    convention_canonical_fills,
+)
 from polymarket_insider_tracker.ingestor.archive.useful_market_counts import MarketCountFill
 
 __all__ = [
@@ -25,10 +28,10 @@ def admitted_volume(fills: Sequence[MarketCountFill]) -> Decimal:
 
 
 def buy_imbalance(fills: Sequence[MarketCountFill]) -> float | None:
-    """Net BUY notional / total; convention uses API side on FP-once fills."""
+    """Net BUY notional / total; convention uses API side on canonical legs."""
     buy = Decimal(0)
     total = Decimal(0)
-    for fill in fills:
+    for fill in convention_canonical_fills(fills):
         notional = _positive_notional(fill)
         total += notional
         buy += notional if _is_buy(fill) else Decimal(0)
@@ -51,9 +54,9 @@ def convention_kyle_lambda(
 
 
 def signed_flow_usdc(fills: Sequence[MarketCountFill]) -> Decimal:
-    """BUY +, SELL − on convention API side."""
+    """BUY +, SELL − on convention API side of canonical legs."""
     total = Decimal(0)
-    for fill in fills:
+    for fill in convention_canonical_fills(fills):
         total += _signed_notional(fill)
     return total
 

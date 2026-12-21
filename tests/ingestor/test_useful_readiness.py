@@ -22,6 +22,23 @@ def test_lambda_gate() -> None:
     assert useful_lambda_overweight_ready(signed_flow_kpi_published=True).ready is True
 
 
+def test_lambda_gate_follows_publish_latch_bool() -> None:
+    from polymarket_insider_tracker.ingestor.archive.signed_flow_latch import (
+        signed_flow_latch_published,
+    )
+
+    unpublished = signed_flow_latch_published(
+        active_feature_version="b.v20", latched_feature_version=""
+    )
+    published = signed_flow_latch_published(
+        active_feature_version="b.v20", latched_feature_version="b.v20"
+    )
+    assert useful_lambda_overweight_ready(signed_flow_kpi_published=unpublished).reason == (
+        "gated_lambda"
+    )
+    assert useful_lambda_overweight_ready(signed_flow_kpi_published=published).ready is True
+
+
 def test_funding_cluster_fail_closed() -> None:
     miss = useful_funding_cluster_ready(exact_external_funder=False, protocol_only_inbound=False)
     assert miss.ready is False
