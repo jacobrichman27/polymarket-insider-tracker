@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-18
 
-**Status**: Clarified
+**Status**: Implemented — merged and main-verified on fork `main` `457c738` (PR #3, 2026-12-21); G-050 Closed; default publish latch remains empty/unpublished
 
 **Input**: User description: "Close G-050 signed-flow / aggressor honesty: publish a versioned disagreement KPI (API side vs on-chain direction; convention canonical leg vs receipt aggressor when available) so λ / signed imbalance / depth Useful fields can leave gated_lambda overweight when the gate passes—without treating convention as aggressor truth."
 
