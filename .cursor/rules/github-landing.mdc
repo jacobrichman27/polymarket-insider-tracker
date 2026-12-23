@@ -8,6 +8,7 @@ alwaysApply: true
 When a spec, gap, or other authorized item is finished and ready to commit,
 push, or land, follow [`docs/finish-and-land.md`](../docs/finish-and-land.md).
 
+New work starts on a new branch from current `origin/main`, never on `main`.
 Commit only when the user asked for a commit. Land through `gh` on this fork:
 push `origin`, open a PR into `jacobrichman27/polymarket-insider-tracker`
 `main`, wait for Required checks and Relentless CI gate at the exact head,

@@ -188,8 +188,10 @@ corrective commits. Record unavailable tools/models honestly. Inspect
 the actual diff and independently rerun verification before accepting a worker's
 report; a launch, idle signal, test count, or green summary is not proof.
 
-When a spec, gap, or other authorized item is finished and ready to commit, push,
-or land, follow [`docs/finish-and-land.md`](docs/finish-and-land.md). Prepare a
+Start every piece of new work on a new branch from current `origin/main`. Do not
+implement, edit, or commit on `main`. When a spec, gap, or other authorized item
+is finished and ready to commit, push, or land, follow
+[`docs/finish-and-land.md`](docs/finish-and-land.md). Prepare a
 PR only after required checks and convergence pass. Verify remote required
 checks at the exact head; do not bypass branch protection. Once independent review
 and required checks pass, merge changes within the authorized task without requesting

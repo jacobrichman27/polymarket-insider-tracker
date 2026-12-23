@@ -1,0 +1,22 @@
+---
+description: Start every piece of new work on a new branch, never on main
+alwaysApply: true
+---
+
+# Feature branch for new work
+
+Start every piece of new work on a new branch. Do not implement, edit, or
+commit on `main`.
+
+Before the first edit:
+
+1. Fetch `origin/main`.
+2. Create a new branch from current `origin/main`.
+3. Keep that item's commits on the branch until it lands through a PR.
+
+If the checkout is already on `main`, create the branch before changing
+files. After a landing, switch off `main` before starting the next item.
+
+Read-only inspection, verification of `main`, and the landing checkout of
+`main` after merge are allowed. New product, docs, tooling, or process work
+is not.
