@@ -181,6 +181,72 @@ def _committed_bytes(root: Path, path: str) -> bytes:
     return result.stdout
 
 
+def _tree_blobs(root: Path) -> list[tuple[str, str]]:
+    listed = subprocess.run(
+        ["git", "-C", str(root), "ls-tree", "-r", "-z", "HEAD"],
+        check=True,
+        capture_output=True,
+    ).stdout
+    blobs: list[tuple[str, str]] = []
+    for entry in listed.split(b"\0"):
+        if entry:
+            blobs.append(_tree_blob(entry))
+    return blobs
+
+
+def _tree_blob(entry: bytes) -> tuple[str, str]:
+    meta, path = entry.split(b"\t", 1)
+    _mode, kind, oid = meta.decode().split()
+    if kind != "blob":
+        raise ValueError(f"committed tree entry {path.decode()!r} is not a blob")
+    return path.decode(), oid
+
+
+def _batch_blobs(root: Path, oids: list[str]) -> dict[str, bytes]:
+    request = b"".join(f"{oid}\n".encode() for oid in oids)
+    completed = subprocess.run(
+        ["git", "-C", str(root), "cat-file", "--batch"],
+        check=True,
+        capture_output=True,
+        input=request,
+    )
+    return _parse_batch(completed.stdout, oids)
+
+
+def _parse_batch(payload: bytes, oids: list[str]) -> dict[str, bytes]:
+    blobs: dict[str, bytes] = {}
+    offset = 0
+    for oid in oids:
+        header, offset = _batch_header(payload, offset)
+        blobs[oid] = _batch_body(payload, header, offset)
+        offset += len(blobs[oid]) + 1
+    return blobs
+
+
+def _batch_header(payload: bytes, offset: int) -> tuple[str, int]:
+    newline = payload.find(b"\n", offset)
+    if newline < 0:
+        raise ValueError("batched Git object header is truncated")
+    return payload[offset:newline].decode(), newline + 1
+
+
+def _batch_body(payload: bytes, header: str, offset: int) -> bytes:
+    parts = header.split()
+    if len(parts) != 3 or parts[1] != "blob":
+        raise ValueError(f"batched Git object is unavailable: {header}")
+    size = int(parts[2])
+    body = payload[offset : offset + size]
+    if len(body) != size or payload[offset + size : offset + size + 1] != b"\n":
+        raise ValueError("batched Git object body is truncated")
+    return body
+
+
+def _committed_tree_bytes(root: Path) -> dict[str, bytes]:
+    entries = _tree_blobs(root)
+    blobs = _batch_blobs(root, [oid for _path, oid in entries])
+    return {path: blobs[oid] for path, oid in entries}
+
+
 def _committed_test(path: str, context: LedgerContext) -> None:
     root = context.repository_root
     try:
@@ -320,11 +386,10 @@ def _require_revision_bytes(root: Path, expected_revision: str) -> None:
 
 
 def _require_tree_bytes(root: Path) -> None:
-    listed = _git(root, "ls-tree", "-r", "-z", "--name-only", "HEAD")
-    for path in listed.rstrip("\0").split("\0"):
+    for path, committed in _committed_tree_bytes(root).items():
         if path.endswith("/evidence/TRACEABILITY.json"):
             continue
-        if (root / path).read_bytes() != _committed_bytes(root, path):
+        if (root / path).read_bytes() != committed:
             raise ValueError(f"source {path!r} differs from committed bytes")
 
 
@@ -363,13 +428,7 @@ def _materialize_revision(root: Path, destination: Path, expected_revision: str)
 
 
 def _committed_fingerprint(root: Path) -> str:
-    listed = _git(root, "ls-tree", "-r", "-z", "--name-only", "HEAD")
-    digests = {
-        path: sha256(_committed_bytes(root, path)).hexdigest()
-        for path in listed.rstrip("\0").split("\0")
-        if not path.endswith("/evidence/TRACEABILITY.json")
-    }
-    return sha256(json.dumps(digests, sort_keys=True).encode()).hexdigest()
+    return _git(root, "rev-parse", "HEAD^{tree}")
 
 
 def _run_validated(nodes: list[str], output: Path, root: Path, scratch: Path) -> None:

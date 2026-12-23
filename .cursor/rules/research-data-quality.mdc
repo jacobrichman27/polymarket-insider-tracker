@@ -1,0 +1,16 @@
+---
+description: Owner-style research-data review; sample canvas after landed product updates
+alwaysApply: true
+---
+
+# Research data quality
+
+Follow [`docs/research-data-quality-review.md`](../docs/research-data-quality-review.md). `Data.md` is the field/collection north star. The roadmap is next-step SoT.
+
+Act as the project owner. Inspect how the data and results actually look. Do not assume a field, join, status, or coverage rate is fine because a spec, writer, or earlier slice said it should be. If anything looks suspicious, inconsistent, biased, leaked, sparsely covered, or otherwise less than ideal for insider-likelihood research, raise it in the same response and register a durable finding when it belongs on a register. If you found anything, ask if you should do a deep dive into the code and data to understand: if it's a real problem, what the root cause is, and what the proposed solution is. Then, ask if you should update the gap register, research archive roadmap, and any other documents accordingly, based on your findings and plan once it's been decided on and approved. Make sure to read the other open gaps to ensure we're not duplicating or contradicting.
+
+When producing, sampling, rematerializing, or judging data, run the four checks: contract, census, unbiased sample, disposition. Name the warehouse, pin, cohort, and sampling rule. Do not reuse a convenient or biased sample as proof.
+
+Unbiased row samples and the owner review are required only after a completed product update lands. Do not require that packet for intermediate steps or non-product updates. Show the packet in a readable canvas: coverage rates and distribution stats, unbiased full-row samples with the joins needed to judge the update, and your owner review. Do not mark the update human-validated, tick a reviewer-owned checklist, or start the next research-dependent product step from your own sample reading.
+
+Inspection notes do not close G-047–G-052 or other open gaps. Live `polymarket_tracker` and scratch `featuring_audit_scratch` are different warehouses.
