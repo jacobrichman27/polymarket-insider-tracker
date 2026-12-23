@@ -208,6 +208,11 @@ Reading **transaction receipts** and decoding exchange events (`OrderFilled`, â€
 - on-chain direction,
 - `block_number` / `log_index`.
 
+V2 emits a maker-order `OrderFilled` for each resting fill, then a taker-order
+`OrderFilled` whose `taker` is the exchange. Decode role from that event kind.
+The exchange is not a counterparty, and the taker-order echo is not a second
+fill.
+
 Good for: enriching fills the API under-specifies.  
 Requires: a dependable RPC and a small service that fetches receipts as new `transaction_hash` values appear.
 

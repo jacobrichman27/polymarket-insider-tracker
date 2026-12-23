@@ -92,6 +92,10 @@ async def test_receipt_arm_failed_when_fetcher_returns_none() -> None:
 
     async with factory() as session:
         trade = trade_row(observation_id="obs-miss", trade_ts=ts)
+        trade.onchain_direction = "buy"
+        trade.log_index = 11
+        trade.maker_wallet = _MAKER
+        trade.taker_wallet = _WALLET
         session.add(trade)
         await session.flush()
         archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
@@ -104,4 +108,8 @@ async def test_receipt_arm_failed_when_fetcher_returns_none() -> None:
         )
         assert await run_receipt_arm(context) == "failed"
         assert trade.receipt_status == "failed"
+        assert trade.onchain_direction is None
+        assert trade.log_index is None
+        assert trade.maker_wallet is None
+        assert trade.taker_wallet is None
     await engine.dispose()
