@@ -8,6 +8,9 @@ on [`research-archive-roadmap.md`](research-archive-roadmap.md).
 Do not start the next Spec Kit slice or research-dependent product step until
 the requested landing is main-verified, when that was the agreed gate.
 
+Start every piece of new work on a new branch from current `origin/main`.
+Do not implement, edit, or commit on `main`.
+
 ## 1. Finish the item
 
 - [ ] Spec Kit slice: implement is done, converge has run, owned
@@ -58,6 +61,7 @@ uv run --locked --group dev python -m quality.verify
 
 ## 3. Commit
 
+- [ ] The work is on a feature branch, not `main`.
 - [ ] Commit only when the user asked for a commit.
 - [ ] Do not commit secrets, `.env` files, or credential-bearing URLs.
 - [ ] Do not commit untracked `.cursor/rules` unless the user asked.

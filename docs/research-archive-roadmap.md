@@ -96,7 +96,7 @@ Register gaps in [`specs/audit/gap-register.md`](../specs/audit/gap-register.md)
 | [`research-archive-a0-design.md`](research-archive-a0-design.md) | Historical A0 design, later-trading extensibility, and remote-warehouse access. |
 | [`specs/README.md`](../specs/README.md) | Slice index and activation order. Numeric prefixes are creation order, not the next-step queue. |
 | [`specs/audit/gap-register.md`](../specs/audit/gap-register.md) | Owned gap dispositions. Inspection notes do not close G-047–G-052. |
-| [`finish-and-land.md`](finish-and-land.md) | Checklist Cursor runs when a spec or item is finished and ready to commit, push, or land. |
+| [`finish-and-land.md`](finish-and-land.md) | Checklist Cursor runs when a spec or item is finished and ready to commit, push, or land. New work starts on a new branch, not `main`. |
 
 ## Open constraints for remaining work
 
