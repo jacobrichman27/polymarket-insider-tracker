@@ -30,13 +30,19 @@ Proposed execution order:
 9. `011-featured-useful-features` (Phase B.2 — **implemented**; **G-053 Closed** 2026-12-18)
 10. `012-funding-token-label` (transfer_logs `first_funding_token` — **merged** fork `b91465e`; organic soak PASS 2026-12-18; T020 pUSD deferred)
 11. `013-signed-flow-honesty` (G-050 aggressor-gate / λ KPI publish — **merged / main-verified** fork `457c738` / PR #3, 2026-12-21; latch unpublished by default; aggressor-disagree follow-up logged; T027–T029 prefer-taker picker landed; match-pair / Yes-fold under `b.v21`; two-outcome complementary fold under `b.v22`)
-12. `008-labels-resolutions` (Phase C — proposed)
-13. `009-archive-retention` (Phase D — proposed)
+12. `008-labels-resolutions` (Phase C — proposed; G-060 Open)
+13. `009-archive-retention` (Phase D — proposed; G-064 Open)
 
 Numeric prefixes record creation order, not dependency order. Archive phases A0–D (including
 B.1/B.2 field delivery) and the prerequisite 001/003 contract amendments are sequenced in
 [`docs/research-archive-roadmap.md`](../docs/research-archive-roadmap.md) and
-[`Data.md`](../Data.md). Until a listed directory exists, do not point
+[`Data.md`](../Data.md). Standing owner review and human sample/metric validation
+live in [`docs/research-data-quality-review.md`](../docs/research-data-quality-review.md).
+The historical A0 process-wiring design lives in
+[`docs/research-archive-a0-design.md`](../docs/research-archive-a0-design.md).
+Frozen research join/filter rules live in
+[`docs/research-analysis-contract.md`](../docs/research-analysis-contract.md).
+Until a listed directory exists, do not point
 `SPECIFY_FEATURE_DIRECTORY` at it. When authoring or implementing `005-…` (or later archive
 slices), set the env var to that exact path on every Spec Kit command—never the ignored
 `.specify/feature.json` pointer, and never a leftover `001`/`002`/`003`/`004`/`007` value from a

@@ -55,6 +55,27 @@ the repository owner (or a human reviewer they designate) owns those `[x]` decis
 and other living governance approvals in the constitution—not the upstream author.
 Historical evidence that names Patrick remains a factual record of past approvals.
 
+## Research data quality and human validation
+
+Follow [`docs/research-data-quality-review.md`](docs/research-data-quality-review.md)
+and the always-applied Cursor rule `.cursor/rules/research-data-quality.mdc`.
+[`Data.md`](Data.md) remains the field and collection north star;
+[`docs/research-archive-roadmap.md`](docs/research-archive-roadmap.md) remains
+the next-step authority. Keep that roadmap current: when queued work finishes,
+or when a new next-step item is found, update the roadmap in the same change.
+
+Act as the project owner. Inspect how data and results actually look. Do not
+assume a field, join, status, or coverage rate is correct. Raise anything
+suspicious, inconsistent, biased, leaked, sparsely covered, or otherwise less
+than ideal for the research goal.
+
+Unbiased row samples and the owner review are required only after a completed
+product update lands. They are not required for intermediate steps or
+non-product updates. After a landed product update, present coverage rates,
+distribution stats, unbiased samples, and the owner review in a readable
+canvas, then wait. Agents do not self-certify human validation from a
+convenient sample, a green test, or a finished task list.
+
 Update owned tasks and gaps with actual evidence. Append corrections and verification
 receipts rather than rewriting historical results to imply earlier success. Keep
 unrelated concerns in separate PRs; each requested quality gate and its underlying
@@ -167,7 +188,9 @@ corrective commits. Record unavailable tools/models honestly. Inspect
 the actual diff and independently rerun verification before accepting a worker's
 report; a launch, idle signal, test count, or green summary is not proof.
 
-Prepare a PR only after required checks and convergence pass. Verify remote required
+When a spec, gap, or other authorized item is finished and ready to commit, push,
+or land, follow [`docs/finish-and-land.md`](docs/finish-and-land.md). Prepare a
+PR only after required checks and convergence pass. Verify remote required
 checks at the exact head; do not bypass branch protection. Once independent review
 and required checks pass, merge changes within the authorized task without requesting
 separate human merge approval. After merging, verify the resulting commit/tree and

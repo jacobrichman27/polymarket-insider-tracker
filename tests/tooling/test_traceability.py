@@ -200,6 +200,27 @@ def test_dangling_test_path_fails() -> None:
     assert "dangling test path" in str(result.errors)
 
 
+def test_batched_committed_tree_bytes_match_git_show() -> None:
+    validator = _validator()
+    blobs = validator._committed_tree_bytes(REPOSITORY_ROOT)
+    for path in ("scripts/traceability.py", "pyproject.toml", "uv.lock"):
+        shown = subprocess.run(
+            ["git", "-C", str(REPOSITORY_ROOT), "show", f"HEAD:{path}"],
+            check=True,
+            capture_output=True,
+        ).stdout
+        assert blobs[path] == shown
+    assert (
+        validator._committed_fingerprint(REPOSITORY_ROOT)
+        == subprocess.run(
+            ["git", "-C", str(REPOSITORY_ROOT), "rev-parse", "HEAD^{tree}"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+    )
+
+
 def test_self_referential_artifact_hash_fails() -> None:
     document = _document()
     _last(document)["artifact_sha256"] = {

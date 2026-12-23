@@ -2,7 +2,7 @@
 
 This guide introduces the ideas you need to understand this repository: what Polymarket is, how trades show up on the internet and on the blockchain, and what kinds of data the project uses.
 
-The detailed field list for long-running collection lives in [`Data.md`](../Data.md). How we sequence landing that archive in this repo is in [`research-archive-roadmap.md`](research-archive-roadmap.md). The existing monitoring product is summarized in [`README.md`](../README.md).
+The detailed field list for long-running collection lives in [`Data.md`](../Data.md). How we sequence landing that archive in this repo is in [`research-archive-roadmap.md`](research-archive-roadmap.md). Frozen research join/filter rules are in [`research-analysis-contract.md`](research-analysis-contract.md). How we review the resulting data, including owner inspection and human sample/metric validation, is in [`research-data-quality-review.md`](research-data-quality-review.md). The historical Phase A0 design record is in [`research-archive-a0-design.md`](research-archive-a0-design.md). The existing monitoring product is summarized in [`README.md`](../README.md).
 
 **Scope reminder:** this project is for **research and monitoring** of public activity. It does not place trades. Suspicious-looking patterns are clues for investigation, not proof that anyone broke a law.
 
@@ -346,7 +346,9 @@ Policy stamp: `knowability.v5`. Timing of when privileged knowledge might appear
 | ---------- | ---- |
 | [`README.md`](../README.md) | What the current **insider-style monitor** does (ingest → profile → score → optional alerts) |
 | [`Data.md`](../Data.md) | Spec for a **rich multi-month trade + feature archive** |
-| [`research-archive-roadmap.md`](research-archive-roadmap.md) | How we **sequence** landing that archive (phases, wiring, access) |
+| [`research-archive-roadmap.md`](research-archive-roadmap.md) | How we **sequence** landing that archive (status, work queue, next steps) |
+| [`research-data-quality-review.md`](research-data-quality-review.md) | Standing owner review, census/sample checks, and a readable sample/owner-review canvas after a completed product update lands |
+| [`research-archive-a0-design.md`](research-archive-a0-design.md) | Historical Phase A0 design, later-trading extensibility, and remote-warehouse access |
 | **This primer** | Shared vocabulary for both |
 
 You can run or extend the monitor without memorizing every crypto standard—but reading trades, receipts, and wallet links will make much more sense with the vocabulary above.

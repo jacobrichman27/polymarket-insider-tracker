@@ -63,7 +63,9 @@ additionally requires:
 - every claimed test path to be a regular committed blob in `HEAD` (`ls-tree`)
   whose working bytes equal `git show HEAD:<path>` byte-for-byte;
 - the full committed tree (excluding only ledger outputs) to match working
-  bytes before and after the validator-owned child execution;
+  bytes before and after the validator-owned child execution. The validator
+  may read those committed blobs in one Git batch; the byte-equality rule
+  stays the same;
 - ignored side-effect files (`__pycache__`, caches) to remain non-blocking,
   while ignored claimed tests and any other uncommitted/ignored source inputs
   fail closed.

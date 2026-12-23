@@ -1,6 +1,6 @@
 # Collection honesty monitoring
 
-Operator catalog of **plausible red flags** for the research trade archive. Normative field/KPI rules live in [`Data.md`](../Data.md); this document maps them to **signals**, **planes**, and **isolation** so enrichment honesty never fails tape readiness or blocks alerts (constitution IV).
+Operator catalog of **plausible red flags** for the research trade archive. Normative field/KPI rules live in [`Data.md`](../Data.md); standing owner review and human sample validation live in [`research-data-quality-review.md`](research-data-quality-review.md); this document maps them to **signals**, **planes**, and **isolation** so enrichment honesty never fails tape readiness or blocks alerts (constitution IV).
 
 **Planes**
 

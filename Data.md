@@ -1,6 +1,6 @@
 # Data collection spec: per-trade variables for insider detection
 
-Background primer (Polymarket, chain basics, data sources): `[docs/data-collection-primer.md](docs/data-collection-primer.md)`. Implementation sequencing and process wiring: `[docs/research-archive-roadmap.md](docs/research-archive-roadmap.md)`. Spec Kit activation order (including proposed `005`–`009`): `[specs/README.md](specs/README.md)`.
+Background primer (Polymarket, chain basics, data sources): `[docs/data-collection-primer.md](docs/data-collection-primer.md)`. Implementation sequencing and next steps: `[docs/research-archive-roadmap.md](docs/research-archive-roadmap.md)`. Frozen research join/filter rules: `[docs/research-analysis-contract.md](docs/research-analysis-contract.md)`. Standing data-quality review and human sample validation: `[docs/research-data-quality-review.md](docs/research-data-quality-review.md)`. Historical Phase A0 process-wiring design: `[docs/research-archive-a0-design.md](docs/research-archive-a0-design.md)`. Spec Kit activation order (including proposed `005`–`009`): `[specs/README.md](specs/README.md)`.
 
 ## How to read this
 
@@ -368,7 +368,7 @@ Rules:
 - **E — delivers:** Future decision/execution consumer (separate approved product-boundary / constitution change).
   - **Out of scope:** Live trading — **not** authorized by this document.
 
-Planes: **data** (A0–D) stays the source of truth; **decision** and **execution** plug into the observation bus and trade-time feature views later. Do not ship dormant order-placement modules inside collection slices. Live scoring and order placement remain out of scope for the collection phases; the leakage firewall and versioned tape are what make a later trading slice extendible without rewriting the feed. Slice ownership, observation-bus design, access topology (remote warehouse — do not download the full tape locally), and next steps: [docs/research-archive-roadmap.md](docs/research-archive-roadmap.md).
+Planes: **data** (A0–D) stays the source of truth; **decision** and **execution** plug into the observation bus and trade-time feature views later. Do not ship dormant order-placement modules inside collection slices. Live scoring and order placement remain out of scope for the collection phases; the leakage firewall and versioned tape are what make a later trading slice extendible without rewriting the feed. Slice ownership and next steps: [docs/research-archive-roadmap.md](docs/research-archive-roadmap.md). Observation-bus A0 design and remote-warehouse access topology (do not download the full tape locally): [docs/research-archive-a0-design.md](docs/research-archive-a0-design.md).
 
 
 ## Data storage architecture

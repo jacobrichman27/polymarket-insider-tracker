@@ -1,0 +1,17 @@
+---
+description: Finish, commit, push, and land authorized work on this fork
+alwaysApply: true
+---
+
+# Finish and land
+
+When a spec, gap, or other authorized item is finished and ready to commit,
+push, or land, follow [`docs/finish-and-land.md`](../docs/finish-and-land.md).
+
+Commit only when the user asked for a commit. Land through `gh` on this fork:
+push `origin`, open a PR into `jacobrichman27/polymarket-insider-tracker`
+`main`, wait for Required checks and Relentless CI gate at the exact head,
+merge, then main-verify. Report the PR URL and final `main` SHA.
+
+Do not start the next Spec Kit slice until the requested landing is
+main-verified when that was the agreed gate.

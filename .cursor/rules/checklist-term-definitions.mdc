@@ -1,0 +1,26 @@
+---
+description: Requirements checklists start with plain-language term definitions
+globs: specs/**/checklists/*.md
+alwaysApply: false
+---
+
+# Checklist term definitions
+
+Every requirements checklist (`checklists/*.md` under a slice) MUST begin with a **Term definitions** section, before the checklist items.
+
+## What to include
+
+- Define every specialized term, id, gate, or nickname that appears in the checklist questions.
+- Use one short plain-language sentence per term. A reader who has not read the spec should be able to follow the questions from this section alone.
+- Cover gap ids (`G-050`), audit ids (`A-007`), field statuses (`gated_lambda`), environment names (`scratch`, `burn-in`), and slice nicknames when those appear in items.
+- Keep definitions factual and stable. Do not use the glossary to change a requirement.
+
+## What not to do
+
+- Do not bury definitions only in later item text.
+- Do not tick reviewer-owned `[x]` boxes while adding or editing definitions.
+- Do not invent terms that the spec/plan does not use.
+
+## When rewriting a checklist
+
+If the questions change, refresh **Term definitions** in the same edit so it still covers every term used below.
