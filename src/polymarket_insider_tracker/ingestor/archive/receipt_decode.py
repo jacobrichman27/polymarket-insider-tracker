@@ -2,20 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 from eth_abi.abi import decode as abi_decode
 
-from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.storage.models import TradeModel
 
 __all__ = [
     "ONCHAIN_DIRECTIONS",
     "ORDER_FILLED_TOPIC0",
     "ORDER_FILLED_V2_TOPIC0",
+    "V2_EXCHANGE_TAKERS",
     "CachingReceiptFetcher",
     "DecodedFill",
     "ReceiptFetcher",
@@ -23,6 +24,7 @@ __all__ = [
     "build_http_receipt_fetcher",
     "caching_receipt_fetcher",
     "decode_receipt_for_trade",
+    "failed_decoded_fill",
     "normalize_receipt",
 ]
 
@@ -35,6 +37,14 @@ ORDER_FILLED_TOPIC0 = "0xd0a08e8c493f9c94f29311604c9de1b4e8c8d4c06bd0c789af57f2d
 ORDER_FILLED_V2_TOPIC0 = "0xd543adfd945773f1a62f74f0ee55a5e3b9b1a28262980ba90b1a89f2ea84d8ee"
 POSITION_SPLIT_TOPIC0 = "0x2e6bb91f8cbcda0c93623c54d0403a43514fabc40084ec96b6d5379a74786298"
 POSITIONS_MERGE_TOPIC0 = "0x6f13ca62553fcc2bcd2372180a43949c1e4cebba603901ede2f4e14f36b282ca"
+# V2 taker-order OrderFilled sets taker to the exchange, not the counterparty.
+V2_EXCHANGE_TAKERS = frozenset(
+    {
+        "0xe111180000d2663c0091e4f400237545b87b996b",
+        "0xe2222d279d744050d28e00520010520000310f59",
+        "0xe3333700ca9d93003f00f0f71f8515005f6c00aa",
+    }
+)
 
 _COLLATERAL_ASSET_ID = 0
 _FEE_SCALE = Decimal(1_000_000)
@@ -75,7 +85,7 @@ class DecodedFill:
 def normalize_receipt(raw: Mapping[str, Any]) -> dict[str, object]:
     """Turn a web3 AttributeDict (or plain mapping) into plain JSON-ish dicts."""
     logs_raw = raw.get("logs") or ()
-    logs = tuple(_normalize_log(entry) for entry in logs_raw)
+    logs = [_normalize_log(entry) for entry in logs_raw]
     return {
         "blockNumber": raw.get("blockNumber"),
         "transactionHash": raw.get("transactionHash"),
@@ -95,12 +105,20 @@ def decode_receipt_for_trade(
     if token is None:
         return _failed()
     block = _optional_int(receipt.get("blockNumber"))
+    v2_fill = _decode_v2_for_trade(receipt, wallet=wallet, token=token, block=block)
+    if v2_fill is not None:
+        return v2_fill
     fills = _order_filled_matches(receipt, wallet=wallet, token=token, block=block)
     if len(fills) == 1:
         return fills[0]
     if len(fills) > 1:
         return _partial_ambiguous(fills[0])
     return _mint_merge_or_failed(receipt, wallet=wallet, block=block)
+
+
+def failed_decoded_fill(*, block_number: int | None = None) -> DecodedFill:
+    """Return a failed decode that clears locators and role fields."""
+    return _failed(block_number=block_number)
 
 
 def apply_decoded_fill(trade: TradeModel, fill: DecodedFill) -> str:
@@ -160,7 +178,7 @@ def build_http_receipt_fetcher(rpc_url: str) -> CachingReceiptFetcher:
 def _normalize_log(entry: Mapping[str, Any]) -> dict[str, object]:
     topics = entry.get("topics") or ()
     return {
-        "topics": tuple(_as_hex(topic) for topic in topics),
+        "topics": [_as_hex(topic) for topic in topics],
         "data": _as_hex(entry.get("data") or "0x"),
         "logIndex": entry.get("logIndex"),
         "blockNumber": entry.get("blockNumber"),
@@ -191,40 +209,224 @@ def _try_order_filled(
     block: int | None,
 ) -> DecodedFill | None:
     topic = _topic0(log)
-    if topic == ORDER_FILLED_V2_TOPIC0:
-        return _try_order_filled_v2(log, wallet=wallet, token=token, block=block)
     if topic == ORDER_FILLED_TOPIC0:
         return _try_order_filled_v1(log, wallet=wallet, token=token, block=block)
     return None
 
 
-def _try_order_filled_v2(
-    log: Mapping[str, object],
+@dataclass(frozen=True)
+class _V2Event:
+    maker: str
+    taker: str
+    token: int
+    side: int
+    fee: int
+    log_index: int | None
+    block_number: int | None
+    taker_order: bool
+
+
+def _decode_v2_for_trade(
+    receipt: Mapping[str, object],
     *,
     wallet: str,
     token: int,
     block: int | None,
 ) -> DecodedFill | None:
+    events = _v2_events_for_wallet(receipt, wallet=wallet, block=block)
+    maker_fills = _maker_order_fills(events, wallet=wallet, token=token)
+    if maker_fills:
+        return _resolve_maker_observation(maker_fills, wallet=wallet)
+    return _resolve_taker_observation(events, wallet=wallet, token=token)
+
+
+def _v2_events_for_wallet(
+    receipt: Mapping[str, object],
+    *,
+    wallet: str,
+    block: int | None,
+) -> list[_V2Event]:
+    events: list[_V2Event] = []
+    for log in _logs(receipt):
+        event = _parse_v2_event(log, block=block)
+        if event is None or wallet not in {event.maker, event.taker}:
+            continue
+        events.append(event)
+    return events
+
+
+def _parse_v2_event(log: Mapping[str, object], *, block: int | None) -> _V2Event | None:
+    if _topic0(log) != ORDER_FILLED_V2_TOPIC0:
+        return None
     topics = _maker_taker_topics(log)
-    if topics is None:
+    decoded = _decode_v2_data(str(log.get("data") or "0x"))
+    if topics is None or decoded is None:
         return None
     maker, taker = topics
-    decoded = _decode_v2_data(str(log.get("data") or "0x"))
-    if decoded is None:
-        return None
     side, fill_token, _maker_amt, _taker_amt, fee = decoded
-    direction = _v2_direction(wallet, maker, taker, side=side, fill_token=fill_token, token=token)
-    if direction is None:
-        return None
-    return _fill_from_match(
-        log,
-        direction=direction,
+    return _V2Event(
         maker=maker,
         taker=taker,
+        token=fill_token,
+        side=side,
         fee=fee,
-        wallet=wallet,
-        block=block,
+        log_index=_optional_int(log.get("logIndex")),
+        block_number=_optional_int(log.get("blockNumber")) or block,
+        taker_order=taker in V2_EXCHANGE_TAKERS,
     )
+
+
+def _maker_order_fills(
+    events: Sequence[_V2Event],
+    *,
+    wallet: str,
+    token: int,
+) -> list[_V2Event]:
+    return [
+        event
+        for event in events
+        if not event.taker_order and event.maker == wallet and event.token == token
+    ]
+
+
+def _resolve_maker_observation(fills: Sequence[_V2Event], *, wallet: str) -> DecodedFill:
+    first = fills[0]
+    counterparties = _unique_wallets(event.taker for event in fills)
+    return _decoded_from_event(
+        first,
+        status=_unique_status(len(fills), first.side),
+        direction=_side_to_direction(first.side) or "unknown",
+        maker=wallet,
+        taker=first.taker,
+        counterparties=counterparties,
+    )
+
+
+def _resolve_taker_observation(
+    events: Sequence[_V2Event],
+    *,
+    wallet: str,
+    token: int,
+) -> DecodedFill | None:
+    same_token = _taker_same_token_fills(events, wallet=wallet, token=token)
+    echo = _taker_order_echo(events, wallet=wallet, token=token)
+    if not same_token and echo is None:
+        return None
+    counterparties = _taker_counterparties(events, same_token, wallet=wallet)
+    locator = same_token[0] if same_token else echo
+    assert locator is not None
+    return _decoded_from_event(
+        locator,
+        status=_taker_status(same_token, counterparties, locator.side, echo),
+        direction=_taker_direction_v2(same_token, echo),
+        maker=counterparties[0] if counterparties else None,
+        taker=wallet,
+        counterparties=counterparties,
+        fee_event=echo or locator,
+    )
+
+
+def _taker_same_token_fills(
+    events: Sequence[_V2Event],
+    *,
+    wallet: str,
+    token: int,
+) -> list[_V2Event]:
+    return [
+        event
+        for event in events
+        if not event.taker_order and event.taker == wallet and event.token == token
+    ]
+
+
+def _taker_order_echo(
+    events: Sequence[_V2Event],
+    *,
+    wallet: str,
+    token: int,
+) -> _V2Event | None:
+    for event in events:
+        if event.taker_order and event.maker == wallet and event.token == token:
+            return event
+    return None
+
+
+def _taker_counterparties(
+    events: Sequence[_V2Event],
+    same_token: Sequence[_V2Event],
+    *,
+    wallet: str,
+) -> tuple[str, ...]:
+    source = same_token or [
+        event for event in events if not event.taker_order and event.taker == wallet
+    ]
+    return _unique_wallets(event.maker for event in source)
+
+
+def _taker_status(
+    same_token: Sequence[_V2Event],
+    counterparties: Sequence[str],
+    side: int,
+    echo: _V2Event | None,
+) -> str:
+    direction = _taker_direction_v2(same_token, echo)
+    if direction not in {"buy", "sell"}:
+        return "partial"
+    if len(same_token) > 1 or len(counterparties) > 1:
+        return "partial"
+    if _side_to_direction(side) is None:
+        return "partial"
+    return "ok"
+
+
+def _taker_direction_v2(
+    same_token: Sequence[_V2Event],
+    echo: _V2Event | None,
+) -> str:
+    if echo is not None:
+        return _side_to_direction(echo.side) or "unknown"
+    maker_dir = _side_to_direction(same_token[0].side)
+    if maker_dir is None:
+        return "unknown"
+    return "sell" if maker_dir == "buy" else "buy"
+
+
+def _decoded_from_event(
+    event: _V2Event,
+    *,
+    status: str,
+    direction: str,
+    maker: str | None,
+    taker: str | None,
+    counterparties: tuple[str, ...],
+    fee_event: _V2Event | None = None,
+) -> DecodedFill:
+    fee_source = fee_event or event
+    return DecodedFill(
+        status=status,
+        onchain_direction=direction,
+        block_number=event.block_number,
+        log_index=event.log_index,
+        fee_usdc=Decimal(fee_source.fee) / _FEE_SCALE,
+        counterparty_wallets=counterparties,
+        maker=maker,
+        taker=taker,
+    )
+
+
+def _unique_status(match_count: int, side: int) -> str:
+    if _side_to_direction(side) is None or match_count != 1:
+        return "partial"
+    return "ok"
+
+
+def _unique_wallets(wallets: Iterable[str]) -> tuple[str, ...]:
+    seen: list[str] = []
+    for wallet in wallets:
+        if wallet in V2_EXCHANGE_TAKERS or wallet in seen:
+            continue
+        seen.append(wallet)
+    return tuple(seen)
 
 
 def _try_order_filled_v1(
@@ -257,29 +459,10 @@ def _try_order_filled_v1(
 
 
 def _maker_taker_topics(log: Mapping[str, object]) -> tuple[str, str] | None:
-    topics = json_array(log.get("topics"))
+    topics = _sequence(log.get("topics"))
     if topics is None or len(topics) < 4:
         return None
     return _addr_from_topic(str(topics[2])), _addr_from_topic(str(topics[3]))
-
-
-def _v2_direction(
-    wallet: str,
-    maker: str,
-    taker: str,
-    *,
-    side: int,
-    fill_token: int,
-    token: int,
-) -> str | None:
-    if fill_token != token or wallet not in {maker, taker}:
-        return None
-    maker_dir = _side_to_direction(side)
-    if maker_dir is None:
-        return "unknown"
-    if wallet == maker:
-        return maker_dir
-    return "sell" if maker_dir == "buy" else "buy"
 
 
 def _side_to_direction(side: int) -> str | None:
@@ -378,7 +561,7 @@ def _split_merge_kind(log: Mapping[str, object], *, wallet: str) -> str | None:
     label = _split_merge_label(_topic0(log))
     if label is None:
         return None
-    topics = json_array(log.get("topics"))
+    topics = _sequence(log.get("topics"))
     if topics is None or len(topics) < 2:
         return None
     if _addr_from_topic(str(topics[1])) != wallet:
@@ -418,7 +601,7 @@ def _abi_ints(data_hex: str, types: tuple[str, ...]) -> tuple[int, ...] | None:
 
 
 def _logs(receipt: Mapping[str, object]) -> Sequence[Mapping[str, object]]:
-    logs = json_array(receipt.get("logs"))
+    logs = _sequence(receipt.get("logs"))
     if logs is None:
         return ()
     narrowed: list[Mapping[str, object]] = []
@@ -430,10 +613,20 @@ def _logs(receipt: Mapping[str, object]) -> Sequence[Mapping[str, object]]:
 
 
 def _topic0(log: Mapping[str, object]) -> str:
-    topics = json_array(log.get("topics"))
+    topics = _sequence(log.get("topics"))
     if topics is None or not topics:
         return ""
     return str(topics[0]).lower()
+
+
+def _sequence(value: object) -> list[object] | None:
+    if not isinstance(value, (list, tuple)):
+        return None
+    items: list[object] = []
+    for raw_item in cast(Sequence[object], value):
+        item: object = raw_item
+        items.append(item)
+    return items
 
 
 def _addr_from_topic(topic: str) -> str:

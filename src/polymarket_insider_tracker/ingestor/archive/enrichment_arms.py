@@ -19,6 +19,7 @@ from polymarket_insider_tracker.ingestor.archive.funding_sync import run_funding
 from polymarket_insider_tracker.ingestor.archive.receipt_decode import (
     apply_decoded_fill,
     decode_receipt_for_trade,
+    failed_decoded_fill,
 )
 from polymarket_insider_tracker.ingestor.archive.trade_features import (
     materialize_fully_enriched,
@@ -71,8 +72,7 @@ async def run_receipt_arm(context: ArmContext) -> str:
         context.ledger.spend_rpc(1)
     receipt = await context.fetch_receipt(tx_hash)
     if receipt is None:
-        context.trade.receipt_status = "failed"
-        return "failed"
+        return apply_decoded_fill(context.trade, failed_decoded_fill())
     fill = decode_receipt_for_trade(
         receipt,
         proxy_wallet=context.trade.proxy_wallet,
@@ -83,8 +83,7 @@ async def run_receipt_arm(context: ArmContext) -> str:
 
 def _receipt_early_status(context: ArmContext) -> str | None:
     if not context.trade.transaction_hash:
-        context.trade.receipt_status = "failed"
-        return "failed"
+        return apply_decoded_fill(context.trade, failed_decoded_fill())
     if context.fetch_receipt is None:
         context.trade.receipt_status = "pending"
         return "pending"

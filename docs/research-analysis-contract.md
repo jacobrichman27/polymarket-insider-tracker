@@ -15,6 +15,11 @@ unbiased-sample canvas. Acceptance does **not** close G-047–G-052 and does
 **Scope:** join and exclusion rules only. No product behavior change. No
 producer repair. No rematerialize. No 008 labels. No insider-likelihood model.
 
+**2026-12-23 receipt-role follow-up:** stored scratch roles still follow the
+pre-repair decoder until receipts are re-decoded. Read V2 exchange
+`taker_wallet` values as takers. This note does not rematerialize scratch
+and does not close G-047.
+
 G-058 still owns the leftover producer decisions (24h lookback, missing
 `series_slug`, SELL probability / inventory, in-play / post-`endDate`
 featuring). Until those decisions exist, this contract **stratifies** those
@@ -50,9 +55,20 @@ Do not sort `feature_version` as text. Lexicographic order ranks `b.v9` after
 
 Receipt role, when receipts supply wallets:
 
-- `maker` if `proxy_wallet` equals `maker_wallet`
+- `maker` if `proxy_wallet` equals `maker_wallet` and `taker_wallet` is a
+  trading wallet
 - `taker` if `proxy_wallet` equals `taker_wallet`
+- `taker` if `taker_wallet` is a V2 exchange address
+  (`0xe111180000d2663c0091e4f400237545b87b996b`,
+  `0xe2222d279d744050d28e00520010520000310f59`, or
+  `0xe3333700ca9d93003f00f0f71f8515005f6c00aa`). Those stored rows are
+  taker-order `OrderFilled` events: the aggressor sits in `maker_wallet` and
+  the exchange is not a counterparty.
 - otherwise `role_unknown`
+
+Until scratch receipts are re-decoded, stored `maker_wallet` /
+`taker_wallet` still follow the pre-repair decoder. Use the exchange-address
+rule above on current scratch rows.
 
 ## Knowability and markets joins
 
@@ -130,8 +146,11 @@ insider proof.
 Primary featured cohorts include makers and takers, including
 `receipt_status=partial`.
 
-Filtering to `receipt_status=ok` is currently a maker-only cohort on scratch.
-That filter is forbidden as a primary population.
+On current scratch rows, filtering to `receipt_status=ok` is not a true
+maker cohort. The pre-repair decoder stored 5,159 true makers and 2,482
+complementary-token takers as `ok`, and stored same-token takers as
+`partial` because it counted the taker-order echo as a second match. That
+`ok`-only filter is forbidden as a primary population.
 
 `partial` stays in the primary cohort with role and status labeled.
 `failed` / `not_attempted` stay labeled sensitivity or exclusion strata, not
@@ -139,7 +158,7 @@ silent drops from a “receipt attempted” claim.
 
 Keep API `side` and receipt `onchain_direction` as separate fields.
 Convention-signed λ / imbalance stays Useful while the signed-flow latch is
-unpublished. Do not overweight signed flow from maker-only `ok` receipts.
+unpublished. Do not overweight signed flow from stored `ok` receipts.
 
 ## Hydrate, funding, and identity
 
@@ -168,7 +187,7 @@ Every primary featured study reports, and does not silently pool:
 
 | Stratifier | Why |
 | --- | --- |
-| Receipt role × `receipt_status` | `ok` is currently maker-only; takers sit in `partial` |
+| Receipt role × `receipt_status` | Stored `ok` mixes true makers with complementary-token takers; same-token takers sit in `partial` until receipts are re-decoded |
 | Hydrate status on the chosen snapshot | Live and fully-enriched snapshots disagree |
 | Funding exactness / owner fill | Exact first-funding and owner are currently empty |
 | Extreme prices (`<=0.02` / `>=0.98`, and `<=0.05` / `>=0.95`) | Harvest prints are common |
@@ -199,7 +218,10 @@ Sections 7 and 8 stay off `trades` and `trade_features`. Research joins keep
 labels off trade-time features.
 
 As of 2026-12-23, scratch has no `trade_labels` or `market_resolutions`
-tables. 008 remains held until the receipt-role plan exists.
+tables. 008 remains held until scratch receipts are re-decoded and the
+remaining research-readiness queue lands. The receipt-role decode plan is
+recorded in
+[`specs/audit/receipt-role-honesty-20261223.md`](../specs/audit/receipt-role-honesty-20261223.md).
 
 Windowed Core features (24h/7d denominators, λ, burst, ranks) stay
 not analysis-ready until G-061 encodes the `archive_start_at` burn-in policy.
