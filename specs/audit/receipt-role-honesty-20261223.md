@@ -195,16 +195,32 @@ aggressor truth when `taker_wallet` is an exchange.
 | Stored `ok` is maker-only | Repair. 2,482 of those rows are takers. |
 | Stored takers sit in `partial` | Repair the taker-order echo; keep remaining true multi-fill `partial`. |
 | Exchange stored as `taker_wallet` | Repair. Not a counterparty. |
-| Current `normalize_receipt` + `json_array` decode | Repair before any receipt rematerialize. |
+| Current `normalize_receipt` + `json_array` decode | Repaired on `main` `f087a4c`. Scratch rows still need re-decode. |
 | 31 featured `failed` with leftover locators | Repair / re-decode. |
 | Same-tx unfeatured `not_attempted` legs | Decode from cached receipts if opposite-leg research needs them. |
 | Harvest prices 0.9906 / 0.996 in taker samples | Keep labeled extreme-price strata. |
 | G-047–G-052 | Remain Open. This note does not close them. |
 
+## Follow-up — 2026-12-23 decoder landing, fees, and pair-assist
+
+Decoder repair landed on `main` `f087a4c`. Scratch receipts are still not
+re-decoded. Stored featured roles, statuses, and fees remain the pre-repair
+values.
+
+A later fee / leftover-failed dive and a pair-assist dive are recorded in
+[`counterparty-fee-honesty-20261223.md`](./counterparty-fee-honesty-20261223.md).
+Stored same-token taker fees still follow the pre-repair maker-order log.
+Complementary-token taker fees already match the taker-order event. High
+dollar fees on large complementary BUY fills are real chain fees. All 31
+featured `failed` rows still store leftover locators, fees, and
+counterparties. `apply_tape_pair_assist` then overwrites counterparties
+with every other same-tx tape wallet. G-065 owns that pair-assist repair.
+
 ## Next
 
-The owner accepted this decode rule on 2026-12-23. Decoder repair is
-implemented on `receipt-role-honesty`. Scratch receipts are not re-decoded.
-Do not specify 008 until that re-decode and the remaining research-readiness
+Repair pair-assist / counterparty honesty (G-065 / A-011) before scratch
+receipt re-decode. Then re-decode scratch receipts with the landed V2 rule,
+including taker-order fees and the 31 featured `failed` leftovers. Do not
+specify 008 until that re-decode and the remaining research-readiness
 queue land. Hydrate/funding snapshot honesty remains the next producer item
-after receipt re-decode is queued.
+after pair-assist repair and receipt re-decode are queued.

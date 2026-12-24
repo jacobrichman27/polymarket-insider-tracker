@@ -11,6 +11,6 @@ Act as the project owner. Inspect how the data and results actually look. Do not
 
 When producing, sampling, rematerializing, or judging data, run the four checks: contract, census, unbiased sample, disposition. Name the warehouse, pin, cohort, and sampling rule. Do not reuse a convenient or biased sample as proof.
 
-Unbiased row samples and the owner review are required only after a completed product update lands. Do not require that packet for intermediate steps or non-product updates. Show the packet in a readable canvas: coverage rates and distribution stats, unbiased full-row samples with the joins needed to judge the update, and your owner review. Do not mark the update human-validated, tick a reviewer-owned checklist, or start the next research-dependent product step from your own sample reading.
+Unbiased row samples and the owner review are required only after a completed product update lands. Do not require that packet for intermediate steps or non-product updates. Show the packet in a readable canvas: coverage rates and distribution stats, unbiased full-row samples with the joins needed to judge the update, and your owner review. Also include at the top a clearly stated summary of the issue and suggestions without jargon. Do not mark the update human-validated, tick a reviewer-owned checklist, or start the next research-dependent product step from your own sample reading.
 
 Inspection notes do not close G-047–G-052 or other open gaps. Live `polymarket_tracker` and scratch `featuring_audit_scratch` are different warehouses.

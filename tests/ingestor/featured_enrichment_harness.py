@@ -28,6 +28,7 @@ def trade_row(
     price: str = "0.55",
     size: str = "10000",
     receipt_status: str = "not_attempted",
+    side: str = "BUY",
 ) -> TradeModel:
     return TradeModel(
         trade_ts=trade_ts,
@@ -41,7 +42,7 @@ def trade_row(
         token_id=token_id,
         outcome="Yes",
         outcome_index=0,
-        side="BUY",
+        side=side,
         price=Decimal(price),
         size_shares=Decimal(size),
         notional_usdc=Decimal(price) * Decimal(size),

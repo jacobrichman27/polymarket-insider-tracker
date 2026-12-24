@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable, Sequence
+from datetime import datetime
+from typing import NamedTuple, cast
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from polymarket_insider_tracker.ingestor.archive.funding_sync import (
     funding_dim_blocks_reuse,
     funding_payload_current,
 )
+from polymarket_insider_tracker.ingestor.archive.receipt_decode import V2_EXCHANGE_TAKERS
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import (
     hydrate_dim_blocks_reuse,
     hydrate_payload_current,
@@ -26,6 +29,7 @@ __all__ = ["apply_tape_pair_assist", "load_shared_arm_reuse"]
 # Do not reuse ``pending``: stub pending must be upgradeable when real runners land.
 _FUNDING_REUSE = frozenset({"ok", "partial", "miss", "hit", "failed", "skipped_budget"})
 _HYDRATE_REUSE = frozenset({"ok", "partial", "miss", "hit", "failed", "skipped_budget"})
+_RECEIPT_KEEPS_COUNTERPARTIES = frozenset({"ok", "partial"})
 
 
 async def load_shared_arm_reuse(session: AsyncSession, trade: TradeModel) -> dict[str, str]:
@@ -104,19 +108,134 @@ async def _latest_funding_dim(session: AsyncSession, proxy_wallet: str) -> Proxy
     return result.scalar_one_or_none()
 
 
-async def apply_tape_pair_assist(session: AsyncSession, trade: TradeModel) -> list[str]:
-    """Set counterparty_wallets from same-tx tape legs (featured or not)."""
-    result = await session.execute(
-        select(TradeModel.proxy_wallet)
-        .where(TradeModel.transaction_hash == trade.transaction_hash)
-        .where(TradeModel.observation_id != trade.observation_id)
+def _wallet_id(value: object) -> str:
+    if not isinstance(value, str):
+        return ""
+    return value.strip().lower()
+
+
+def _unique_wallets(wallets: Iterable[object]) -> list[str]:
+    chosen: dict[str, str] = {}
+    for wallet in wallets:
+        key = _wallet_id(wallet)
+        if not key or key in V2_EXCHANGE_TAKERS or key in chosen:
+            continue
+        chosen[key] = key
+    return [chosen[key] for key in sorted(chosen)]
+
+
+class _TapeLeg(NamedTuple):
+    observation_id: str
+    trade_ts: datetime
+    proxy_wallet: str
+    condition_id: str
+    token_id: str
+    side: str
+    receipt_status: str
+    counterparty_wallets: object
+
+
+def _leg_from_trade(trade: TradeModel) -> _TapeLeg:
+    return _TapeLeg(
+        observation_id=trade.observation_id,
+        trade_ts=trade.trade_ts,
+        proxy_wallet=trade.proxy_wallet,
+        condition_id=trade.condition_id,
+        token_id=trade.token_id,
+        side=trade.side,
+        receipt_status=trade.receipt_status,
+        counterparty_wallets=trade.counterparty_wallets,
     )
-    wallets = [row[0] for row in result.all() if row[0] and row[0] != trade.proxy_wallet]
-    unique = sorted(set(wallets))
-    if unique:
-        trade.counterparty_wallets = unique
-        await session.flush()
-    return unique
+
+
+def _same_market_other_wallet(trade: _TapeLeg, sibling: _TapeLeg) -> bool:
+    if sibling.observation_id == trade.observation_id:
+        return False
+    if sibling.condition_id != trade.condition_id:
+        return False
+    sibling_wallet = _wallet_id(sibling.proxy_wallet)
+    if not sibling_wallet or sibling_wallet == _wallet_id(trade.proxy_wallet):
+        return False
+    return sibling_wallet not in V2_EXCHANGE_TAKERS
+
+
+def fill_counterparty_leg(trade: _TapeLeg, sibling: _TapeLeg) -> bool:
+    """True when sibling is the other side of this fill on the same market."""
+    if not _same_market_other_wallet(trade, sibling):
+        return False
+    if sibling.token_id == trade.token_id:
+        return sibling.side != trade.side
+    return sibling.side == trade.side
+
+
+def _stored_counterparties(leg: _TapeLeg) -> list[str]:
+    raw = leg.counterparty_wallets
+    if not isinstance(raw, list):
+        return []
+    return _unique_wallets(cast(Sequence[object], raw))
+
+
+def _receipt_counterparties(leg: _TapeLeg) -> list[str]:
+    if leg.receipt_status not in _RECEIPT_KEEPS_COUNTERPARTIES:
+        return []
+    return _stored_counterparties(leg)
+
+
+def _tape_counterparties(trade: _TapeLeg, legs: Sequence[_TapeLeg]) -> list[str]:
+    wallets = [leg.proxy_wallet for leg in legs if fill_counterparty_leg(trade, leg)]
+    return _unique_wallets(wallets)
+
+
+def _merged_counterparties(trade: _TapeLeg, legs: Sequence[_TapeLeg]) -> list[str]:
+    return _unique_wallets([*_receipt_counterparties(trade), *_tape_counterparties(trade, legs)])
+
+
+def _assign_counterparties(trade: TradeModel, wallets: list[str]) -> None:
+    trade.counterparty_wallets = wallets or None
+
+
+async def _same_tx_legs(session: AsyncSession, trade: TradeModel) -> list[_TapeLeg]:
+    result = await session.execute(
+        select(
+            TradeModel.observation_id,
+            TradeModel.trade_ts,
+            TradeModel.proxy_wallet,
+            TradeModel.condition_id,
+            TradeModel.token_id,
+            TradeModel.side,
+            TradeModel.receipt_status,
+            TradeModel.counterparty_wallets,
+        ).where(TradeModel.transaction_hash == trade.transaction_hash)
+    )
+    return [_TapeLeg(*row) for row in result.all()]
+
+
+async def _write_opposite_leg_edges(
+    session: AsyncSession,
+    trade: TradeModel,
+    legs: Sequence[_TapeLeg],
+) -> None:
+    featured = _leg_from_trade(trade)
+    for sibling in legs:
+        if not fill_counterparty_leg(featured, sibling):
+            continue
+        wallets = _merged_counterparties(sibling, legs)
+        await session.execute(
+            update(TradeModel)
+            .where(TradeModel.observation_id == sibling.observation_id)
+            .where(TradeModel.trade_ts == sibling.trade_ts)
+            .values(counterparty_wallets=wallets or None)
+        )
+
+
+async def apply_tape_pair_assist(session: AsyncSession, trade: TradeModel) -> list[str]:
+    """Keep fill counterparties; tape assist may add opposite or complementary legs."""
+    legs = await _same_tx_legs(session, trade)
+    merged = _merged_counterparties(_leg_from_trade(trade), legs)
+    _assign_counterparties(trade, merged)
+    await _write_opposite_leg_edges(session, trade, legs)
+    await session.flush()
+    return merged
 
 
 async def _sibling_status(
