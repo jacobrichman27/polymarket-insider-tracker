@@ -438,6 +438,11 @@ class ArchiveSettings(BaseSettings):
         alias="ARCHIVE_KNOWABILITY_MODEL_API_KEY",
         description="OpenAI Decisions API key (secret); absent → model effectively off",
     )
+    dune_api_key: SecretStr | None = Field(
+        default=None,
+        alias="ARCHIVE_DUNE_API_KEY",
+        description="Dune SQL API key for bulk identity sync (secret); absent → sync refuses",
+    )
     featuring_enabled: bool = Field(
         default=False,
         alias="ARCHIVE_FEATURING_ENABLED",
@@ -569,6 +574,11 @@ class ArchiveSettings(BaseSettings):
         return key is not None and bool(key.get_secret_value().strip())
 
     @property
+    def dune_credentials_present(self) -> bool:
+        key = self.dune_api_key
+        return key is not None and bool(key.get_secret_value().strip())
+
+    @property
     def knowability_model_effectively_enabled(self) -> bool:
         return self.knowability_model_enabled and self.knowability_model_credentials_present
 
@@ -687,6 +697,7 @@ class Settings(BaseSettings):
             "knowability_model_api_key": (
                 "(set)" if archive.knowability_model_credentials_present else "(not set)"
             ),
+            "dune_api_key": "(set)" if archive.dune_credentials_present else "(not set)",
             "featuring_enabled": str(archive.featuring_enabled),
             "featuring_config_version": archive.featuring_config_version,
             "featuring_notional_cutoff_usdc": str(archive.featuring_notional_cutoff_usdc),

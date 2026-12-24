@@ -220,13 +220,13 @@ Requires: a dependable RPC and a small service that fetches receipts as new `tra
 
 ### Dune
 
-[Dune](https://dune.com) is an analytics platform with **curated tables** built from chain data. For Polymarket, tables under `polymarket_polygon` include market trades, market metadata, and **`users_address_lookup`** (proxy → owner, wallet type, creation, first funding).
+[Dune](https://dune.com) is an analytics platform with **curated tables** built from chain data. For Polymarket, tables under `polymarket_polygon` include market trades, market metadata, and **`users_address_lookup_v2`** (proxy → owner, wallet type, creation, first funding). The v1 table is deprecated.
 
 Curated tables are typically refreshed on the order of **about an hour**, and the SQL API is meant for analytical queries—not for calling once per live trade.
 
 A common production pattern is: **periodically sync** a Dune table into your own Postgres, then **join locally** when trades arrive.
 
-For this project the sync is a **scheduled bulk** (or watermark-incremental) pull of `users_address_lookup` into local `proxy_funding`—not one Dune request per seen proxy. At ~70 requests/minute, per-proxy lookups are the wrong cost model; hot-path misses use Transfer logs and wait for the next sync. Details live in [`Data.md`](../Data.md) (Proxy, owner, and funding).
+For this project the sync is a **scheduled bulk** (or watermark-incremental) pull of `users_address_lookup_v2` into local `proxy_funding`—not one Dune request per seen proxy. At ~70 requests/minute, per-proxy lookups are the wrong cost model; hot-path misses use Transfer logs and wait for the next sync. Details live in [`Data.md`](../Data.md) (Proxy, owner, and funding). Owner decision 2026-12-24: do not start a paid Dune plan during development. Live populate waits until just before the continuous research run; see [`research-archive-roadmap.md`](research-archive-roadmap.md).
 
 ### This project’s own database
 
@@ -327,9 +327,9 @@ If you only store trades ≥ $5,000, then “this fill is 3× the market’s med
 
 ### Dune cache lag (funding)
 
-Dune’s curated Polymarket tables refresh on the order of **~1 hour**, and we **bulk-sync** (or watermark-increment) `users_address_lookup` into local `proxy_funding` on a schedule. At trade time we join that cache—we do **not** call Dune once per fill or once per newly seen proxy.
+Dune’s curated Polymarket tables refresh on the order of **~1 hour**, and we **bulk-sync** (or watermark-increment) `users_address_lookup_v2` into local `proxy_funding` on a schedule. At trade time we join that cache—we do **not** call Dune once per fill or once per newly seen proxy. During development that cache may stay empty until the deferred paid populate.
 
-**Example.** A brand-new proxy trades $20k two minutes after creation. Your cache may still say `funding_lookup_status=miss` until the next sync. That miss is expected; record it. Do not later overwrite the historical row with a perfect backfill and pretend the live scorer knew the owner at trade time—or live vs backtest diverge.
+**Example.** A brand-new proxy trades $20k two minutes after creation. Your cache may still say `funding_lookup_status=miss` until the next sync. That miss is expected; record it. Do not later overwrite the historical row with a perfect backfill and pretend the live scorer knew the owner at trade time—or live vs backtest diverge. `fully_enriched` may attach that later owner as a retrospective research field from the latest funding row.
 
 ### Could an insider already know? (knowability)
 

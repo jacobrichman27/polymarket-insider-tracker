@@ -262,7 +262,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--limit", type=int, default=100_000)
     parser.add_argument(
         "--feature-version",
-        default=os.environ.get("ARCHIVE_FEATURE_VERSION", "b.v23"),
+        default=os.environ.get("ARCHIVE_FEATURE_VERSION", "b.v26"),
     )
     parser.add_argument("--proof-cohort-id", default="featuring_audit_scratch")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUT)

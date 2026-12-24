@@ -139,6 +139,13 @@ def is_stub_funding_payload(payload: object | None) -> bool:
     return mapping is not None and mapping.get("writer") == _STUB_WRITER
 
 
+def _dune_identity_row(payload: object | None) -> bool:
+    mapping = json_object(payload)
+    if mapping is None:
+        return False
+    return mapping.get("dune_writer") == "dune" or mapping.get("writer") == "dune"
+
+
 def funding_payload_current(payload: object | None) -> bool:
     """True when a non-stub funding payload includes the current Transfer schema marker."""
     mapping = json_object(payload)
@@ -248,11 +255,20 @@ def _reusable_funding(row: ProxyFundingModel, *, can_upgrade: bool) -> bool:
     """Reuse completed non-stub rows; stub pending is not reused when a runner is available."""
     if is_stub_funding_payload(row.payload):
         return not can_upgrade and row.funding_lookup_status == "pending"
+    dune_reuse = _dune_reuse_without_runner(row, can_upgrade=can_upgrade)
+    if dune_reuse is not None:
+        return dune_reuse
     if not funding_payload_current(row.payload):
         return False
     if funding_dim_blocks_reuse(row, can_upgrade=can_upgrade):
         return False
     return row.funding_lookup_status in _SUCCESS
+
+
+def _dune_reuse_without_runner(row: ProxyFundingModel, *, can_upgrade: bool) -> bool | None:
+    if can_upgrade or not _dune_identity_row(row.payload):
+        return None
+    return row.funding_lookup_status in _SUCCESS or row.funding_lookup_status == "pending"
 
 
 def _protocol_funder_needs_rescan(payload: object | None, *, can_upgrade: bool) -> bool:

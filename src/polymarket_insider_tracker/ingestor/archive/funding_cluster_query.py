@@ -23,9 +23,9 @@ _SyncConn = Connection | Session
 
 
 def _cohort_select(trade_ts: datetime) -> Select[tuple[ProxyFundingModel]]:
+    _ = trade_ts
     return (
         select(ProxyFundingModel)
-        .where(ProxyFundingModel.known_at <= trade_ts)
         .where(ProxyFundingModel.first_funding_exact.is_(True))
         .order_by(ProxyFundingModel.proxy_wallet.asc(), ProxyFundingModel.known_at.desc())
     )
@@ -60,15 +60,19 @@ def _cohort_from_rows(
     want = funder.strip().lower()
     return [
         wallet
-        for wallet, row in _latest_by_wallet(rows).items()
+        for wallet, row in _latest_by_wallet(rows, trade_ts=trade_ts).items()
         if _row_in_cohort(row, want=want, trade_ts=trade_ts)
     ]
 
 
-def _latest_by_wallet(rows: Sequence[ProxyFundingModel]) -> dict[str, ProxyFundingModel]:
+def _latest_by_wallet(
+    rows: Sequence[ProxyFundingModel], *, trade_ts: datetime
+) -> dict[str, ProxyFundingModel]:
     latest: dict[str, ProxyFundingModel] = {}
     for row in rows:
         if row.proxy_wallet in latest:
+            continue
+        if not _event_before_trade(row.payload, trade_ts):
             continue
         latest[row.proxy_wallet] = row
     return latest

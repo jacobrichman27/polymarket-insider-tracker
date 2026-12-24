@@ -61,3 +61,27 @@ async def test_cohort_uses_latest_exact_edge_before_trade() -> None:
         cohort = await exact_funder_cohort_async(session, funder="0xAbC", trade_ts=trade_ts)
     await engine.dispose()
     assert cohort == ["0xpeer"]
+
+
+@pytest.mark.asyncio
+async def test_cohort_uses_event_time_when_known_at_is_after_trade() -> None:
+    engine, factory, _ = await memory_factory()
+    trade_ts = stamp()
+    async with factory() as session:
+        session.add(
+            ProxyFundingModel(
+                proxy_wallet="0xpeer",
+                known_at=trade_ts + timedelta(days=2),
+                funding_lookup_status="hit",
+                funding_source="dune",
+                first_funding_exact=True,
+                payload={
+                    "first_funder": "0xabc",
+                    "first_funded_at": (trade_ts - timedelta(days=1)).isoformat(),
+                },
+            )
+        )
+        await session.commit()
+        cohort = await exact_funder_cohort_async(session, funder="0xabc", trade_ts=trade_ts)
+    await engine.dispose()
+    assert cohort == ["0xpeer"]

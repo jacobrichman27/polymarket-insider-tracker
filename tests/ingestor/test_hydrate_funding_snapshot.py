@@ -296,3 +296,264 @@ async def test_fully_enriched_skips_later_funding_deposit() -> None:
         assert snapshot.funding is not None
         assert core.values["last_deposit_at"] == (ts - timedelta(hours=1)).isoformat()
     await engine.dispose()
+
+
+def _identity_funding_row(
+    *,
+    known_at: object,
+    status: str,
+    schema: str,
+    owner: str | None = "0xowner",
+    wallet_type: str = "safe",
+    last_deposit_at: object | None = None,
+    first_funder: str = "0xfunder",
+) -> ProxyFundingModel:
+    payload: dict[str, object] = {
+        "writer": "transfer_logs",
+        "writer_schema": schema,
+        "inbound_count": 0,
+    }
+    if last_deposit_at is not None:
+        payload["last_deposit_at"] = last_deposit_at
+        payload["first_funder"] = first_funder
+        payload["first_funded_at"] = last_deposit_at
+    return ProxyFundingModel(
+        proxy_wallet=_WALLET,
+        known_at=known_at,
+        funding_lookup_status=status,
+        funding_source="transfer_logs",
+        owner_address=owner,
+        wallet_type=wallet_type,
+        first_funding_exact=False,
+        payload=payload,
+    )
+
+
+@pytest.mark.asyncio
+async def test_fully_enriched_attaches_owner_when_miss_schema_is_stale() -> None:
+    engine, factory, _ = await memory_factory()
+    ts = stamp()
+    async with factory() as session:
+        session.add(market_row(condition_id="cond-1", known_at=ts - timedelta(hours=1)))
+        trade = trade_row(
+            observation_id="obs-owner-v2",
+            trade_ts=ts,
+            wallet=_WALLET,
+            token_id="tok-1",
+        )
+        trade.funding_lookup_status = "miss"
+        session.add(trade)
+        session.add(
+            _identity_funding_row(
+                known_at=ts + timedelta(days=2),
+                status="miss",
+                schema="transfer_logs_v2",
+            )
+        )
+        await session.flush()
+        snapshot = await load_hydrate_funding_snapshot(
+            session, trade, order_as_of_contract=FULLY_ENRICHED
+        )
+        core = await build_core_producer_result(session, trade, order_as_of_contract=FULLY_ENRICHED)
+        useful = await build_useful_producer_result_for_trade(
+            session, trade, order_as_of_contract=FULLY_ENRICHED
+        )
+        assert snapshot.funding is None
+        assert snapshot.identity is not None
+        assert core.values["owner_address"] == "0xowner"
+        assert core.values["wallet_type"] == "safe"
+        assert useful.values["same_owner_signer"] == "0xowner"
+        assert core.values["first_funder"] is None
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_fully_enriched_attaches_owner_when_trade_funding_not_attempted() -> None:
+    engine, factory, _ = await memory_factory()
+    ts = stamp()
+    async with factory() as session:
+        session.add(market_row(condition_id="cond-1", known_at=ts - timedelta(hours=1)))
+        trade = trade_row(
+            observation_id="obs-owner-pending",
+            trade_ts=ts,
+            wallet=_WALLET,
+            token_id="tok-1",
+        )
+        trade.funding_lookup_status = "not_attempted"
+        session.add(trade)
+        session.add(
+            _identity_funding_row(
+                known_at=ts + timedelta(hours=1),
+                status="miss",
+                schema="transfer_logs_v3",
+            )
+        )
+        await session.flush()
+        core = await build_core_producer_result(session, trade, order_as_of_contract=FULLY_ENRICHED)
+        useful = await build_useful_producer_result_for_trade(
+            session, trade, order_as_of_contract=FULLY_ENRICHED
+        )
+        assert core.values["owner_address"] == "0xowner"
+        assert useful.values["same_owner_signer"] == "0xowner"
+        assert core.values["funding_lookup_status"] == "not_attempted"
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_fully_enriched_attaches_owner_when_dune_upgrades_miss_to_hit() -> None:
+    engine, factory, _ = await memory_factory()
+    ts = stamp()
+    async with factory() as session:
+        session.add(market_row(condition_id="cond-1", known_at=ts - timedelta(hours=1)))
+        trade = trade_row(
+            observation_id="obs-owner-hit",
+            trade_ts=ts,
+            wallet=_WALLET,
+            token_id="tok-1",
+        )
+        trade.funding_lookup_status = "miss"
+        session.add(trade)
+        session.add(
+            _identity_funding_row(
+                known_at=ts + timedelta(days=1),
+                status="hit",
+                schema="transfer_logs_v3",
+                last_deposit_at=(ts - timedelta(days=3)).isoformat(),
+            )
+        )
+        await session.flush()
+        snapshot = await load_hydrate_funding_snapshot(
+            session, trade, order_as_of_contract=FULLY_ENRICHED
+        )
+        core = await build_core_producer_result(session, trade, order_as_of_contract=FULLY_ENRICHED)
+        assert snapshot.funding is None
+        assert core.values["owner_address"] == "0xowner"
+        assert core.values["first_funder"] is None
+        assert core.values["funding_lookup_status"] == "miss"
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_fully_enriched_attaches_later_owner_without_later_deposit_payload() -> None:
+    engine, factory, _ = await memory_factory()
+    ts = stamp()
+    async with factory() as session:
+        session.add(market_row(condition_id="cond-1", known_at=ts - timedelta(hours=1)))
+        trade = trade_row(
+            observation_id="obs-owner-later",
+            trade_ts=ts,
+            wallet=_WALLET,
+            token_id="tok-1",
+        )
+        trade.funding_lookup_status = "hit"
+        trade.block_number = 100
+        session.add(trade)
+        session.add(
+            _identity_funding_row(
+                known_at=ts + timedelta(minutes=1),
+                status="hit",
+                schema="transfer_logs_v3",
+                owner="0xearly",
+                last_deposit_at=(ts - timedelta(hours=1)).isoformat(),
+            )
+        )
+        session.add(
+            _identity_funding_row(
+                known_at=ts + timedelta(days=2),
+                status="hit",
+                schema="transfer_logs_v3",
+                owner="0xlater",
+                last_deposit_at=(ts + timedelta(days=1)).isoformat(),
+                first_funder="0xlaterfunder",
+            )
+        )
+        await session.flush()
+        snapshot = await load_hydrate_funding_snapshot(
+            session, trade, order_as_of_contract=FULLY_ENRICHED
+        )
+        core = await build_core_producer_result(session, trade, order_as_of_contract=FULLY_ENRICHED)
+        useful = await build_useful_producer_result_for_trade(
+            session, trade, order_as_of_contract=FULLY_ENRICHED
+        )
+        assert snapshot.identity is not None
+        assert snapshot.identity.owner_address == "0xlater"
+        assert core.values["owner_address"] == "0xlater"
+        assert useful.values["same_owner_signer"] == "0xlater"
+        assert core.values["first_funder"] == "0xfunder"
+        assert core.values["last_deposit_at"] == (ts - timedelta(hours=1)).isoformat()
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_fully_enriched_attaches_later_owner_when_no_covering_row() -> None:
+    engine, factory, _ = await memory_factory()
+    ts = stamp()
+    async with factory() as session:
+        session.add(market_row(condition_id="cond-1", known_at=ts - timedelta(hours=1)))
+        trade = trade_row(
+            observation_id="obs-owner-uncovered",
+            trade_ts=ts,
+            wallet=_WALLET,
+            token_id="tok-1",
+        )
+        trade.funding_lookup_status = "hit"
+        trade.block_number = 100
+        session.add(trade)
+        session.add(
+            _identity_funding_row(
+                known_at=ts + timedelta(days=2),
+                status="hit",
+                schema="transfer_logs_v3",
+                owner="0xlater",
+                last_deposit_at=(ts + timedelta(days=1)).isoformat(),
+                first_funder="0xlaterfunder",
+            )
+        )
+        await session.flush()
+        snapshot = await load_hydrate_funding_snapshot(
+            session, trade, order_as_of_contract=FULLY_ENRICHED
+        )
+        core = await build_core_producer_result(session, trade, order_as_of_contract=FULLY_ENRICHED)
+        useful = await build_useful_producer_result_for_trade(
+            session, trade, order_as_of_contract=FULLY_ENRICHED
+        )
+        assert snapshot.funding is None
+        assert snapshot.identity is not None
+        assert core.values["owner_address"] == "0xlater"
+        assert useful.values["same_owner_signer"] == "0xlater"
+        assert core.values["first_funder"] is None
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_live_as_of_ignores_later_owner() -> None:
+    engine, factory, _ = await memory_factory()
+    ts = stamp()
+    async with factory() as session:
+        session.add(market_row(condition_id="cond-1", known_at=ts - timedelta(hours=1)))
+        trade = trade_row(
+            observation_id="obs-live-owner",
+            trade_ts=ts,
+            wallet=_WALLET,
+            token_id="tok-1",
+        )
+        session.add(trade)
+        session.add(
+            _identity_funding_row(
+                known_at=ts + timedelta(minutes=5),
+                status="miss",
+                schema="transfer_logs_v3",
+            )
+        )
+        await session.flush()
+        snapshot = await load_hydrate_funding_snapshot(
+            session, trade, order_as_of_contract=LIVE_AS_OF
+        )
+        core = await build_core_producer_result(session, trade, order_as_of_contract=LIVE_AS_OF)
+        useful = await build_useful_producer_result_for_trade(
+            session, trade, order_as_of_contract=LIVE_AS_OF
+        )
+        assert snapshot.identity is None
+        assert core.values["owner_address"] is None
+        assert useful.values["same_owner_signer"] is None
+    await engine.dispose()

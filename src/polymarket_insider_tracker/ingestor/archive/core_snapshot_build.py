@@ -162,6 +162,7 @@ async def _wallet_funding_result(
     )
     wallet_bound = snapshot.wallet
     funding_bound = snapshot.funding
+    identity = snapshot.identity
     hyd_status = snapshot.hydrate_status
     fund_status = snapshot.funding_status
     cohort = await _exact_cohort_for_funding(session, trade=trade, funding=funding_bound)
@@ -182,9 +183,9 @@ async def _wallet_funding_result(
             first_funding_exact=(
                 None if funding_bound is None else funding_bound.first_funding_exact
             ),
-            owner_address=None if funding_bound is None else funding_bound.owner_address,
-            wallet_type=None if funding_bound is None else funding_bound.wallet_type,
-            wallet_created_at=None if funding_bound is None else funding_bound.wallet_created_at,
+            owner_address=None if identity is None else identity.owner_address,
+            wallet_type=None if identity is None else identity.wallet_type,
+            wallet_created_at=None if identity is None else identity.wallet_created_at,
             lifetime_is_first_trade=(
                 None if wallet_bound is None else wallet_bound.lifetime_is_first_trade
             ),

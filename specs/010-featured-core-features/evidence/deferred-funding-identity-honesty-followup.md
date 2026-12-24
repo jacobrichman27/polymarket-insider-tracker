@@ -1,7 +1,7 @@
 # Follow-up: funding identity Core honesty (deferred)
 
 **Logged:** 2026-12-04 (post soak / b.v8 smell-test)  
-**Status:** honesty closed under `b.v9` (`identity_not_produced`); population still open  
+**Status:** honesty closed under `b.v9` (`identity_not_produced`); population still open. **2026-12-24:** Dune writer implemented; scratch identity still unpopulated. Deposit-wallet null owner stamps `deposit_wallet_no_owner` under `b.v24`. **2026-12-24 owner decision:** paid Dune populate waits until just before the continuous research run. **2026-12-24:** fully-enriched identity bind repaired under `b.v26`. Owner comes from the latest funding row, so a later top-up cannot hide Dune owner.  
 **Matrix:** `gated_wallet_funding` (`owner_address`, `wallet_type`, `wallet_created_at`)
 
 ## Smell

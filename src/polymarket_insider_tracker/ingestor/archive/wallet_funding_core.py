@@ -9,6 +9,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from polymarket_insider_tracker.ingestor.archive.core_bias import (
+    EXPLAINED_DEPOSIT_WALLET_NO_OWNER,
     EXPLAINED_EXACT_FUNDING_REQUIRED,
     EXPLAINED_FUNDING_CLOCK_MISSING,
     EXPLAINED_FUNDING_HIT_NO_EVIDENCE,
@@ -265,7 +266,21 @@ def _field_status(
 
 def _stamp_identity(status: dict[str, str], values: Mapping[str, Any]) -> None:
     for key in _IDENTITY_FIELDS:
-        status[key] = FIELD_OK if values[key] is not None else EXPLAINED_IDENTITY_NOT_PRODUCED
+        status[key] = _identity_status(key, values)
+
+
+def _identity_status(key: str, values: Mapping[str, Any]) -> str:
+    if values[key] is not None:
+        return FIELD_OK
+    if key == "owner_address" and _deposit_wallet(values.get("wallet_type")):
+        return EXPLAINED_DEPOSIT_WALLET_NO_OWNER
+    return EXPLAINED_IDENTITY_NOT_PRODUCED
+
+
+def _deposit_wallet(wallet_type: object) -> bool:
+    if not isinstance(wallet_type, str):
+        return False
+    return wallet_type.strip().lower() in {"deposit wallet", "deposit_wallet"}
 
 
 def _route_status(route: object) -> str:
