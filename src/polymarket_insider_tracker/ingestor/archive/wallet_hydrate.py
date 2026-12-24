@@ -5,8 +5,6 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
-from sqlalchemy import select
-
 from polymarket_insider_tracker.ingestor.archive.enrichment import (
     HYDRATE_UPGRADE_TRIGGER,
     ArmContext,
@@ -103,7 +101,11 @@ def hydrate_dim_blocks_reuse(row: ArchiveWalletModel, *, can_upgrade: bool) -> b
 
 
 async def run_hydrate_arm(context: ArmContext) -> str:
-    existing = await _latest_wallet(context)
+    from polymarket_insider_tracker.ingestor.archive.hydrate_funding_snapshot import (
+        wallet_as_of_trade,
+    )
+
+    existing = await wallet_as_of_trade(context.session, context.trade)
     allow_heavy = _allow_heavy_hydrate(context)
     heavy = allow_heavy and _resolve_heavy_hydrate(context, existing)
     apply_heavy_ledger_caps(context, heavy=heavy)
@@ -244,13 +246,3 @@ def _reusable_hydrate_status(existing: ArchiveWalletModel, *, can_upgrade: bool)
     if hydrate_dim_blocks_reuse(existing, can_upgrade=can_upgrade):
         return False
     return existing.wallet_hydrate_status in _HIT_STATUSES or existing.wallet_hydrate_status == "ok"
-
-
-async def _latest_wallet(context: ArmContext) -> ArchiveWalletModel | None:
-    result = await context.session.execute(
-        select(ArchiveWalletModel)
-        .where(ArchiveWalletModel.proxy_wallet == context.trade.proxy_wallet)
-        .order_by(ArchiveWalletModel.known_at.desc())
-        .limit(1)
-    )
-    return result.scalar_one_or_none()

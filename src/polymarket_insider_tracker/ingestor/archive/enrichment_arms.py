@@ -16,6 +16,10 @@ from polymarket_insider_tracker.ingestor.archive.fingerprint import (
     compute_fill_fingerprint,
 )
 from polymarket_insider_tracker.ingestor.archive.funding_sync import run_funding_arm
+from polymarket_insider_tracker.ingestor.archive.hydrate_funding_snapshot import (
+    FULLY_ENRICHED,
+    LIVE_AS_OF,
+)
 from polymarket_insider_tracker.ingestor.archive.receipt_decode import (
     apply_decoded_fill,
     decode_receipt_for_trade,
@@ -126,7 +130,7 @@ async def materialize_fully_enriched_after_arms(context: ArmContext) -> None:
     if not context.trade.fill_fingerprint:
         return
     result = _fingerprint_from_trade(context)
-    payload = await _core_snapshot_payload(context, result)
+    payload = await _core_snapshot_payload(context, result, order_as_of_contract=FULLY_ENRICHED)
     await _persist_fully_enriched(context, result, payload)
 
 
@@ -151,7 +155,7 @@ async def _persist_fully_enriched(
 
 async def _materialize_live_as_of(context: ArmContext, result: FingerprintResult) -> None:
     """Freeze live_as_of once at receipt ok/partial; never write fully_enriched here."""
-    payload = await _core_snapshot_payload(context, result)
+    payload = await _core_snapshot_payload(context, result, order_as_of_contract=LIVE_AS_OF)
     await materialize_live_as_of(
         context.session,
         observation_id=context.trade.observation_id,
@@ -175,10 +179,15 @@ def _fingerprint_from_trade(context: ArmContext) -> FingerprintResult:
 
 
 async def _core_snapshot_payload(
-    context: ArmContext, result: FingerprintResult
+    context: ArmContext,
+    result: FingerprintResult,
+    *,
+    order_as_of_contract: str,
 ) -> dict[str, object]:
     """Build Core+Useful payload in one pass (FR-003 / FR-003a)."""
-    core = await build_core_producer_result(context.session, context.trade)
+    core = await build_core_producer_result(
+        context.session, context.trade, order_as_of_contract=order_as_of_contract
+    )
     payload = merge_core_payload(
         {"strength": result.strength},
         core_values=core.values,
@@ -186,7 +195,10 @@ async def _core_snapshot_payload(
         field_status=core.field_status,
     )
     useful = await build_useful_producer_result_for_trade(
-        context.session, context.trade, archive=context.archive
+        context.session,
+        context.trade,
+        archive=context.archive,
+        order_as_of_contract=order_as_of_contract,
     )
     return merge_useful_payload(
         payload,

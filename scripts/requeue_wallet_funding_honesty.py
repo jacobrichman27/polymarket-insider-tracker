@@ -369,15 +369,15 @@ _SYNC_SIBLING_ARMS = text("""
     ) f ON TRUE
     WHERE subject.observation_id = :observation_id
       AND subject.trade_ts = :trade_ts
-      AND t.proxy_wallet = subject.proxy_wallet
-      AND t.featuring_reason = 'eligible'
+      AND t.observation_id = subject.observation_id
+      AND t.trade_ts = subject.trade_ts
     """)
 
 
 async def _sync_sibling_arm_statuses(
     session: AsyncSession, observation_id: str, trade_ts: object
 ) -> None:
-    """Copy latest dim arm statuses onto all eligible legs for the same proxy."""
+    """Copy latest dim arm statuses onto the subject trade only."""
     await session.execute(
         _SYNC_SIBLING_ARMS,
         {"observation_id": observation_id, "trade_ts": trade_ts},

@@ -21,6 +21,11 @@ from polymarket_insider_tracker.ingestor.archive.funding_cluster_query import (
 from polymarket_insider_tracker.ingestor.archive.funding_transfer import (
     funding_payload_has_protocol_funder,
 )
+from polymarket_insider_tracker.ingestor.archive.hydrate_funding_snapshot import (
+    FULLY_ENRICHED,
+    HydrateFundingSnapshot,
+    load_hydrate_funding_snapshot,
+)
 from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 from polymarket_insider_tracker.ingestor.archive.signed_flow_latch import (
     signed_flow_latch_published,
@@ -55,11 +60,7 @@ from polymarket_insider_tracker.ingestor.archive.useful_wallet_size import (
     load_wallet_prior_median_notional,
 )
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import is_stub_hydrate_payload
-from polymarket_insider_tracker.storage.models import (
-    ArchiveWalletModel,
-    ProxyFundingModel,
-    TradeModel,
-)
+from polymarket_insider_tracker.storage.models import TradeModel
 from polymarket_insider_tracker.storage.repos import MarketsRepository
 
 __all__ = [
@@ -77,6 +78,7 @@ async def build_useful_producer_result_for_trade(
     trade: TradeModel,
     *,
     archive: ArchiveSettings | None = None,
+    order_as_of_contract: str = FULLY_ENRICHED,
 ) -> Any:
     """Async Useful snapshot builder (same pass as Core materialize)."""
     settings = archive if archive is not None else ArchiveSettings()
@@ -91,10 +93,11 @@ async def build_useful_producer_result_for_trade(
     cross_hit = await _cross_market_same_event(session, trade, event_id)
     first_entry = await _secs_since_first_entry(session, trade)
     hedged = await _hedged_in_market(session, trade)
-    funding = await _latest_funding(session, trade.proxy_wallet)
-    exact, protocol_only, owner, token = _funding_fields(funding)
-    lifetime = await _lifetime_fields(session, trade)
-    _align_trade_hydrate_status(trade, lifetime["hydrate_status"])
+    snapshot = await load_hydrate_funding_snapshot(
+        session, trade, order_as_of_contract=order_as_of_contract
+    )
+    exact, protocol_only, owner, token = _funding_fields(snapshot)
+    lifetime = _lifetime_fields(snapshot)
     wash, signed = _wash_and_signed(trade, market_priors, token_outcomes)
     fills_in_tx = await _fills_in_tx_count(session, trade)
     side_prior, wallet_prior = await _outcome_share_priors(session, trade)
@@ -153,12 +156,6 @@ async def build_useful_producer_result_for_trade(
         wallet_median_notional=wallet_median,
     )
     return build_useful_producer_result(inputs)
-
-
-def _align_trade_hydrate_status(trade: TradeModel, hydrate_status: str | None) -> None:
-    """Keep trades.wallet_hydrate_status aligned with the wallet dim Useful used."""
-    if hydrate_status:
-        trade.wallet_hydrate_status = hydrate_status
 
 
 async def _outcome_share_priors(
@@ -502,19 +499,10 @@ async def _fills_in_tx_count(session: AsyncSession, trade: TradeModel) -> int | 
     return int(result.scalar_one())
 
 
-async def _latest_funding(session: AsyncSession, proxy_wallet: str) -> ProxyFundingModel | None:
-    stmt = (
-        select(ProxyFundingModel)
-        .where(ProxyFundingModel.proxy_wallet == proxy_wallet)
-        .order_by(ProxyFundingModel.known_at.desc())
-        .limit(1)
-    )
-    return (await session.execute(stmt)).scalars().first()
-
-
 def _funding_fields(
-    funding: ProxyFundingModel | None,
+    snapshot: HydrateFundingSnapshot,
 ) -> tuple[bool, bool, str | None, str | None]:
+    funding = snapshot.funding
     if funding is None:
         return False, False, None, None
     protocol_only = funding_payload_has_protocol_funder(funding.payload)
@@ -532,11 +520,9 @@ def _payload_str(payload: object | None, key: str) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
-async def _lifetime_fields(session: AsyncSession, trade: TradeModel) -> dict[str, Any]:
-    wallet = await _latest_wallet(session, trade.proxy_wallet)
-    status = trade.wallet_hydrate_status
-    if wallet is not None and wallet.wallet_hydrate_status:
-        status = wallet.wallet_hydrate_status
+def _lifetime_fields(snapshot: HydrateFundingSnapshot) -> dict[str, Any]:
+    wallet = snapshot.wallet
+    status = snapshot.hydrate_status
     hydrate = _hydrate_map(None if wallet is None else wallet.payload)
     last_ts = hydrate_ts(hydrate, "last_trade_ts")
     volume = _hydrate_decimal(hydrate, "lifetime_volume_usdc")
@@ -554,16 +540,6 @@ async def _lifetime_fields(session: AsyncSession, trade: TradeModel) -> dict[str
         "pnl": _hydrate_float(hydrate, "realized_pnl_sum"),
         "cost": _hydrate_float(hydrate, "cost_basis_sum"),
     }
-
-
-async def _latest_wallet(session: AsyncSession, proxy_wallet: str) -> ArchiveWalletModel | None:
-    result = await session.execute(
-        select(ArchiveWalletModel)
-        .where(ArchiveWalletModel.proxy_wallet == proxy_wallet)
-        .order_by(ArchiveWalletModel.known_at.desc())
-        .limit(1)
-    )
-    return result.scalar_one_or_none()
 
 
 def _hydrate_map(payload: object | None) -> dict[str, object] | None:

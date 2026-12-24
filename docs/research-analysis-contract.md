@@ -56,7 +56,7 @@ Do not treat a live query as scratch evidence, or the reverse.
 A primary study pins **one** `feature_version` and **one**
 `order_as_of_contract`. Mixed pins are unreproducible. As of 2026-12-23,
 scratch `trade_features` still stores mixed `b.v1`–`b.v20` while featured code
-is `b.v22`. Rematerialize is G-059, after G-058.
+is `b.v23`. Rematerialize is G-059, after G-058.
 
 Do not sort `feature_version` as text. Lexicographic order ranks `b.v9` after
 `b.v20`.
@@ -219,6 +219,21 @@ order-as-of contract. Do not mix:
 - a later `fully_enriched` rewrite
 
 onto one trade-time claim.
+
+`live_as_of` is frozen at receipt, before this fill's funding and hydrate
+arms finish. On that contract, Core and Useful must both treat hydrate and
+funding as the trade-arm status at freeze, usually `not_attempted`. Do not
+read a later `wallets` or `proxy_funding` row onto `live_as_of`.
+
+`fully_enriched` is retrospective. Core and Useful must still share one
+snapshot: the trade-arm status after those arms, with a dim payload only
+when that dim matches the status **and** its hydrate or funding history
+stops at this fill. A later wallet or funding row that includes a later
+trade or deposit must not be attached. A later hit on `fully_enriched` is
+not what a live consumer saw.
+
+Useful must not rewrite `trades.wallet_hydrate_status`. Current scratch
+`b.v20` snapshots still disagree and are not rematerialized.
 
 Lifetime (`lifetime_*`) and archive-path concentration stay separate families.
 Primary `lifetime_*` use requires `wallet_hydrate_status=hit` on the chosen

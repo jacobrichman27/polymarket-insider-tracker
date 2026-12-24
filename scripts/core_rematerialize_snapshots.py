@@ -30,6 +30,10 @@ from polymarket_insider_tracker.ingestor.archive.core_snapshot_build import (
     build_core_producer_result,
 )
 from polymarket_insider_tracker.ingestor.archive.fingerprint import compute_fill_fingerprint
+from polymarket_insider_tracker.ingestor.archive.hydrate_funding_snapshot import (
+    FULLY_ENRICHED,
+    LIVE_AS_OF,
+)
 from polymarket_insider_tracker.ingestor.archive.trade_features import merge_core_payload
 from polymarket_insider_tracker.storage.database import create_async_db_engine
 from polymarket_insider_tracker.storage.models import TradeModel
@@ -140,13 +144,7 @@ async def _insert_one(
         price=trade.price,
         size_shares=trade.size_shares,
     )
-    core = await build_core_producer_result(session, trade)
-    payload = merge_core_payload(
-        {"strength": fp.strength},
-        core_values=core.values,
-        core_status=core.status,
-        field_status=core.field_status,
-    )
+    live_payload = await _core_payload(session, trade, fp.strength, LIVE_AS_OF)
     repo = FeaturingEnrichmentRepository(session)
     now = datetime.now(UTC)
     live = await repo.insert_live_as_of_features(
@@ -155,21 +153,34 @@ async def _insert_one(
         feature_version=archive.feature_version,
         enrichment_budget_version=archive.enrichment_budget_version,
         fingerprint_version=fp.fingerprint_version,
-        payload=payload,
+        payload=live_payload,
         materialized_at=now,
     )
     fully = None
     if fp.strength == "strong":
+        fully_payload = await _core_payload(session, trade, fp.strength, FULLY_ENRICHED)
         fully = await repo.insert_fully_enriched_features(
             observation_id=trade.observation_id,
             trade_ts=trade.trade_ts,
             feature_version=archive.feature_version,
             enrichment_budget_version=archive.enrichment_budget_version,
             fingerprint_version=fp.fingerprint_version,
-            payload=payload,
+            payload=fully_payload,
             materialized_at=now,
         )
     return live is not None, fully is not None
+
+
+async def _core_payload(
+    session: AsyncSession, trade: TradeModel, strength: str, contract: str
+) -> dict[str, object]:
+    core = await build_core_producer_result(session, trade, order_as_of_contract=contract)
+    return merge_core_payload(
+        {"strength": strength},
+        core_values=core.values,
+        core_status=core.status,
+        field_status=core.field_status,
+    )
 
 
 def _parser() -> argparse.ArgumentParser:

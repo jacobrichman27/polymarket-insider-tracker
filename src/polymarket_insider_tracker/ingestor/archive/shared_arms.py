@@ -13,16 +13,16 @@ from polymarket_insider_tracker.ingestor.archive.funding_sync import (
     funding_dim_blocks_reuse,
     funding_payload_current,
 )
+from polymarket_insider_tracker.ingestor.archive.hydrate_funding_snapshot import (
+    funding_as_of_trade,
+    wallet_as_of_trade,
+)
 from polymarket_insider_tracker.ingestor.archive.receipt_decode import V2_EXCHANGE_TAKERS
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import (
     hydrate_dim_blocks_reuse,
     hydrate_payload_current,
 )
-from polymarket_insider_tracker.storage.models import (
-    ArchiveWalletModel,
-    ProxyFundingModel,
-    TradeModel,
-)
+from polymarket_insider_tracker.storage.models import TradeModel
 
 __all__ = ["apply_tape_pair_assist", "load_shared_arm_reuse"]
 
@@ -59,7 +59,7 @@ async def _maybe_reuse_funding_from_dim(
     session: AsyncSession, trade: TradeModel, reuse: dict[str, str]
 ) -> None:
     """Stamp funding from the latest reusable proxy_funding row (authoritative)."""
-    row = await _latest_funding_dim(session, trade.proxy_wallet)
+    row = await funding_as_of_trade(session, trade)
     if row is None or not funding_payload_current(row.payload):
         return
     if funding_dim_blocks_reuse(row, can_upgrade=True):
@@ -86,26 +86,10 @@ async def _maybe_reuse_arm(
 
 
 async def _hydrate_reuse_allowed(session: AsyncSession, trade: TradeModel) -> bool:
-    result = await session.execute(
-        select(ArchiveWalletModel)
-        .where(ArchiveWalletModel.proxy_wallet == trade.proxy_wallet)
-        .order_by(ArchiveWalletModel.known_at.desc())
-        .limit(1)
-    )
-    row = result.scalar_one_or_none()
+    row = await wallet_as_of_trade(session, trade)
     if row is None or not hydrate_payload_current(row.payload):
         return False
     return not hydrate_dim_blocks_reuse(row, can_upgrade=True)
-
-
-async def _latest_funding_dim(session: AsyncSession, proxy_wallet: str) -> ProxyFundingModel | None:
-    result = await session.execute(
-        select(ProxyFundingModel)
-        .where(ProxyFundingModel.proxy_wallet == proxy_wallet)
-        .order_by(ProxyFundingModel.known_at.desc())
-        .limit(1)
-    )
-    return result.scalar_one_or_none()
 
 
 def _wallet_id(value: object) -> str:
