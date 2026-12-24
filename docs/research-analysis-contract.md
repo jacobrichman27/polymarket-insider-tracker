@@ -18,7 +18,24 @@ producer repair. No rematerialize. No 008 labels. No insider-likelihood model.
 **2026-12-23 receipt-role follow-up:** stored scratch roles still follow the
 pre-repair decoder until receipts are re-decoded. Read V2 exchange
 `taker_wallet` values as takers. This note does not rematerialize scratch
-and does not close G-047.
+and does not close G-047. Decoder repair is on `main` `f087a4c`.
+
+**2026-12-23 counterparty / fee follow-up:** stored `counterparty_wallets`
+are same-tx co-participant lists after pair-assist overwrite, not fill
+counterparties. Stored same-token taker `fee_usdc` still follows the
+pre-repair maker-order log. See
+[`specs/audit/counterparty-fee-honesty-20261223.md`](../specs/audit/counterparty-fee-honesty-20261223.md).
+G-065 owns the pair-assist repair. Repair that producer before scratch
+receipt re-decode.
+
+**2026-12-23 tape-completeness follow-up:** `featuring_audit_scratch` is
+development soak tape. Empty hours between soaks are expected. The owner
+decided those soak holes are not a concern. Primary study waits on
+continuous collection (G-062). See
+[`specs/audit/scratch-tape-completeness-20261223.md`](../specs/audit/scratch-tape-completeness-20261223.md).
+G-066 is Closed on that owner decision. Collection rule 5 still forbids
+global tape backfill. Do not treat current scratch as the primary-study
+cohort.
 
 G-058 still owns the leftover producer decisions (24h lookback, missing
 `series_slug`, SELL probability / inventory, in-play / post-`endDate`
@@ -160,6 +177,37 @@ Keep API `side` and receipt `onchain_direction` as separate fields.
 Convention-signed λ / imbalance stays Useful while the signed-flow latch is
 unpublished. Do not overweight signed flow from stored `ok` receipts.
 
+Do not read stored `counterparty_wallets` as wallets on the other side of
+the fill. On scratch 2026-12-23, pair-assist replaced those lists with
+every other same-tx tape wallet on 10,729 / 10,788 featured rows, and
+3,475 / 5,974 true makers listed a same-token same-side sibling maker.
+Unfeatured `not_attempted` rows have no counterparties. Until G-065
+repairs pair-assist and receipts are re-decoded, treat stored
+`counterparty_wallets` as a labeled same-tx co-participant list.
+
+Do not read stored same-token taker `fee_usdc` as the taker fee. The
+pre-repair decoder kept the first matching maker-order fee, usually 0.
+Complementary-token taker fees already match the taker-order event. High
+dollar fees on large complementary BUY fills are real chain fees. Failed
+featured rows still store leftover fees and locators.
+
+## Tape completeness
+
+Primary study requires continuous collection. Development soaks on
+`featuring_audit_scratch` check data quality while producers are still
+being built. Empty hours between those soaks are expected.
+
+- Use scratch for development inspection of admitted rows, producers, and
+  featured snapshots.
+- Do not treat current scratch as the primary-study cohort.
+- Do not repair or backfill soak holes. Collection rule 5 still forbids
+  global tape backfill.
+- Primary windowed, opposite-leg, and complementary-token studies wait
+  on continuous collection (G-062) and on `data_complete` for that
+  continuous warehouse.
+- A missing opposite soak leg is a soak-window artifact, not a
+  pair-assist defect.
+
 ## Hydrate, funding, and identity
 
 Read hydrate and funding from the chosen `trade_features` snapshot for that
@@ -188,6 +236,8 @@ Every primary featured study reports, and does not silently pool:
 | Stratifier | Why |
 | --- | --- |
 | Receipt role × `receipt_status` | Stored `ok` mixes true makers with complementary-token takers; same-token takers sit in `partial` until receipts are re-decoded |
+| Stored `counterparty_wallets` | Pair-assist overwrite makes current lists same-tx co-participants, not fill counterparties |
+| Stored `fee_usdc` | Same-token taker fees still follow the pre-repair maker-order log until receipts are re-decoded |
 | Hydrate status on the chosen snapshot | Live and fully-enriched snapshots disagree |
 | Funding exactness / owner fill | Exact first-funding and owner are currently empty |
 | Extreme prices (`<=0.02` / `>=0.98`, and `<=0.05` / `>=0.95`) | Harvest prints are common |
@@ -199,6 +249,7 @@ Every primary featured study reports, and does not silently pool:
 | Eligible with no `trade_features` | Abandoned enrichment left 605 eligible fills unfeatured |
 | Prior-print availability | `price_before_24h` is often absent |
 | `size_vs_volume_24h` denominator | Tiny prior volume makes the ratio explode |
+| Warehouse role | Scratch soaks are development inspection; primary study waits on continuous collection |
 
 Until G-058 decides otherwise, keep in-play and post-`endDate` rows labeled
 and out of a pooled pre-event primary study.
@@ -218,10 +269,15 @@ Sections 7 and 8 stay off `trades` and `trade_features`. Research joins keep
 labels off trade-time features.
 
 As of 2026-12-23, scratch has no `trade_labels` or `market_resolutions`
-tables. 008 remains held until scratch receipts are re-decoded and the
-remaining research-readiness queue lands. The receipt-role decode plan is
-recorded in
+tables. 008 remains held until pair-assist is repaired, scratch receipts
+are re-decoded, and the remaining research-readiness queue lands. The
+receipt-role decode plan is recorded in
 [`specs/audit/receipt-role-honesty-20261223.md`](../specs/audit/receipt-role-honesty-20261223.md).
+The counterparty / fee plan is recorded in
+[`specs/audit/counterparty-fee-honesty-20261223.md`](../specs/audit/counterparty-fee-honesty-20261223.md).
+The soak-tape note is recorded in
+[`specs/audit/scratch-tape-completeness-20261223.md`](../specs/audit/scratch-tape-completeness-20261223.md).
+G-066 is Closed: development soak holes are expected.
 
 Windowed Core features (24h/7d denominators, λ, burst, ranks) stay
 not analysis-ready until G-061 encodes the `archive_start_at` burn-in policy.
@@ -231,7 +287,8 @@ Fill facts on `trades` remain usable immediately.
 
 - It does not repair producers, rematerialize scratch, or catch up live
   `polymarket_tracker`.
-- It does not close G-047–G-052 or decide G-058.
+- It does not close G-047–G-052 or G-065, and it does not decide G-058.
+- It does not treat current scratch soak tape as the primary-study cohort.
 - It does not specify 008 or authorize insider-likelihood research.
 - It does not publish the signed-flow latch.
 - It does not treat the current scratch featured sample as a version-pinned,

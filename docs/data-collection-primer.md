@@ -203,7 +203,7 @@ Good for: joining human-readable context onto `condition_id` / `token_id`.
 Reading **transaction receipts** and decoding exchange events (`OrderFilled`, â€¦) yields:
 
 - maker / taker,
-- counterparties in the same transaction,
+- wallets on the other side of the fill,
 - fees,
 - on-chain direction,
 - `block_number` / `log_index`.
@@ -211,7 +211,9 @@ Reading **transaction receipts** and decoding exchange events (`OrderFilled`, â€
 V2 emits a maker-order `OrderFilled` for each resting fill, then a taker-order
 `OrderFilled` whose `taker` is the exchange. Decode role from that event kind.
 The exchange is not a counterparty, and the taker-order echo is not a second
-fill.
+fill. Tape assist may add same-tx opposite-side or complementary-token legs;
+it must not treat every other same-tx wallet as a counterparty. V2 taker fees
+come from the taker-order event.
 
 Good for: enriching fills the API under-specifies.  
 Requires: a dependable RPC and a small service that fetches receipts as new `transaction_hash` values appear.
