@@ -502,14 +502,15 @@ async def _fills_in_tx_count(session: AsyncSession, trade: TradeModel) -> int | 
 def _funding_fields(
     snapshot: HydrateFundingSnapshot,
 ) -> tuple[bool, bool, str | None, str | None]:
+    owner = None if snapshot.identity is None else snapshot.identity.owner_address
     funding = snapshot.funding
     if funding is None:
-        return False, False, None, None
+        return False, False, owner, None
     protocol_only = funding_payload_has_protocol_funder(funding.payload)
     funder = payload_first_funder(funding.payload)
     exact = funder is not None and not protocol_only
     token = _payload_str(funding.payload, "first_funding_token")
-    return exact, protocol_only, funding.owner_address, token
+    return exact, protocol_only, owner, token
 
 
 def _payload_str(payload: object | None, key: str) -> str | None:

@@ -496,3 +496,19 @@ class ProxyFundingModel(Base):
     )
     first_funding_exact: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     payload: Mapped[object | None] = mapped_column(JSON, nullable=True)
+
+
+class DuneIdentitySyncRunModel(Base):
+    """Append-only receipt for one bulk Dune identity sync."""
+
+    __tablename__ = "dune_identity_sync_runs"
+
+    run_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    rows_read: Mapped[int] = mapped_column(Integer, nullable=False)
+    rows_written: Mapped[int] = mapped_column(Integer, nullable=False)
+    credits_used: Mapped[str | None] = mapped_column(Text, nullable=True)
+    watermark: Mapped[str | None] = mapped_column(Text, nullable=True)
+    detail: Mapped[object | None] = mapped_column(JSON, nullable=True)

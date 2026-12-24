@@ -94,3 +94,11 @@ whose history stops at this fill. Sibling honesty sync updates only the
 subject trade. `scripts/core_rematerialize_snapshots.py` builds separate
 `live_as_of` and `fully_enriched` payloads. Scratch snapshots were not
 rematerialized.
+
+## Follow-up — 2026-12-24
+
+The hydrate landing left Dune identity as the next queue item. Owner decision
+later the same day: paid Dune populate waits until just before the continuous
+research run. Fully-enriched identity bind was then repaired locally under
+`b.v26`. That later queue change does not rewrite this hydrate evidence
+and does not close G-051.

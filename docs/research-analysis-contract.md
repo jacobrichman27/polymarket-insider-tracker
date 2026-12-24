@@ -56,7 +56,7 @@ Do not treat a live query as scratch evidence, or the reverse.
 A primary study pins **one** `feature_version` and **one**
 `order_as_of_contract`. Mixed pins are unreproducible. As of 2026-12-23,
 scratch `trade_features` still stores mixed `b.v1`–`b.v20` while featured code
-is `b.v23`. Rematerialize is G-059, after G-058.
+is `b.v26`. Rematerialize is G-059, after G-058 and the deferred Dune populate.
 
 Do not sort `feature_version` as text. Lexicographic order ranks `b.v9` after
 `b.v20`.
@@ -226,11 +226,19 @@ funding as the trade-arm status at freeze, usually `not_attempted`. Do not
 read a later `wallets` or `proxy_funding` row onto `live_as_of`.
 
 `fully_enriched` is retrospective. Core and Useful must still share one
-snapshot: the trade-arm status after those arms, with a dim payload only
-when that dim matches the status **and** its hydrate or funding history
-stops at this fill. A later wallet or funding row that includes a later
-trade or deposit must not be attached. A later hit on `fully_enriched` is
-not what a live consumer saw.
+snapshot: the trade-arm status after those arms, with a funding or hydrate
+payload only when that dim matches the status **and** its hydrate or funding
+history stops at this fill. A later wallet or funding row that includes a
+later trade or deposit must not be attached. A later hit on `fully_enriched`
+is not what a live consumer saw.
+
+Fully-enriched identity is separate from that funding-payload bind. Attach
+`owner_address`, `wallet_type`, and `wallet_created_at` from the latest
+`proxy_funding` row even when funding status disagrees, the miss schema is
+stale, the trade arm is still `pending` / `not_attempted`, or that row's
+deposits fall after the fill. Do not require `known_at <= trade_ts` for that
+retrospective identity. Funding payload, funder, and exactness still come
+only from a covering row.
 
 Useful must not rewrite `trades.wallet_hydrate_status`. Current scratch
 `b.v20` snapshots still disagree and are not rematerialized.
@@ -242,7 +250,22 @@ snapshot. `partial` is a labeled sensitivity stratum.
 Strong owner / first-funder clusters require `owner_address` or
 `first_funding_exact=true`. Transfer-log window hits with
 `first_funding_exact` false or null are not cluster-ready. Missing owner is
-`identity_not_produced` until the Dune writer lands (G-052 / S-004).
+`identity_not_produced` until Dune identity is written onto `proxy_funding`.
+Deposit wallets have no owner; that null is `deposit_wallet_no_owner`.
+Exact first-funder cohorts use event time before `trade_ts`, including a later
+Dune sync whose `known_at` is after the fill.
+
+**2026-12-24 owner decision:** paid Dune populate waits until just before the
+continuous research run. Until that populate, owner and exact first-funding
+stay empty on scratch, and cluster studies stay gated. This note does not
+close G-051 or G-052.
+
+**2026-12-24 identity-bind repair:** fully-enriched Core and Useful now read
+owner from the latest funding row, not from the funding-payload bind, not
+from deposit coverage, and not from `known_at <= trade_ts`. Featured-code pin
+is `b.v26`. Scratch snapshots are not rematerialized. The earlier covering-row
+bind would have missed owner on 41 / 10,788 featured observations after a
+later deposit rewrite. That residual was not a development-soak hole.
 
 ## Required stratifiers
 
@@ -254,7 +277,7 @@ Every primary featured study reports, and does not silently pool:
 | Stored `counterparty_wallets` | Pair-assist overwrite makes current lists same-tx co-participants, not fill counterparties |
 | Stored `fee_usdc` | Same-token taker fees still follow the pre-repair maker-order log until receipts are re-decoded |
 | Hydrate status on the chosen snapshot | Live and fully-enriched snapshots disagree |
-| Funding exactness / owner fill | Exact first-funding and owner are currently empty |
+| Funding exactness / owner fill | Exact first-funding and owner stay empty until the deferred Dune populate |
 | Extreme prices (`<=0.02` / `>=0.98`, and `<=0.05` / `>=0.95`) | Harvest prints are common |
 | `side` BUY vs SELL | SELL probability / inventory is a G-058 decision |
 | Missing as-of `series_slug` | Category / series joins otherwise drop or invent a key |
@@ -284,8 +307,8 @@ Sections 7 and 8 stay off `trades` and `trade_features`. Research joins keep
 labels off trade-time features.
 
 As of 2026-12-23, scratch has no `trade_labels` or `market_resolutions`
-tables. 008 remains held until pair-assist is repaired, scratch receipts
-are re-decoded, and the remaining research-readiness queue lands. The
+tables. 008 remains held until G-058, pair-assist repair, and scratch
+receipt re-decode. Paid Dune populate is not an 008 gate. The
 receipt-role decode plan is recorded in
 [`specs/audit/receipt-role-honesty-20261223.md`](../specs/audit/receipt-role-honesty-20261223.md).
 The counterparty / fee plan is recorded in

@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from polymarket_insider_tracker.ingestor.archive.core_bias import (
+    EXPLAINED_DEPOSIT_WALLET_NO_OWNER,
     EXPLAINED_EXACT_FUNDING_REQUIRED,
     EXPLAINED_FUNDING_CLOCK_MISSING,
     EXPLAINED_FUNDING_HIT_NO_EVIDENCE,
@@ -389,3 +390,23 @@ def test_genesis_meta_and_first_funding_usdc_on_external_hit() -> None:
     assert result.field_status["first_funding_usdc"] == FIELD_OK
     assert result.field_status["funding_exactness_reason"] == FIELD_OK
     assert result.field_status["creation_in_window"] == FIELD_OK
+
+
+def test_deposit_wallet_null_owner_is_explained() -> None:
+    result = produce_wallet_funding_core(
+        WalletFundingCoreInputs(
+            wallet_hydrate_status="miss",
+            funding_lookup_status="hit",
+            archive_start_at=datetime(2026, 11, 1, tzinfo=UTC),
+            trade_ts=datetime(2026, 12, 1, tzinfo=UTC),
+            funding_source="dune",
+            first_funding_exact=True,
+            owner_address=None,
+            wallet_type="deposit wallet",
+            wallet_created_at=datetime(2026, 11, 2, tzinfo=UTC),
+        )
+    )
+    assert result.values["owner_address"] is None
+    assert result.field_status["owner_address"] == EXPLAINED_DEPOSIT_WALLET_NO_OWNER
+    assert result.field_status["wallet_type"] == FIELD_OK
+    assert result.field_status["wallet_created_at"] == FIELD_OK

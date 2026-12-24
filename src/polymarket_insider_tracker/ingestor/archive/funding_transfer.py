@@ -13,6 +13,9 @@ from typing import TYPE_CHECKING, Protocol
 from eth_typing import HexStr
 from sqlalchemy import select
 
+from polymarket_insider_tracker.ingestor.archive.dune_exact_funding import (
+    preserve_curated_first_fund,
+)
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, BudgetLedger
 from polymarket_insider_tracker.ingestor.archive.funding_sync import (
     FundingLookupResult,
@@ -270,6 +273,7 @@ async def lookup_funding_from_transfers(
     )
     result = _with_created_at(result, created)
     result = _with_prior_identity(result, prior)
+    result = preserve_curated_first_fund(result, prior)
     # Route before block clocks so the single Core-critical RPC is not starved
     # after creation binsearch + Transfer pages (soak13: 1/2 hits missed route).
     await _attach_funding_route(

@@ -34,7 +34,7 @@ Null alone is not an explanation (Data.md Partial rule).
 | Class | Codes (initial) | Top-level `core.status` |
 | --- | --- | --- |
 | Bias (can hide or change a value) | `prior_prints_limit`, `rejected_wash_denominator`, `regime_unmapped` | `degraded` (or hard `rejected_*`) |
-| Explained null (producer contract) | `buy_side_exposure_proxy`, `sibling_prices_missing`, `prior_print_absent`, `volume_window_empty`, `archive_priors_absent`, `burst_not_formed`, `inventory_flat`, `identity_not_produced`, `funding_route_not_produced`, `wallet_hydrate_partial`, `wallet_hydrate_miss`, `wallet_hydrate_failed`, `wallet_hydrate_pending`, `wallet_hydrate_skipped_budget`, `funding_lookup_partial`, `funding_lookup_miss`, `funding_lookup_failed`, `funding_lookup_pending`, `funding_lookup_skipped_budget`, `funding_clock_missing`, `funding_hit_no_evidence`, `funding_protocol_only`, `exact_funding_required`, `category_key_missing`, `event_key_missing` | does **not** force `degraded` |
+| Explained null (producer contract) | `buy_side_exposure_proxy`, `sibling_prices_missing`, `prior_print_absent`, `volume_window_empty`, `archive_priors_absent`, `burst_not_formed`, `inventory_flat`, `identity_not_produced`, `deposit_wallet_no_owner`, `funding_route_not_produced`, `wallet_hydrate_partial`, `wallet_hydrate_miss`, `wallet_hydrate_failed`, `wallet_hydrate_pending`, `wallet_hydrate_skipped_budget`, `funding_lookup_partial`, `funding_lookup_miss`, `funding_lookup_failed`, `funding_lookup_pending`, `funding_lookup_skipped_budget`, `funding_clock_missing`, `funding_hit_no_evidence`, `funding_protocol_only`, `exact_funding_required`, `category_key_missing`, `event_key_missing` | does **not** force `degraded` |
 | Complete | `ok` | `ok` when no bias codes fire |
 
 ### `prior_prints_limit`
@@ -81,6 +81,7 @@ Never stamp `ok` for nulls that mean “arm/producer did not supply this”:
 | Code | When |
 | --- | --- |
 | `identity_not_produced` | `owner_address` / `wallet_type` / `wallet_created_at` null (creation/Dune path not written) |
+| `deposit_wallet_no_owner` | `owner_address` null because Dune `wallet_type` is a deposit wallet |
 | `funding_route_not_produced` | `funding_route` null (Transfer path does not classify route yet) |
 | `wallet_hydrate_partial` / `wallet_hydrate_miss` / `wallet_hydrate_failed` / `wallet_hydrate_pending` / `wallet_hydrate_skipped_budget` | lifetime_* / age null because hydrate status is the named non-hit state (also funder hydrate for `funded_by_prior_winner`) |
 | `funding_lookup_partial` / `funding_lookup_miss` / `funding_lookup_failed` / `funding_lookup_pending` / `funding_lookup_skipped_budget` | `funding_source` / funder / deposit / cluster null because funding lookup status is the named non-hit state |
@@ -92,6 +93,8 @@ Never stamp `ok` for nulls that mean “arm/producer did not supply this”:
 | `event_key_missing` | `event_concentration` null because subject `event_id` is absent |
 
 `funding_hit_no_evidence` and `event_key_missing` land under `feature_version` `b.v11`. Granular hydrate/funding non-hit reason split lands under `feature_version` `b.v12`. `prior_print_absent` and hit+null funder-detail honesty land under `feature_version` `b.v14`. `size_vs_market_median_24h` retirement lands under `b.v15`. Named sparse nulls (`volume_window_empty`, `archive_priors_absent`, `burst_not_formed`, `inventory_flat`) land under `b.v16`. Dual capital-kind funding (`funding_capital_kind`, protocol sidecar, `funding_protocol_only`, writer schema `transfer_logs_v3`) lands under `b.v17`. `size_vs_volume_24h` empty-denominator → `volume_window_empty` lands under `b.v18`. Genesis honesty sidecars (`funding_exactness_reason`, `creation_in_window`) and Core `first_funding_usdc` (birth deposit, distinct from `last_deposit_usdc`) land under `b.v19`. Agreed funding **`miss`** dims with current `transfer_logs_v3` payload (plus identity columns) bind into Core under `b.v20` so creation/capital/genesis sidecars are not stuck behind hit-only attach.
+
+Fully-enriched Core copies identity from the latest `proxy_funding` row even when the funding payload does not bind and even when that row's deposits fall after the fill. `live_as_of` still attaches no later identity dim. Funding payload still comes only from a covering row.
 
 Honest sparse nulls under a successful arm (e.g. hydrate `hit` but optional skill key absent; exact funding with high fanout → no cluster id) stay `ok`.
 

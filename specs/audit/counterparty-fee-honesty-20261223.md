@@ -166,3 +166,11 @@ counterparties. A pair-assist rerun alone would keep the overwritten
 `ok`/`partial` lists. Do not rematerialize `trade_features` first. Do not
 specify 008 until that re-decode and the remaining research-readiness
 queue land.
+
+## Follow-up — 2026-12-24
+
+Owner decision: paid Dune populate waits until just before the continuous
+research run. 008 specify does not wait on that paid sync. Fully-enriched
+identity bind was later repaired locally under `b.v26`. The current
+queue lives on [`docs/research-archive-roadmap.md`](../../docs/research-archive-roadmap.md).
+This note does not close G-047 or G-065.

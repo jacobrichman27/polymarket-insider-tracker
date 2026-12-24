@@ -46,6 +46,9 @@ from polymarket_insider_tracker.ingestor.archive.funding_cluster_query import (
     exact_funder_cohort_sync,
     payload_first_funder,
 )
+from polymarket_insider_tracker.ingestor.archive.hydrate_funding_snapshot import (
+    funding_covers_fill,
+)
 from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 from polymarket_insider_tracker.ingestor.archive.market_context_core import (
     PRIOR_PRINTS_LIMIT,
@@ -78,6 +81,7 @@ from polymarket_insider_tracker.ingestor.archive.wallet_in_market_core import (
     produce_wallet_in_market_core,
 )
 from polymarket_insider_tracker.storage.database_url import normalize_database_url
+from polymarket_insider_tracker.storage.models import ProxyFundingModel
 
 _EVIDENCE = (
     Path(__file__).resolve().parents[1] / "specs" / "010-featured-core-features" / "evidence"
@@ -920,13 +924,12 @@ _WALLET_ASOF_SELECT = text("""
     LIMIT 1
     """)
 
-_LATEST_FUNDING_SELECT = text("""
+_FUNDING_ROWS_SELECT = text("""
     SELECT payload, funding_lookup_status, funding_source, first_funding_exact,
-           owner_address, wallet_type
+           owner_address, wallet_type, wallet_created_at, known_at, proxy_wallet
     FROM proxy_funding
     WHERE proxy_wallet = :proxy_wallet
     ORDER BY known_at DESC
-    LIMIT 1
     """)
 
 
@@ -1009,6 +1012,7 @@ class _BoundWalletFunding:
     fund_status: str | None
     wallet_bound: Mapping[str, Any] | None
     funding_bound: Mapping[str, Any] | None
+    identity_bound: Mapping[str, Any] | None
 
 
 @dataclass(frozen=True)
@@ -1020,7 +1024,8 @@ class _ExactFunderCluster:
 
 def _bound_wallet_funding_dims(engine: Engine, row: Mapping[str, Any]) -> _BoundWalletFunding:
     wallet = _latest_wallet_dim(engine, proxy_wallet=str(row["proxy_wallet"]))
-    funding = _latest_funding_dim(engine, proxy_wallet=str(row["proxy_wallet"]))
+    funding = _covering_funding_dim(engine, row)
+    identity = _latest_funding_dim(engine, str(row["proxy_wallet"]))
     hyd_status = _trade_arm_status(
         row.get("wallet_hydrate_status"),
         None if wallet is None else wallet.get("wallet_hydrate_status"),
@@ -1034,6 +1039,7 @@ def _bound_wallet_funding_dims(engine: Engine, row: Mapping[str, Any]) -> _Bound
         fund_status=fund_status,
         wallet_bound=wallet if _hydrate_arm_binds_payload(hyd_status) else None,
         funding_bound=funding if _funding_arm_binds_payload(fund_status) else None,
+        identity_bound=identity,
     )
 
 
@@ -1088,9 +1094,9 @@ def _wallet_funding_inputs(
         funding_payload=_dim_get(funding_bound, "payload"),
         funding_source=_dim_get(funding_bound, "funding_source"),
         first_funding_exact=_dim_get(funding_bound, "first_funding_exact"),
-        owner_address=_dim_get(funding_bound, "owner_address"),
-        wallet_type=_dim_get(funding_bound, "wallet_type"),
-        wallet_created_at=_dim_get(funding_bound, "wallet_created_at"),
+        owner_address=_dim_get(bound.identity_bound, "owner_address"),
+        wallet_type=_dim_get(bound.identity_bound, "wallet_type"),
+        wallet_created_at=_dim_get(bound.identity_bound, "wallet_created_at"),
         lifetime_is_first_trade=_dim_get(wallet_bound, "lifetime_is_first_trade"),
         subject_wallet=str(row["proxy_wallet"]),
         subject_token_id=str(row["token_id"]) if row.get("token_id") is not None else None,
@@ -1167,12 +1173,55 @@ def _wallet_as_of_dim(
         return dict(row) if row is not None else None
 
 
-def _latest_funding_dim(engine: Engine, *, proxy_wallet: str) -> dict[str, Any] | None:
+def _latest_funding_dim(engine: Engine, proxy_wallet: str) -> dict[str, Any] | None:
+    rows = _funding_rows(engine, proxy_wallet)
+    return rows[0] if rows else None
+
+
+def _covering_funding_dim(engine: Engine, row: Mapping[str, Any]) -> dict[str, Any] | None:
+    trade_ts = row.get("trade_ts")
+    if not isinstance(trade_ts, datetime):
+        return None
+    block_number = row.get("block_number")
+    block = block_number if isinstance(block_number, int) else None
+    for item in _funding_rows(engine, str(row["proxy_wallet"])):
+        if funding_covers_fill(_funding_model(item), trade_ts=trade_ts, block_number=block):
+            return item
+    return None
+
+
+def _funding_rows(engine: Engine, proxy_wallet: str) -> list[dict[str, Any]]:
     with engine.connect() as conn:
-        row = (
-            conn.execute(_LATEST_FUNDING_SELECT, {"proxy_wallet": proxy_wallet}).mappings().first()
-        )
-        return dict(row) if row is not None else None
+        rows = conn.execute(_FUNDING_ROWS_SELECT, {"proxy_wallet": proxy_wallet}).mappings().all()
+    return [dict(row) for row in rows]
+
+
+def _funding_model(row: Mapping[str, Any]) -> ProxyFundingModel:
+    known_at = row.get("known_at")
+    stamp = known_at if isinstance(known_at, datetime) else datetime.now(UTC)
+    return ProxyFundingModel(
+        proxy_wallet=str(row.get("proxy_wallet") or ""),
+        known_at=stamp,
+        funding_lookup_status=str(row.get("funding_lookup_status") or "miss"),
+        funding_source=(
+            row.get("funding_source") if isinstance(row.get("funding_source"), str) else None
+        ),
+        owner_address=(
+            row.get("owner_address") if isinstance(row.get("owner_address"), str) else None
+        ),
+        wallet_type=row.get("wallet_type") if isinstance(row.get("wallet_type"), str) else None,
+        wallet_created_at=(
+            row.get("wallet_created_at")
+            if isinstance(row.get("wallet_created_at"), datetime)
+            else None
+        ),
+        first_funding_exact=(
+            row.get("first_funding_exact")
+            if isinstance(row.get("first_funding_exact"), bool)
+            else None
+        ),
+        payload=row.get("payload"),
+    )
 
 
 def _asof_market(engine: Engine, *, condition_id: str, trade_ts: datetime) -> dict[str, Any] | None:

@@ -28,7 +28,9 @@ __all__ = [
     "funding_arm_binds_payload",
     "hydrate_arm_binds_payload",
     "funding_as_of_trade",
+    "funding_covers_fill",
     "funding_covers_trade",
+    "latest_funding_row",
     "load_hydrate_funding_snapshot",
     "trade_arm_status",
     "wallet_as_of_trade",
@@ -41,12 +43,19 @@ _NOT_ATTEMPTED = "not_attempted"
 
 
 class HydrateFundingSnapshot(NamedTuple):
-    """Bound arm statuses and dims for one featured snapshot pass."""
+    """Bound arm statuses and dims for one featured snapshot pass.
+
+    ``funding`` is the payload that survived the funding-status bind.
+    ``identity`` is the latest funding row used for owner, wallet type,
+    and creation. Fully-enriched identity does not require that bind
+    and does not require the row's deposits to stop at the fill.
+    """
 
     hydrate_status: str | None
     funding_status: str | None
     wallet: ArchiveWalletModel | None
     funding: ProxyFundingModel | None
+    identity: ProxyFundingModel | None
 
 
 async def load_hydrate_funding_snapshot(
@@ -118,6 +127,7 @@ def _live_as_of_snapshot(trade: TradeModel) -> HydrateFundingSnapshot:
         funding_status=trade.funding_lookup_status or _NOT_ATTEMPTED,
         wallet=None,
         funding=None,
+        identity=None,
     )
 
 
@@ -127,6 +137,7 @@ async def _fully_enriched_snapshot(
     """Retrospective bind: trade arm first, covering dim only when classes match."""
     wallet = await wallet_as_of_trade(session, trade)
     funding = await funding_as_of_trade(session, trade)
+    identity = await latest_funding_row(session, trade)
     hyd_status = trade_arm_status(
         trade.wallet_hydrate_status, None if wallet is None else wallet.wallet_hydrate_status
     )
@@ -135,7 +146,7 @@ async def _fully_enriched_snapshot(
     )
     funding_bound, fund_status = bound_funding_dim(funding, fund_status)
     wallet_bound, hyd_status = bound_hydrate_dim(wallet, hyd_status)
-    return HydrateFundingSnapshot(hyd_status, fund_status, wallet_bound, funding_bound)
+    return HydrateFundingSnapshot(hyd_status, fund_status, wallet_bound, funding_bound, identity)
 
 
 def _bound_funding_success_dim(
@@ -189,6 +200,17 @@ async def funding_as_of_trade(session: AsyncSession, trade: TradeModel) -> Proxy
     return None
 
 
+async def latest_funding_row(session: AsyncSession, trade: TradeModel) -> ProxyFundingModel | None:
+    """Latest funding dim for retrospective identity, including later deposits."""
+    result = await session.execute(
+        select(ProxyFundingModel)
+        .where(ProxyFundingModel.proxy_wallet == str(trade.proxy_wallet))
+        .order_by(ProxyFundingModel.known_at.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
 def wallet_covers_trade(wallet: ArchiveWalletModel, trade: TradeModel) -> bool:
     """True when this wallet dim does not include activity after the fill."""
     trade_ts = _as_utc(trade.trade_ts)
@@ -202,22 +224,32 @@ def wallet_covers_trade(wallet: ArchiveWalletModel, trade: TradeModel) -> bool:
 
 def funding_covers_trade(funding: ProxyFundingModel, trade: TradeModel) -> bool:
     """True when this funding dim does not include deposits after the fill."""
-    if _block_after_trade(funding, trade):
+    return funding_covers_fill(funding, trade_ts=trade.trade_ts, block_number=trade.block_number)
+
+
+def funding_covers_fill(
+    funding: ProxyFundingModel,
+    *,
+    trade_ts: datetime,
+    block_number: int | None,
+) -> bool:
+    """True when this funding dim does not include deposits after the fill."""
+    if _block_after_fill(funding, block_number):
         return False
     last_deposit = _payload_ts(funding.payload, "last_deposit_at")
     if last_deposit is not None:
-        return last_deposit <= _as_utc(trade.trade_ts)
+        return last_deposit <= _as_utc(trade_ts)
     first_funded = _payload_ts(funding.payload, "first_funded_at")
     if first_funded is not None:
-        return first_funded <= _as_utc(trade.trade_ts)
+        return first_funded <= _as_utc(trade_ts)
     return True
 
 
-def _block_after_trade(funding: ProxyFundingModel, trade: TradeModel) -> bool:
+def _block_after_fill(funding: ProxyFundingModel, block_number: int | None) -> bool:
     last_block = _payload_int(funding.payload, "last_funded_block")
-    if last_block is None or trade.block_number is None:
+    if last_block is None or block_number is None:
         return False
-    return last_block > int(trade.block_number)
+    return last_block > int(block_number)
 
 
 def _payload_ts(payload: object | None, key: str) -> datetime | None:
