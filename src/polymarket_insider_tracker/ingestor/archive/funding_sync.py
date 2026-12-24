@@ -50,7 +50,8 @@ class FundingLookupResult:
 
 async def run_funding_arm(context: ArmContext) -> str:
     """Transfer-log lookup when a runner is injected; else honest pending stub."""
-    existing = await _latest_funding(context)
+    latest = await _latest_funding(context)
+    existing = await _covering_funding(context, latest)
     can_upgrade = context.fetch_funding is not None
     reused = await _reuse_or_defer_funding(context, existing, can_upgrade=can_upgrade)
     if reused is not None:
@@ -62,12 +63,12 @@ async def run_funding_arm(context: ArmContext) -> str:
             funding_source=None,
             first_funding_exact=None,
             payload={"writer": _STUB_WRITER},
-            prior=existing,
+            prior=latest,
         )
         return "pending"
     if not context.ledger.can_spend_rpc():
         return "skipped_budget"
-    return await _lookup_and_append(context, existing)
+    return await _lookup_and_append(context, latest)
 
 
 async def _reuse_or_defer_funding(
@@ -263,6 +264,19 @@ def _protocol_funder_needs_rescan(payload: object | None, *, can_upgrade: bool) 
     )
 
     return funding_payload_has_protocol_funder(payload)
+
+
+async def _covering_funding(
+    context: ArmContext, latest: ProxyFundingModel | None
+) -> ProxyFundingModel | None:
+    from polymarket_insider_tracker.ingestor.archive.hydrate_funding_snapshot import (
+        funding_as_of_trade,
+        funding_covers_trade,
+    )
+
+    if latest is not None and funding_covers_trade(latest, context.trade):
+        return latest
+    return await funding_as_of_trade(context.session, context.trade)
 
 
 async def _latest_funding(context: ArmContext) -> ProxyFundingModel | None:

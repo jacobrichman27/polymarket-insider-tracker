@@ -228,6 +228,12 @@ def _field_status(
     funding: dict[str, object] | None,
 ) -> dict[str, str]:
     status: dict[str, str] = dict.fromkeys(_STATUS_ECHO, FIELD_OK)
+    status["wallet_hydrate_status"] = _status_echo_reason(
+        inputs.wallet_hydrate_status, hydrate=True
+    )
+    status["funding_lookup_status"] = _status_echo_reason(
+        inputs.funding_lookup_status, hydrate=False
+    )
     _stamp_identity(status, values)
     status["funding_route"] = _route_status(values["funding_route"])
     _stamp_lifetime(status, inputs, values)
@@ -427,6 +433,14 @@ def _prior_winner_status(inputs: WalletFundingCoreInputs, value: object) -> str:
     if inputs.funder_hydrate_status != "hit":
         return _hydrate_incomplete_reason(inputs.funder_hydrate_status)
     return FIELD_OK
+
+
+def _status_echo_reason(status: str | None, *, hydrate: bool) -> str:
+    if status in {"hit", "partial", "miss", "failed", "skipped_budget"}:
+        return FIELD_OK
+    if hydrate:
+        return _hydrate_incomplete_reason(status)
+    return _funding_incomplete_reason(status)
 
 
 def _hydrate_incomplete_reason(status: str | None) -> str:
