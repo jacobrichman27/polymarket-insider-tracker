@@ -9,9 +9,9 @@
 | --- | --- | --- |
 | `ARCHIVE_ENABLED` | false | Unchanged A0 |
 | `ARCHIVE_FEATURING_ENABLED` | false | Requires archive on; starts featuring/enrichment workers |
-| Notional cutoff | 3000 | Versioned with `featuring_config_version` (`b.v2`; was 5000 under `b.v1`) |
+| Notional cutoff | 2000 | Versioned with `featuring_config_version` (`b.v3`; was 3000 under `b.v2` and 5000 under `b.v1`) |
 | Enrichment caps | 60s / 8 RPC / 10 pages or 15s | Versioned; revise after ops data |
-| Classifier-control rate | provisional 0.1% | Versioned; bounded |
+| Classifier-control rate | 0.0001 | Versioned; bounded (was 0.001) |
 | Version stamps | featuring/enrichment/fingerprint/feature | Bump on definition change |
 
 Secret-bearing URLs/credentials follow existing redaction rules. No execution/order settings.

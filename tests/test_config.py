@@ -766,13 +766,13 @@ class TestSettings:
         assert settings.archive.outcome_repair_effectively_enabled is False
         assert settings.archive.featuring_enabled is False
         assert settings.archive.featuring_effectively_enabled is False
-        assert settings.archive.featuring_notional_cutoff_usdc == 3000
+        assert settings.archive.featuring_notional_cutoff_usdc == 2000
         assert settings.archive.featuring_unknown_opt_in is False
-        assert settings.archive.classifier_control_sample_rate == 0.001
+        assert settings.archive.classifier_control_sample_rate == 0.0001
         assert settings.archive.hot_window_days == 14
         assert settings.archive.collect_priority is False
         assert settings.archive.collect_priority_effectively_enabled is False
-        assert settings.archive.featuring_config_version == "b.v2"
+        assert settings.archive.featuring_config_version == "b.v3"
         assert settings.archive.enrichment_budget_version == "b.v1"
         assert settings.archive.fingerprint_version == "b.v2"
         assert settings.archive.feature_version == "b.v26"
@@ -868,10 +868,11 @@ class TestSettings:
         assert archive["knowability_model_api_key"] == "(set)"
         assert archive["dune_api_key"] == "(not set)"
         assert archive["featuring_enabled"] == "False"
-        assert archive["featuring_notional_cutoff_usdc"] == "3000"
+        assert archive["featuring_notional_cutoff_usdc"] == "2000"
+        assert archive["classifier_control_sample_rate"] == "0.0001"
         assert archive["hot_window_days"] == "14"
         assert archive["collect_priority"] == "False"
-        assert archive["featuring_config_version"] == "b.v2"
+        assert archive["featuring_config_version"] == "b.v3"
         assert "secret" not in str(summary)
         assert "sk-super-secret" not in str(summary)
 

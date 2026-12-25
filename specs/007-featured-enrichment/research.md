@@ -6,7 +6,7 @@
 
 ## Decision 1 — Featuring gate
 
-**Decision:** Feature when regime is `private_edge_possible` **and** notional ≥ versioned cutoff. Provisional clarify-locked default was **$5000** (`featuring_config_version` `b.v1`); production default is now **$3000** under `b.v2`. `unknown` and `no_private_edge` are not featured by default. `unknown` opt-in requires explicit versioned policy/config bump.
+**Decision:** Feature when regime is `private_edge_possible` **and** notional ≥ versioned cutoff. Provisional clarify-locked default was **$5000** (`featuring_config_version` `b.v1`); `b.v2` used **$3000**; current production default is **$2000** under `b.v3`. `unknown` and `no_private_edge` are not featured by default. `unknown` opt-in requires explicit versioned policy/config bump.
 
 **Rationale:** Spec clarifications 2026-11-25 + Data.md Featuring lock. Cost gate, not recall guarantee.
 
@@ -70,7 +70,7 @@
 
 ## Decision 9 — Classifier-control sample
 
-**Decision:** Keep a small seeded random sample of featuring-rejected `no_private_edge` fills for classifier control. Exact rate chosen in tasks/implement (provisional plan default **0.1%** of rejected eligible markets/fills, min 1 / max configurable). Must not widen into full enrichment of that population.
+**Decision:** Keep a small seeded random sample of featuring-rejected `no_private_edge` fills for classifier control. Current default is **0.0001** under `b.v3` (was provisional **0.1%**). Must not widen into full enrichment of that population.
 
 **Rationale:** Operator clarify 2026-11-25 + Data.md Knowability control note.
 
