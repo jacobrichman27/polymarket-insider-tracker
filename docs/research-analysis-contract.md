@@ -37,10 +37,14 @@ G-066 is Closed on that owner decision. Collection rule 5 still forbids
 global tape backfill. Do not treat current scratch as the primary-study
 cohort.
 
-G-058 still owns the leftover producer decisions (24h lookback, missing
-`series_slug`, SELL probability / inventory, in-play / post-`endDate`
-featuring). Until those decisions exist, this contract **stratifies** those
-rows. It does not silently keep, repair, or exclude the producer behavior.
+**2026-12-24 G-058 decisions:** keep the 48-hour prior-print lookback and
+`prior_print_absent`; keep `category_key_missing` when as-of `series_slug`
+is absent; keep SELL `bet_outcome_prob` null with `buy_side_exposure_proxy`;
+keep featuring in-play and post-`endDate` fills; keep abandoned eligible
+enrichment as a labeled permanent miss on this development tape; state the
+production featuring cutoff as $3,000. This contract still **stratifies**
+those rows. Evidence
+[`specs/audit/g058-producer-contract-decisions-20261224.md`](../specs/audit/g058-producer-contract-decisions-20261224.md).
 
 ## Warehouses and pins
 
@@ -56,7 +60,8 @@ Do not treat a live query as scratch evidence, or the reverse.
 A primary study pins **one** `feature_version` and **one**
 `order_as_of_contract`. Mixed pins are unreproducible. As of 2026-12-23,
 scratch `trade_features` still stores mixed `b.v1`–`b.v20` while featured code
-is `b.v26`. Rematerialize is G-059, after G-058 and the deferred Dune populate.
+is `b.v26`. Rematerialize is G-059, after the deferred Dune populate.
+G-058 is decided.
 
 Do not sort `feature_version` as text. Lexicographic order ranks `b.v9` after
 `b.v20`.
@@ -120,8 +125,8 @@ for regime; do not treat the stored reason as the post-upgrade decision.
 Featuring is a cost gate, not a recall guarantee. `featuring_reason=eligible`
 is also not proof that one notional bar held. Production cutoff is $3,000
 under `featuring_config_version=b.v2`. Scratch `b.v1` eligible rows mixed
-env cutoffs down to $50. `Data.md` still states the older $5k lock. Stratify
-`featuring_config_version`, trade date, and notional.
+env cutoffs down to $50. `Data.md` now states the production $3,000 cutoff.
+Stratify `featuring_config_version`, trade date, and notional.
 
 `featuring_reason=eligible` is also not proof that `trade_features` exist.
 On scratch 2026-12-23, 605 eligible `b.v2` fills had abandoned `insert_time`
@@ -279,18 +284,18 @@ Every primary featured study reports, and does not silently pool:
 | Hydrate status on the chosen snapshot | Live and fully-enriched snapshots disagree |
 | Funding exactness / owner fill | Exact first-funding and owner stay empty until the deferred Dune populate |
 | Extreme prices (`<=0.02` / `>=0.98`, and `<=0.05` / `>=0.95`) | Harvest prints are common |
-| `side` BUY vs SELL | SELL probability / inventory is a G-058 decision |
-| Missing as-of `series_slug` | Category / series joins otherwise drop or invent a key |
-| Clock vs as-of `endDate`: pre-event, in-play / near end, post-`endDate` | Featured rows include in-play and post-end sports |
+| `side` BUY vs SELL | SELL `bet_outcome_prob` stays null with `buy_side_exposure_proxy` |
+| Missing as-of `series_slug` | Category / series joins otherwise drop or invent a key; keep `category_key_missing` |
+| Clock vs as-of `endDate`: pre-event, in-play / near end, post-`endDate` | Featured rows include in-play and post-end sports; keep them labeled and out of a pooled pre-event study |
 | `featuring_reason` | Eligible, classifier control, and unknown featured are different populations; unknown featured can be successful regime-upgrade backfill with a stale insert-time reason |
-| `featuring_config_version` and notional | `b.v1` mixed env cutoffs; `b.v2` production cutoff is $3,000; `Data.md` still states $5k |
+| `featuring_config_version` and notional | `b.v1` mixed env cutoffs; `b.v2` and `Data.md` production cutoff is $3,000 |
 | Eligible with no `trade_features` | Abandoned enrichment left 605 eligible fills unfeatured |
 | Prior-print availability | `price_before_24h` is often absent |
 | `size_vs_volume_24h` denominator | Tiny prior volume makes the ratio explode |
 | Warehouse role | Scratch soaks are development inspection; primary study waits on continuous collection |
 
-Until G-058 decides otherwise, keep in-play and post-`endDate` rows labeled
-and out of a pooled pre-event primary study.
+Keep in-play and post-`endDate` rows labeled and out of a pooled pre-event
+primary study. G-058 kept featuring those fills.
 
 ## `size_vs_volume_24h`
 
@@ -307,8 +312,8 @@ Sections 7 and 8 stay off `trades` and `trade_features`. Research joins keep
 labels off trade-time features.
 
 As of 2026-12-23, scratch has no `trade_labels` or `market_resolutions`
-tables. 008 remains held until G-058, pair-assist repair, and scratch
-receipt re-decode. Paid Dune populate is not an 008 gate. The
+tables. 008 remains held until pair-assist repair and scratch receipt
+re-decode. G-058 is decided. Paid Dune populate is not an 008 gate. The
 receipt-role decode plan is recorded in
 [`specs/audit/receipt-role-honesty-20261223.md`](../specs/audit/receipt-role-honesty-20261223.md).
 The counterparty / fee plan is recorded in
@@ -325,7 +330,8 @@ Fill facts on `trades` remain usable immediately.
 
 - It does not repair producers, rematerialize scratch, or catch up live
   `polymarket_tracker`.
-- It does not close G-047–G-052 or G-065, and it does not decide G-058.
+- It does not close G-047–G-052 or G-065. G-058 decisions are recorded
+  above and in the 2026-12-24 evidence note.
 - It does not treat current scratch soak tape as the primary-study cohort.
 - It does not specify 008 or authorize insider-likelihood research.
 - It does not publish the signed-flow latch.
