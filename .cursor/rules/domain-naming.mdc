@@ -36,12 +36,6 @@ Any label whose meaning is “where it sits in our paperwork”:
 
 ## Before landing
 
-Grep for internal-label patterns in identifiers (not only comments):
-
-```bash
-rg -n --glob '*.py' \
-  '\b(section[0-9]|Section[0-9]|rule[0-9]|Rule[0-9]|wave_[a-z0-9]+|US[0-9]+|T0[0-9]{2,}|secs[0-9]+_)\b' \
-  src tests scripts
-```
-
-If a hit is an identifier (def/class/import/filename), rename to domain language before merge.
+Run the domain-naming grep in [`docs/finish-and-land.md`](../../docs/finish-and-land.md).
+If a hit is an identifier (def/class/import/filename), rename to domain language
+before merge.

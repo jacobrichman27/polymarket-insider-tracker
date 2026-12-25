@@ -1,10 +1,11 @@
 # Repository Agent Guidance
 
-Read the [constitution](.specify/memory/constitution.md), the [slice index](specs/README.md),
-and the active slice's spec, plan, tasks, contracts, and owned
-[gap-register entries](specs/audit/gap-register.md) before changing the repository.
-The constitution governs; specs own what/why; plans own implementation. This file
-is an entry point to those authorities, not a replacement for them.
+The [constitution](.specify/memory/constitution.md) governs; specs own what/why;
+plans own implementation. This file is an entry point to those authorities, not a
+replacement for them. Before changing the repository, read the active slice's
+spec, plan, and tasks when that slice is in scope. Open only the owned
+[`gap-register`](specs/audit/gap-register.md) entries for the current item; do
+not load the full register, `Data.md`, or the roadmap unless the task needs them.
 
 ## Scope and safe effects
 
@@ -57,24 +58,12 @@ Historical evidence that names Patrick remains a factual record of past approval
 
 ## Research data quality and human validation
 
-Follow [`docs/research-data-quality-review.md`](docs/research-data-quality-review.md)
-and the always-applied Cursor rule `.cursor/rules/research-data-quality.mdc`.
-[`Data.md`](Data.md) remains the field and collection north star;
-[`docs/research-archive-roadmap.md`](docs/research-archive-roadmap.md) remains
-the next-step authority. Keep that roadmap current: when queued work finishes,
-or when a new next-step item is found, update the roadmap in the same change.
-
-Act as the project owner. Inspect how data and results actually look. Do not
-assume a field, join, status, or coverage rate is correct. Raise anything
-suspicious, inconsistent, biased, leaked, sparsely covered, or otherwise less
-than ideal for the research goal.
-
-Unbiased row samples and the owner review are required only after a completed
-product update lands. They are not required for intermediate steps or
-non-product updates. After a landed product update, present coverage rates,
-distribution stats, unbiased samples, and the owner review in a readable
-canvas, then wait. Agents do not self-certify human validation from a
-convenient sample, a green test, or a finished task list.
+Follow the always-applied Cursor rule `.cursor/rules/research-data-quality.mdc`
+and [`docs/research-data-quality-review.md`](docs/research-data-quality-review.md).
+[`Data.md`](Data.md) is the field and collection north star;
+[`docs/research-archive-roadmap.md`](docs/research-archive-roadmap.md) is the
+next-step authority. Update the roadmap in the same change when queued work
+finishes or a new next-step item is found.
 
 Update owned tasks and gaps with actual evidence. Append corrections and verification
 receipts rather than rewriting historical results to imply earlier success. Keep
@@ -188,13 +177,8 @@ corrective commits. Record unavailable tools/models honestly. Inspect
 the actual diff and independently rerun verification before accepting a worker's
 report; a launch, idle signal, test count, or green summary is not proof.
 
-Start every piece of new work on a new branch from current `origin/main`. Do not
-implement, edit, or commit on `main`. When a spec, gap, or other authorized item
-is finished and ready to commit, push, or land, follow
-[`docs/finish-and-land.md`](docs/finish-and-land.md). Prepare a
-PR only after required checks and convergence pass. Verify remote required
-checks at the exact head; do not bypass branch protection. Once independent review
-and required checks pass, merge changes within the authorized task without requesting
-separate human merge approval. After merging, verify the resulting commit/tree and
-main CI before reporting completion. Distinguish implemented, locally verified,
-PR-green, merged, and main-verified states in handoffs.
+Start new work on a new branch from current `origin/main`; do not implement,
+edit, or commit on `main`. When an authorized item is ready to commit, push, or
+land, follow [`docs/finish-and-land.md`](docs/finish-and-land.md). Distinguish
+implemented, locally verified, PR-green, merged, and main-verified states in
+handoffs.
