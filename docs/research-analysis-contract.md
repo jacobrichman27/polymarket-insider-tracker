@@ -42,9 +42,14 @@ cohort.
 is absent; keep SELL `bet_outcome_prob` null with `buy_side_exposure_proxy`;
 keep featuring in-play and post-`endDate` fills; keep abandoned eligible
 enrichment as a labeled permanent miss on this development tape; state the
-production featuring cutoff as $3,000. This contract still **stratifies**
+then-production featuring cutoff as $3,000. This contract still **stratifies**
 those rows. Evidence
 [`specs/audit/g058-producer-contract-decisions-20261224.md`](../specs/audit/g058-producer-contract-decisions-20261224.md).
+
+**2026-12-25 featuring config `b.v3`:** production cutoff is $2,000 and the
+classifier-control sample rate is 0.0001. Stored `b.v2` eligible rows still
+start at $3,000. Stratify `featuring_config_version` and notional. Evidence
+[`specs/audit/featuring-config-b-v3-20261225.md`](../specs/audit/featuring-config-b-v3-20261225.md).
 
 ## Warehouses and pins
 
@@ -123,10 +128,11 @@ Hot backfill does not rewrite `featuring_reason`. Filtering featured rows to
 for regime; do not treat the stored reason as the post-upgrade decision.
 
 Featuring is a cost gate, not a recall guarantee. `featuring_reason=eligible`
-is also not proof that one notional bar held. Production cutoff is $3,000
-under `featuring_config_version=b.v2`. Scratch `b.v1` eligible rows mixed
-env cutoffs down to $50. `Data.md` now states the production $3,000 cutoff.
-Stratify `featuring_config_version`, trade date, and notional.
+is also not proof that one notional bar held. Production cutoff is $2,000
+under `featuring_config_version=b.v3`. Scratch `b.v1` eligible rows mixed
+env cutoffs down to $50. Stored `b.v2` eligible rows start at $3,000.
+`Data.md` states the production $2,000 cutoff. Stratify
+`featuring_config_version`, trade date, and notional.
 
 `featuring_reason=eligible` is also not proof that `trade_features` exist.
 On scratch 2026-12-23, 605 eligible `b.v2` fills had abandoned `insert_time`
@@ -288,7 +294,7 @@ Every primary featured study reports, and does not silently pool:
 | Missing as-of `series_slug` | Category / series joins otherwise drop or invent a key; keep `category_key_missing` |
 | Clock vs as-of `endDate`: pre-event, in-play / near end, post-`endDate` | Featured rows include in-play and post-end sports; keep them labeled and out of a pooled pre-event study |
 | `featuring_reason` | Eligible, classifier control, and unknown featured are different populations; unknown featured can be successful regime-upgrade backfill with a stale insert-time reason |
-| `featuring_config_version` and notional | `b.v1` mixed env cutoffs; `b.v2` and `Data.md` production cutoff is $3,000 |
+| `featuring_config_version` and notional | `b.v1` mixed env cutoffs; stored `b.v2` cutoff is $3,000; current `b.v3` and `Data.md` production cutoff is $2,000 |
 | Eligible with no `trade_features` | Abandoned enrichment left 605 eligible fills unfeatured |
 | Prior-print availability | `price_before_24h` is often absent |
 | `size_vs_volume_24h` denominator | Tiny prior volume makes the ratio explode |

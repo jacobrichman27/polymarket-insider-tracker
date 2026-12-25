@@ -14,7 +14,7 @@ Operator catalog of **plausible red flags** for the research trade archive. Norm
 
 Enrichment / repair diagnostics may be `degraded` on `/health` while `/ready` stays true. They **must not** alone mark `trade_archive` `down`.
 
-Post-run burn-in analysis (early featuring cutoff **$500**, production lens **$5k**): [`archive-burnin-analysis.md`](archive-burnin-analysis.md) + `scripts/archive_burnin_report.py`.
+Post-run burn-in analysis (early featuring cutoff **$500**, production lens **$2k**): [`archive-burnin-analysis.md`](archive-burnin-analysis.md) + `scripts/archive_burnin_report.py`.
 
 ---
 
@@ -53,7 +53,7 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | Stale fill (>1h lag at insert) | Boundary stall / backlog | `tape_anomaly_total{kind=stale_trade_ts}` + lag histogram | *p95 lag >15m or stale share >1%* |
 | Missing Core `raw_row` while retention on | Silent Core drop | `tape_anomaly_total{kind=missing_raw_row}` | *Any when raw-on* |
 | Ingest lag distribution | Acquisition health | `tape_ingest_lag_seconds` | *p95 vs 72h baseline* |
-| Notional mix shift | Featuring/$5k cohort change; wash/spam | `tape_notional_usdc` | *Share ≥$5k doubles; or <$1 share explodes* |
+| Notional mix shift | Featuring/$2k cohort change; wash/spam | `tape_notional_usdc` | *Share ≥$2k doubles; or <$1 share explodes* |
 | Price pile at 0/1 | Resolution print flood / bad book | `tape_price` | *Share in {0,1} bins spikes* |
 | Featuring reason mix | Regime/notional policy drift | `featuring_reason_total{reason}` | *`unknown`/below_cutoff share jumps* |
 | Duplicate:insert ratio | Replay storm / identity churn | `archive_inserts_total` | *duplicates ≫ inserts for 15m* |

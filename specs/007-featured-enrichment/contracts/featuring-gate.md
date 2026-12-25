@@ -11,7 +11,7 @@ A fill is **featured-eligible** when all hold:
 2. Knowability regime from A1 markets snapshot (`known_at` ≤ `trade_ts`) is
    `private_edge_possible` (legacy `private_settlement_possible` /
    `private_factor_possible` remain eligible during transition).
-3. Per-fill `notional_usdc` ≥ versioned cutoff (default **3000** under `featuring_config_version` `b.v2`; was provisional **5000** under `b.v1`).
+3. Per-fill `notional_usdc` ≥ versioned cutoff (default **2000** under `featuring_config_version` `b.v3`; was **3000** under `b.v2` and provisional **5000** under `b.v1`).
 
 Otherwise not featured, with an explicit reason code.
 
@@ -23,7 +23,7 @@ Otherwise not featured, with an explicit reason code.
 
 ## Classifier-control sample
 
-A small seeded random sample of otherwise featuring-rejected `no_private_edge` fills MAY enter a limited enrichment path for classifier audit. Sample rate is versioned (plan provisional **0.1%**, bounded). Must not become full enrichment of that population.
+A small seeded random sample of otherwise featuring-rejected `no_private_edge` fills MAY enter a limited enrichment path for classifier audit. Sample rate is versioned (current default **0.0001** under `b.v3`; was **0.001**). Must not become full enrichment of that population.
 
 ## Regime-upgrade backfill
 
