@@ -65,3 +65,9 @@ repair. Primary study waits on continuous collection.
 - G-051 / A-013 stay Open until A-013 evidence exists.
 - After this product update lands, the owner-review canvas waits on
   newly enriched rows. Stored soak stamps are not proof of the repair.
+- Covering-horizon join is a separate leftover. Only hits write
+  `event_horizon_at`. Registered G-069. Evidence
+  [`hydrate-covering-horizon-20261227.md`](./hydrate-covering-horizon-20261227.md).
+- Funding covering clocks are a separate leftover. Missing clocks cover
+  every fill. Registered G-070. Evidence
+  [`funding-covering-clocks-20261227.md`](./funding-covering-clocks-20261227.md).
