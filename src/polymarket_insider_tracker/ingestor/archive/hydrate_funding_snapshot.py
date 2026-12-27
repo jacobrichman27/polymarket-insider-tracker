@@ -212,14 +212,10 @@ async def latest_funding_row(session: AsyncSession, trade: TradeModel) -> ProxyF
 
 
 def wallet_covers_trade(wallet: ArchiveWalletModel, trade: TradeModel) -> bool:
-    """True when this wallet dim does not include activity after the fill."""
-    trade_ts = _as_utc(trade.trade_ts)
-    if wallet.event_horizon_at is not None:
-        return _as_utc(wallet.event_horizon_at) <= trade_ts
-    last_trade = _payload_ts(wallet.payload, "last_trade_ts")
-    if last_trade is not None:
-        return last_trade < trade_ts
-    return True
+    """True when this wallet dim's walked horizon stops at or before the fill."""
+    if wallet.event_horizon_at is None:
+        return False
+    return _as_utc(wallet.event_horizon_at) <= _as_utc(trade.trade_ts)
 
 
 def funding_covers_trade(funding: ProxyFundingModel, trade: TradeModel) -> bool:

@@ -5,6 +5,9 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from polymarket_insider_tracker.ingestor.archive.enrichment import (
     HYDRATE_UPGRADE_TRIGGER,
     ArmContext,
@@ -14,7 +17,7 @@ from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import (
     HydrateWalkResult,
     walk_lifetime_hydrate,
 )
-from polymarket_insider_tracker.storage.models import ArchiveWalletModel
+from polymarket_insider_tracker.storage.models import ArchiveWalletModel, TradeModel
 
 __all__ = [
     "HydrateWalkRunner",
@@ -31,6 +34,7 @@ __all__ = [
 
 _STUB_SOURCE = "data_api_stub"
 _HIT_STATUSES = frozenset({"hit", "partial", "miss", "failed"})
+_COMPLETED_HYDRATE_STATUSES = frozenset({"hit", "partial", "miss", "failed", "ok"})
 _CURRENT_PAYLOAD_KEYS = frozenset(
     {
         "trade_count",
@@ -106,8 +110,9 @@ async def run_hydrate_arm(context: ArmContext) -> str:
     )
 
     existing = await wallet_as_of_trade(context.session, context.trade)
+    prior = await _heavy_budget_prior(context, existing)
     allow_heavy = _allow_heavy_hydrate(context)
-    heavy = allow_heavy and _resolve_heavy_hydrate(context, existing)
+    heavy = allow_heavy and _resolve_heavy_hydrate(context, prior)
     apply_heavy_ledger_caps(context, heavy=heavy)
     # Start hydrate seconds here so funding/creation wall-clock does not consume them.
     context.ledger.mark_hydrate_clock_start()
@@ -138,12 +143,39 @@ async def _walk_and_persist(context: ArmContext, *, heavy: bool, allow_heavy: bo
             wallet_hydrate_status=walk.status,
             lifetime_is_first_trade=walk.lifetime_is_first_trade,
             payload=walk.payload,
-            event_horizon_at=walk.event_horizon_at,
+            event_horizon_at=_persisted_hydrate_horizon(walk.status, context.trade.trade_ts),
         )
     )
     await context.session.flush()
     await _enqueue_hydrate_upgrade_if_truncated(context, walk.payload)
     return walk.status
+
+
+def _persisted_hydrate_horizon(status: str, trade_ts: datetime) -> datetime | None:
+    """Completed walks store the walked fill; pending and budget skips stay uncovered."""
+    if status in _COMPLETED_HYDRATE_STATUSES:
+        return trade_ts
+    return None
+
+
+async def _heavy_budget_prior(
+    context: ArmContext, existing: ArchiveWalletModel | None
+) -> ArchiveWalletModel | None:
+    """Use the covering dim for heavy pages, else the latest stored wallet row."""
+    if existing is not None:
+        return existing
+    return await _latest_wallet_row(context.session, context.trade)
+
+
+async def _latest_wallet_row(session: AsyncSession, trade: TradeModel) -> ArchiveWalletModel | None:
+    """Latest wallet dim for budget, including stored rows that do not cover."""
+    result = await session.execute(
+        select(ArchiveWalletModel)
+        .where(ArchiveWalletModel.proxy_wallet == str(trade.proxy_wallet))
+        .order_by(ArchiveWalletModel.known_at.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
 
 
 def _allow_heavy_hydrate(context: ArmContext) -> bool:
