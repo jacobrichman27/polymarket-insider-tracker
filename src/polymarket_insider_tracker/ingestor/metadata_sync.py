@@ -19,7 +19,7 @@ from redis.asyncio import Redis
 from polymarket_insider_tracker.alerter._redis_port import scan_page
 from polymarket_insider_tracker.redaction import redact_exception_message
 
-from .clob_client import ClobClient
+from .clob_client import ClobClient, ClobCrawlStopped
 from .gamma_client import GammaClient
 from .gamma_volume_refresh import DEFAULT_GAMMA_REFRESH_INTERVAL_SECONDS, GammaVolumeRefresh
 from .models import Market, MarketMetadata
@@ -34,6 +34,8 @@ DEFAULT_CACHE_TTL_SECONDS = 600  # 10 minutes
 DEFAULT_REDIS_KEY_PREFIX = "polymarket:market:"
 # After a hot-path CLOB miss, skip re-fetch for this long (seconds).
 DEFAULT_MISS_BACKOFF_SECONDS = 60.0
+# Bound how long stop() waits for a CLOB crawl thread after requesting stop.
+CLOB_CRAWL_STOP_SECONDS = 20.0
 # Hot-path miss: one attempt; background sync retains client default retries.
 HOT_PATH_MARKET_MAX_RETRIES = 0
 
@@ -223,6 +225,15 @@ class MarketMetadataSync:
             raise
         await refresh
 
+    def interrupt_clob(self) -> None:
+        """Unblock a paginated CLOB crawl so shutdown does not wait on the thread."""
+        request_stop = getattr(self._clob, "request_stop", None)
+        if callable(request_stop):
+            request_stop()
+        close = getattr(self._clob, "close", None)
+        if callable(close):
+            close()
+
     async def stop(self) -> None:
         """Stop the background sync service."""
         if self._state == SyncState.STOPPED:
@@ -230,16 +241,26 @@ class MarketMetadataSync:
 
         self._set_state(SyncState.STOPPING)
         self._stop_event.set()
+        self.interrupt_clob()
         await self._gamma_refresh.stop()
-
-        if self._sync_task:
-            self._sync_task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await self._sync_task
-            self._sync_task = None
+        await self._await_sync_task_stop()
+        self._sync_task = None
 
         self._set_state(SyncState.STOPPED)
         logger.info("Market metadata sync stopped")
+
+    async def _await_sync_task_stop(self) -> None:
+        task = self._sync_task
+        if task is None:
+            return
+        try:
+            await asyncio.wait_for(asyncio.shield(task), timeout=CLOB_CRAWL_STOP_SECONDS)
+        except TimeoutError:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, TimeoutError):
+                await asyncio.wait_for(task, timeout=1.0)
+        except asyncio.CancelledError:
+            return
 
     async def _sync_loop_step(self) -> bool:
         """Wait for next sync interval or stop event. Returns False if loop should terminate."""
@@ -325,7 +346,11 @@ class MarketMetadataSync:
         self._stats.total_syncs += 1
         try:
             markets = await asyncio.to_thread(self._clob.get_markets, True)
+            if self._stop_event.is_set():
+                return
             self._record_sync_success(start_time, await self._cache_markets_batch(markets))
+        except ClobCrawlStopped:
+            logger.info("CLOB market crawl stopped")
         except Exception as e:
             self._record_sync_failure(e)
             raise

@@ -139,8 +139,8 @@ def test_expected_revisions_do_not_depend_on_the_working_directory(
     backend = module.RealMigrationBackend(LOCAL_DATABASE_URL)
     head, previous = backend.expected_revisions()
 
-    assert head == "011_dune_identity_sync_runs"
-    assert previous == "010_receipt_maker_taker"
+    assert head == "012_outcome_repair_pending_index"
+    assert previous == "011_dune_identity_sync_runs"
 
 
 def test_alembic_subprocess_environment_drops_libpq_variables(

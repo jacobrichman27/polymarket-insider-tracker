@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sys
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -65,6 +67,10 @@ class RateLimiter:
         self._last_request_time = time.monotonic()
 
 
+class ClobCrawlStopped(Exception):
+    """Raised when a paginated CLOB crawl is asked to stop between pages."""
+
+
 class RetryError(Exception):
     """Raised when all retry attempts are exhausted."""
 
@@ -100,6 +106,8 @@ class _Raised:
 def _attempt_call(call: Callable[[], T], retry_on: tuple[type[Exception], ...]) -> T | _Raised:
     try:
         return call()
+    except ClobCrawlStopped:
+        raise
     except retry_on as e:
         return _Raised(e)
 
@@ -188,6 +196,7 @@ class ClobClient:
         self._host = host
         self._max_retries = max_retries
         self._rate_limiter = RateLimiter(requests_per_second)
+        self._stop_crawl = threading.Event()
 
         # Initialize the underlying client (read-only, no auth needed for queries)
         self._client = BaseClobClient(host)
@@ -197,6 +206,21 @@ class ClobClient:
             host,
             requests_per_second,
         )
+
+    def request_stop(self) -> None:
+        """Ask an in-flight ``get_markets`` crawl to stop at the next page boundary."""
+        self._stop_crawl.set()
+
+    def close(self) -> None:
+        """Stop any crawl and close the process-wide CLOB HTTP client."""
+        self.request_stop()
+        if not type(self._client).__module__.startswith("py_clob_client"):
+            return
+        _close_shared_clob_http()
+
+    def _raise_if_crawl_stopped(self) -> None:
+        if self._stop_crawl.is_set():
+            raise ClobCrawlStopped("CLOB market crawl stopped")
 
     def _fetch_simplified_markets(self, cursor: str | None) -> SimplifiedMarketsResponse:
         if cursor:
@@ -228,12 +252,14 @@ class ClobClient:
         Returns:
             List of Market objects.
         """
+        self._raise_if_crawl_stopped()
         self._rate_limiter.acquire_sync()
 
         all_markets: list[Market] = []
         cursor: str | None = None
 
         while True:
+            self._raise_if_crawl_stopped()
             response = self._fetch_simplified_markets(cursor)
             raw_data = response.get("data", [])
             all_markets.extend(self._extract_page_markets(raw_data, active_only))
@@ -245,6 +271,7 @@ class ClobClient:
 
             # Rate limit between pagination requests
             self._rate_limiter.acquire_sync()
+            self._raise_if_crawl_stopped()
 
         logger.debug("Fetched %d markets", len(all_markets))
         return all_markets
@@ -398,3 +425,14 @@ class ClobClient:
         except Exception as e:
             logger.error("Failed to get server time: %s", redact_exception_message(e))
             return None
+
+
+def _close_shared_clob_http() -> None:
+    """Close the SDK's process-wide sync HTTP client so a crawl thread can exit."""
+    helpers = sys.modules.get("py_clob_client.http_helpers.helpers")
+    if helpers is None:
+        return
+    client = getattr(helpers, "_http_client", None)
+    close = getattr(client, "close", None)
+    if callable(close):
+        close()

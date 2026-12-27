@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
 from abc import abstractmethod
 from collections.abc import Awaitable, Mapping, Sequence
@@ -17,10 +18,7 @@ from polymarket_insider_tracker.ingestor.archive.dune_exact_funding import (
     preserve_curated_first_fund,
 )
 from polymarket_insider_tracker.ingestor.archive.enrichment import ArmContext, BudgetLedger
-from polymarket_insider_tracker.ingestor.archive.funding_sync import (
-    FundingLookupResult,
-    FundingLookupRunner,
-)
+from polymarket_insider_tracker.ingestor.archive.funding_sync import FundingLookupResult
 from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.profiler._funding_rpc import (
     USDC_BRIDGED,
@@ -145,7 +143,7 @@ def build_transfer_funding_runner(
     *,
     fallback_rpc_url: str | None = None,
     max_lookback_blocks: int | None = None,
-) -> FundingLookupRunner:
+) -> _ClosableFundingRunner:
     """Build an archive funding runner over a lightweight AsyncWeb3 Transfer scanner.
 
     ``eth_getLogs`` prefers a non-Alchemy endpoint when ``fallback_rpc_url`` is set
@@ -156,12 +154,7 @@ def build_transfer_funding_runner(
 
     lookback = DEFAULT_MAX_LOOKBACK_BLOCKS if max_lookback_blocks is None else max_lookback_blocks
     scanner, creation = funding_scan_hosts(rpc_url, fallback_rpc_url, max_lookback_blocks=lookback)
-
-    async def _run(context: ArmContext) -> FundingLookupResult:
-        return await lookup_funding_from_transfers(context, scanner=scanner, creation=creation)
-
-    typed: FundingLookupRunner = _run
-    return typed
+    return _ClosableFundingRunner(scanner, creation)
 
 
 def _rpc_host_label(url: str) -> str:
@@ -208,6 +201,33 @@ def _scanner_for_rpc(rpc_url: str, *, max_lookback_blocks: int) -> TransferLogSc
     )
 
 
+class _ClosableFundingRunner:
+    """Funding lookup runner that owns and closes its AsyncHTTPProvider sessions."""
+
+    def __init__(self, scanner: TransferLogScanner, creation: TransferLogScanner) -> None:
+        self._scanner = scanner
+        self._creation = creation
+
+    async def __call__(self, context: ArmContext) -> FundingLookupResult:
+        return await lookup_funding_from_transfers(
+            context, scanner=self._scanner, creation=self._creation
+        )
+
+    async def aclose(self) -> None:
+        await _close_scanner(self._scanner)
+        if self._creation is not self._scanner:
+            await _close_scanner(self._creation)
+
+
+async def _close_scanner(scanner: TransferLogScanner) -> None:
+    close = getattr(scanner.polygon_client, "aclose", None)
+    if not callable(close):
+        return
+    result = close()
+    if inspect.isawaitable(result):
+        await result
+
+
 def install_polygon_poa_middleware(w3: object) -> None:
     """Enable eth_getBlock on Polygon (POA extraData > 32 bytes)."""
     from web3.middleware import ExtraDataToPOAMiddleware
@@ -230,6 +250,11 @@ class _LightweightRpcHost:
 
     def select_web3(self) -> Web3Handle:
         return self._w3
+
+    async def aclose(self) -> None:
+        from polymarket_insider_tracker.profiler.rpc_close import disconnect_web3
+
+        await disconnect_web3(self._w3)
 
 
 async def lookup_funding_from_transfers(

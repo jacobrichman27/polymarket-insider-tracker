@@ -9,7 +9,7 @@ from typing import Any, cast
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
-from polymarket_insider_tracker.ingestor.archive.markets import snapshot_at
+from polymarket_insider_tracker.ingestor.archive.markets import earliest_repair_map
 from polymarket_insider_tracker.storage.repos import TradeArchiveRepository
 
 THIN_OUTCOME_INDEX = 999
@@ -135,8 +135,9 @@ async def repair_trade_row(
         decision = RepairDecision(status=STATUS_NOT_NEEDED)
         await _persist(session, trade_ts, observation_id, decision)
         return decision
-    snap = await snapshot_at(session, condition_id=condition_id, at=trade_ts)
-    outcomes = snap.token_outcomes if snap is not None else None
+    outcomes = await earliest_repair_map(session, condition_id=condition_id, token_id=token_id)
+    if outcomes is None:
+        return None
     decision = decide_repair(
         outcome=outcome,
         outcome_index=outcome_index,

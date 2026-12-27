@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import inspect
 import json
 import logging
 import time
@@ -581,6 +582,8 @@ class Pipeline:
             logger.debug("Stopping trade poller...")
             await self._trade_poller.stop()
         await terminal.cancel_task(self._poller_task)
+        if self._installed is not None:
+            self._installed.current.metadata_sync.interrupt_clob()
         await terminal.cancel_task(self._metadata_task)
         self._poller_task = None
         self._metadata_task = None
@@ -614,7 +617,17 @@ class Pipeline:
             await self._redis.aclose()
             self._redis = None
 
+        await self._close_polygon_http()
         self._components_installed = False
+
+    async def _close_polygon_http(self) -> None:
+        installed = self._installed
+        if installed is None:
+            return
+        client = installed.current.polygon_client
+        if client is not None:
+            await client.aclose()
+        await close_funding_logs_host(installed.current.funding_tracer)
 
     async def process_trade(self, trade: TradeEvent) -> None:
         """Process a single trade event.
@@ -962,3 +975,14 @@ class Pipeline:
     async def __aexit__(self, *args: object) -> None:
         """Async context manager exit."""
         await self.stop()
+
+
+async def close_funding_logs_host(tracer: object) -> None:
+    scanner = getattr(tracer, "_log_scanner", None)
+    host = getattr(scanner, "polygon_client", None)
+    close = getattr(host, "aclose", None)
+    if not callable(close):
+        return
+    result = close()
+    if inspect.isawaitable(result):
+        await result

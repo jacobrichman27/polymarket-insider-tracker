@@ -13,6 +13,7 @@ from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from polymarket_insider_tracker.archive_defaults import FEATURING_CUTOFF_BY_VERSION
 from polymarket_insider_tracker.config import ArchiveSettings
 from polymarket_insider_tracker.constants import (
     REGIME_NO_PRIVATE_EDGE,
@@ -36,6 +37,8 @@ __all__ = [
     "REGIME_PRIVATE_EDGE",
     "REGIME_UNKNOWN",
     "cancel_featuring_background_tasks",
+    "catch_up_featuring_gaps",
+    "drain_featuring_background_tasks",
     "enqueue_hot_backfill_for_market",
     "evaluate_featuring",
     "hot_cutoff",
@@ -44,8 +47,11 @@ __all__ = [
     "run_scheduled_enqueue",
     "schedule_regime_upgrade_backfill",
     "should_run_featuring_workers",
+    "track_background_task",
     "tracked_featuring_task_count",
 ]
+
+FEATURING_DRAIN_SECONDS = 10.0
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +106,7 @@ def evaluate_featuring(
     notional_usdc: Decimal | int | float,
     observation_id: str,
     trigger: str = "insert_time",
+    notional_cutoff_usdc: int | None = None,
 ) -> FeaturingDecision:
     version = archive.featuring_config_version
     if not archive.featuring_effectively_enabled:
@@ -109,9 +116,21 @@ def evaluate_featuring(
         return _no_private_edge_path(archive, observation_id, version, trigger)
     if regime_reason is not None:
         return FeaturingDecision(False, regime_reason, version, trigger)
-    if Decimal(str(notional_usdc)) < Decimal(archive.featuring_notional_cutoff_usdc):
+    cutoff = (
+        archive.featuring_notional_cutoff_usdc
+        if notional_cutoff_usdc is None
+        else notional_cutoff_usdc
+    )
+    if Decimal(str(notional_usdc)) < Decimal(cutoff):
         return FeaturingDecision(False, "below_notional", version, trigger)
     return FeaturingDecision(True, "eligible", version, trigger)
+
+
+def stored_featuring_cutoff_usdc(archive: ArchiveSettings, stored_version: str | None) -> int:
+    """Cutoff that applied when the fill was stamped, not a later featuring bump."""
+    if stored_version is None or stored_version == archive.featuring_config_version:
+        return archive.featuring_notional_cutoff_usdc
+    return FEATURING_CUTOFF_BY_VERSION.get(stored_version, archive.featuring_notional_cutoff_usdc)
 
 
 def _regime_block_reason(regime: str | None, unknown_opt_in: bool) -> str | None:
@@ -186,6 +205,7 @@ async def enqueue_after_insert(
             observation_id=observation.identity,
         )
         await _persist_decision(session, observation, archive, decision)
+        await _catch_up_unknown_fill(session, observation, archive, decision, utc_now())
         await session.commit()
         _record_enqueue_metric(decision.eligible, decision.reason)
         return decision
@@ -257,6 +277,18 @@ def schedule_featuring_enqueue(
 
 def tracked_featuring_task_count() -> int:
     return len(_BACKGROUND_TASKS)
+
+
+def track_background_task(task: asyncio.Task[None]) -> None:
+    _track_background(task)
+
+
+async def drain_featuring_background_tasks(*, timeout: float = FEATURING_DRAIN_SECONDS) -> None:
+    """Let outstanding featuring work finish, then cancel anything still running."""
+    pending = [task for task in list(_BACKGROUND_TASKS) if not task.done()]
+    if pending:
+        await asyncio.wait(pending, timeout=timeout)
+    await cancel_featuring_background_tasks()
 
 
 async def cancel_featuring_background_tasks() -> None:
@@ -344,12 +376,16 @@ async def _maybe_enqueue_backfill(
         notional_usdc=trade.notional_usdc,
         observation_id=trade.observation_id,
         trigger="regime_upgrade",
+        notional_cutoff_usdc=stored_featuring_cutoff_usdc(archive, trade.featuring_config_version),
     )
     if not decision.eligible:
         return 0
     if not is_still_hot(trade_ts=trade.trade_ts, now=now, hot_window_days=archive.hot_window_days):
         return 0
-    created = await FeaturingEnrichmentRepository(session).enqueue_work(
+    repo = FeaturingEnrichmentRepository(session)
+    if await _already_featured_or_worked(repo, trade, archive):
+        return 0
+    created = await repo.enqueue_work(
         observation_id=trade.observation_id,
         trade_ts=trade.trade_ts,
         enrichment_budget_version=archive.enrichment_budget_version,
@@ -401,3 +437,149 @@ async def _run_regime_backfill(
             await session.commit()
     except Exception as exc:
         logger.warning("regime upgrade backfill failed: %s", redact_exception_message(exc))
+
+
+async def _catch_up_unknown_fill(
+    session: AsyncSession,
+    observation: TradeObservation,
+    archive: ArchiveSettings,
+    decision: FeaturingDecision,
+    now: datetime,
+) -> None:
+    if decision.reason != "regime_unknown":
+        return
+    trade = await _load_trade(session, observation)
+    if trade is None:
+        return
+    await _enqueue_if_latest_regime_eligible(session, trade, archive, now)
+
+
+async def _enqueue_if_latest_regime_eligible(
+    session: AsyncSession,
+    trade: TradeModel,
+    archive: ArchiveSettings,
+    now: datetime,
+) -> int:
+    latest = await MarketsRepository(session).latest(
+        trade.condition_id, policy_version=KNOWABILITY_POLICY_VERSION
+    )
+    regime = None if latest is None else latest.info_knowability_regime
+    if regime is None or not is_featuring_regime(regime):
+        return 0
+    return await _maybe_enqueue_backfill(session, trade, archive, now, regime=regime)
+
+
+async def catch_up_featuring_gaps(
+    db_manager: SessionFactory,
+    *,
+    archive: ArchiveSettings,
+    now: datetime | None = None,
+) -> None:
+    """Stamp remaining null featuring rows and enqueue missed hot regime upgrades."""
+    if not should_run_featuring_workers(archive):
+        return
+    stamp = now if now is not None else utc_now()
+    async with db_manager.get_async_session() as session:
+        await _stamp_null_featuring_rows(session, archive, stamp)
+        await _enqueue_missed_regime_upgrades(session, archive, stamp)
+        await session.commit()
+
+
+async def _stamp_null_featuring_rows(
+    session: AsyncSession, archive: ArchiveSettings, now: datetime
+) -> None:
+    cutoff = hot_cutoff(now=now, hot_window_days=archive.hot_window_days)
+    for trade in await _null_featuring_trades(session, cutoff=cutoff):
+        await _stamp_stored_trade(session, trade, archive, now)
+
+
+async def _enqueue_missed_regime_upgrades(
+    session: AsyncSession, archive: ArchiveSettings, now: datetime
+) -> None:
+    cutoff = hot_cutoff(now=now, hot_window_days=archive.hot_window_days)
+    min_notional = Decimal(
+        min(archive.featuring_notional_cutoff_usdc, min(FEATURING_CUTOFF_BY_VERSION.values()))
+    )
+    for trade in await _unknown_hot_trades(session, cutoff=cutoff, min_notional=min_notional):
+        await _enqueue_if_latest_regime_eligible(session, trade, archive, now)
+
+
+async def _stamp_stored_trade(
+    session: AsyncSession,
+    trade: TradeModel,
+    archive: ArchiveSettings,
+    now: datetime,
+) -> None:
+    if trade.featuring_reason is not None:
+        return
+    regime = await _regime_at(session, trade.condition_id, trade.trade_ts)
+    decision = evaluate_featuring(
+        archive=archive,
+        regime=regime,
+        notional_usdc=trade.notional_usdc,
+        observation_id=trade.observation_id,
+    )
+    trade.featuring_config_version = decision.featuring_config_version
+    trade.featuring_reason = decision.reason
+    trade.enrichment_budget_version = archive.enrichment_budget_version
+    if decision.eligible:
+        await FeaturingEnrichmentRepository(session).enqueue_work(
+            observation_id=trade.observation_id,
+            trade_ts=trade.trade_ts,
+            enrichment_budget_version=archive.enrichment_budget_version,
+            trigger=decision.trigger,
+            enqueued_at=now,
+        )
+        return
+    await _catch_up_unknown_stored(session, trade, archive, decision, now)
+
+
+async def _catch_up_unknown_stored(
+    session: AsyncSession,
+    trade: TradeModel,
+    archive: ArchiveSettings,
+    decision: FeaturingDecision,
+    now: datetime,
+) -> None:
+    if decision.reason != "regime_unknown":
+        return
+    await _enqueue_if_latest_regime_eligible(session, trade, archive, now)
+
+
+async def _null_featuring_trades(session: AsyncSession, *, cutoff: datetime) -> list[TradeModel]:
+    from sqlalchemy import select
+
+    result = await session.execute(
+        select(TradeModel)
+        .where(TradeModel.featuring_reason.is_(None))
+        .where(TradeModel.trade_ts >= cutoff)
+    )
+    return list(result.scalars().all())
+
+
+async def _already_featured_or_worked(
+    repo: FeaturingEnrichmentRepository,
+    trade: TradeModel,
+    archive: ArchiveSettings,
+) -> bool:
+    if await repo.has_budget_work(
+        trade.observation_id, trade.trade_ts, archive.enrichment_budget_version
+    ):
+        return True
+    if await repo.has_terminal_work(trade.observation_id, trade.trade_ts):
+        return True
+    return await repo.has_trade_features(trade.observation_id, trade.trade_ts)
+
+
+async def _unknown_hot_trades(
+    session: AsyncSession, *, cutoff: datetime, min_notional: Decimal
+) -> list[TradeModel]:
+    from sqlalchemy import select
+
+    result = await session.execute(
+        select(TradeModel)
+        .where(TradeModel.featuring_reason == "regime_unknown")
+        .where(TradeModel.trade_ts >= cutoff)
+        .where(TradeModel.notional_usdc >= min_notional)
+    )
+    return list(result.scalars().all())

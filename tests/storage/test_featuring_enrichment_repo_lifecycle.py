@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.sql.base import Executable
 
-from polymarket_insider_tracker.storage.models import Base, TradeModel
+from polymarket_insider_tracker.storage.models import Base, EnrichmentWorkItemModel, TradeModel
 from polymarket_insider_tracker.storage.repos import FeaturingEnrichmentRepository
 
 
@@ -29,7 +32,7 @@ def _trade(
         observed_at=trade_ts,
         archive_start_at=trade_ts,
         source_id="src",
-        transaction_hash="0x",
+        transaction_hash=observation_id,
         proxy_wallet="0xabc",
         condition_id="c",
         token_id="t",
@@ -120,8 +123,8 @@ async def test_enqueue_rematerialize_uses_retry_trigger() -> None:
 @pytest.mark.asyncio
 async def test_claim_prefers_insert_time_over_older_regime_upgrade() -> None:
     engine, factory = await _memory()
-    older = datetime(2026, 11, 20, 12, 0, 0, tzinfo=UTC)
     newer = datetime(2026, 11, 25, 12, 0, 0, tzinfo=UTC)
+    older = newer - timedelta(seconds=30)
     async with factory() as session:
         session.add(_trade(older, "obs-upgrade"))
         session.add(_trade(newer, "obs-live"))
@@ -152,8 +155,8 @@ async def test_claim_prefers_insert_time_over_older_regime_upgrade() -> None:
 async def test_claim_prefers_eligible_insert_over_older_control() -> None:
     """S-023: eligible live work before classifier_control catch-up samples."""
     engine, factory = await _memory()
-    older = datetime(2026, 11, 20, 12, 0, 0, tzinfo=UTC)
     newer = datetime(2026, 11, 25, 12, 0, 0, tzinfo=UTC)
+    older = newer - timedelta(seconds=30)
     async with factory() as session:
         session.add(_trade(older, "obs-control", featuring_reason="classifier_control"))
         session.add(_trade(newer, "obs-elig", featuring_reason="eligible"))
@@ -204,7 +207,17 @@ async def test_claim_next_pending_uses_skip_locked_on_postgresql(
         class _PostgresBind:
             dialect = _PostgresDialect()
 
+        real_execute = session.execute
+
+        async def execute(statement: Executable, *args: Any, **kwargs: Any) -> object:
+            if "pg_advisory_xact_lock" in str(statement):
+                return await real_execute(text("SELECT 1"))
+            return await real_execute(statement, *args, **kwargs)
+
+        session.add(_trade(now, "obs-life"))
+        await session.commit()
         monkeypatch.setattr(session, "get_bind", lambda: _PostgresBind())
+        monkeypatch.setattr(session, "execute", execute)
         claimed = await repo.claim_next_pending(now=now)
         assert claimed is not None
         assert claimed.observation_id == "obs-life"
@@ -231,6 +244,90 @@ async def test_claim_complete_and_missing_work() -> None:
         assert claimed.status == "completed"
         assert await repo.claim_next_pending(now=now) is None
         await repo.complete_work(9_999_999, finished_at=now)
+        await repo.release_running_work(9_999_999)
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_release_running_work_returns_claim_to_pending() -> None:
+    engine, factory = await _memory()
+    now = datetime.now(UTC)
+    async with factory() as session:
+        repo = FeaturingEnrichmentRepository(session)
+        await repo.enqueue_work(
+            observation_id="obs-life",
+            trade_ts=now,
+            enrichment_budget_version="b.v1",
+            trigger="insert_time",
+            enqueued_at=now,
+        )
+        claimed = await repo.claim_next_pending(now=now)
+        assert claimed is not None
+        await repo.release_running_work(int(claimed.work_id))
+        released = await repo.claim_next_pending(now=now)
+        assert released is not None
+        await repo.complete_work(released.work_id, finished_at=now)
+        await repo.release_running_work(int(released.work_id))
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_requeue_stale_running_rejects_non_cursor_result(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    engine, factory = await _memory()
+    now = datetime.now(UTC)
+    async with factory() as session:
+        repo = FeaturingEnrichmentRepository(session)
+
+        async def execute(_statement: object, *_args: object, **_kwargs: object) -> object:
+            return object()
+
+        monkeypatch.setattr(session, "execute", execute)
+        with pytest.raises(TypeError, match="not a cursor result"):
+            await repo.requeue_stale_running(cutoff=now)
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_claim_skips_work_rejected_by_same_tx_gate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    engine, factory = await _memory()
+    now = datetime.now(UTC)
+    later = now + timedelta(seconds=1)
+    async with factory() as session:
+        session.add(_trade(now, "obs-first"))
+        session.add(_trade(later, "obs-second"))
+        await session.commit()
+        repo = FeaturingEnrichmentRepository(session)
+        await repo.enqueue_work(
+            observation_id="obs-first",
+            trade_ts=now,
+            enrichment_budget_version="b.v1",
+            trigger="insert_time",
+            enqueued_at=now,
+        )
+        await repo.enqueue_work(
+            observation_id="obs-second",
+            trade_ts=later,
+            enrichment_budget_version="b.v1",
+            trigger="insert_time",
+            enqueued_at=later,
+        )
+        real_allow = repo.same_tx_claim_allowed
+        seen = {"count": 0}
+
+        async def allow(work: EnrichmentWorkItemModel) -> bool:
+            seen["count"] += 1
+            if seen["count"] == 1:
+                return False
+            return await real_allow(work)
+
+        monkeypatch.setattr(repo, "same_tx_claim_allowed", allow)
+        claimed = await repo.claim_next_pending(now=now)
+        assert claimed is not None
+        assert claimed.observation_id == "obs-second"
     await engine.dispose()
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -152,27 +153,45 @@ class CachingReceiptFetcher:
             self._cache[key] = await self._inner(tx_hash)
         return self._cache[key]
 
+    async def aclose(self) -> None:
+        close = getattr(self._inner, "aclose", None)
+        if not callable(close):
+            return
+        result = close()
+        if inspect.isawaitable(result):
+            await result
+
 
 def caching_receipt_fetcher(inner: ReceiptFetcher) -> CachingReceiptFetcher:
     return CachingReceiptFetcher(_inner=inner)
 
 
-def build_http_receipt_fetcher(rpc_url: str) -> CachingReceiptFetcher:
-    """Lazy AsyncWeb3 eth_getTransactionReceipt fetcher with per-process tx cache."""
-    from web3 import AsyncWeb3
+class _HttpReceiptFetch:
+    """Per-process receipt fetch over one AsyncHTTPProvider."""
 
-    w3 = AsyncWeb3(AsyncWeb3.AsyncHTTPProvider(rpc_url))
+    def __init__(self, rpc_url: str) -> None:
+        from web3 import AsyncWeb3
 
-    async def fetch(tx_hash: str) -> Mapping[str, object] | None:
+        self._w3 = AsyncWeb3(AsyncWeb3.AsyncHTTPProvider(rpc_url))
+
+    async def __call__(self, tx_hash: str) -> Mapping[str, object] | None:
         from eth_typing import HexStr
 
         try:
-            raw = await w3.eth.get_transaction_receipt(HexStr(tx_hash))
+            raw = await self._w3.eth.get_transaction_receipt(HexStr(tx_hash))
         except Exception:
             return None
         return normalize_receipt(dict(raw))
 
-    return caching_receipt_fetcher(fetch)
+    async def aclose(self) -> None:
+        from polymarket_insider_tracker.profiler.rpc_close import disconnect_web3
+
+        await disconnect_web3(self._w3)
+
+
+def build_http_receipt_fetcher(rpc_url: str) -> CachingReceiptFetcher:
+    """Lazy AsyncWeb3 eth_getTransactionReceipt fetcher with per-process tx cache."""
+    return caching_receipt_fetcher(_HttpReceiptFetch(rpc_url))
 
 
 def _normalize_log(entry: Mapping[str, Any]) -> dict[str, object]:

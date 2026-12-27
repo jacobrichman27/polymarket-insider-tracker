@@ -777,6 +777,7 @@ class TestSettings:
         assert settings.archive.fingerprint_version == "b.v2"
         assert settings.archive.feature_version == "b.v26"
         assert settings.archive.signed_flow_publish_feature_version == ""
+        assert settings.archive.enrichment_concurrency == 8
 
     def test_featuring_requires_archive_enabled_for_effective_on(self) -> None:
         with env_context(

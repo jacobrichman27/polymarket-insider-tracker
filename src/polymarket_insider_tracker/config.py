@@ -521,7 +521,7 @@ class ArchiveSettings(BaseSettings):
     enrichment_concurrency: int = Field(
         default=DEFAULT_ENRICHMENT_CONCURRENCY,
         alias="ARCHIVE_ENRICHMENT_CONCURRENCY",
-        description="Number of concurrent enrichment claim loops (1=serial)",
+        description="Number of concurrent enrichment claim loops (default 8)",
         ge=1,
         le=8,
     )

@@ -85,6 +85,23 @@ async def snapshot_at(
     )
 
 
+async def earliest_repair_map(
+    session: AsyncSession,
+    *,
+    condition_id: str,
+    token_id: str,
+) -> dict[str, Any] | None:
+    """Earliest token map for repair. ``None`` means no markets row yet."""
+    rows = await MarketsRepository(session).versions_oldest_first(condition_id)
+    if not rows:
+        return None
+    for row in rows:
+        outcomes = _outcomes_from_row(row.token_outcomes)
+        if token_id in outcomes:
+            return outcomes
+    return {}
+
+
 def _confidence_float(value: object) -> float | None:
     if value is None or isinstance(value, bool):
         return None

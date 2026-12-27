@@ -24,7 +24,7 @@ from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import (
 )
 from polymarket_insider_tracker.storage.models import TradeModel
 
-__all__ = ["apply_tape_pair_assist", "load_shared_arm_reuse"]
+__all__ = ["apply_tape_pair_assist", "load_shared_arm_reuse", "lock_same_tx_trades"]
 
 # Do not reuse ``pending``: stub pending must be upgradeable when real runners land.
 _FUNDING_REUSE = frozenset({"ok", "partial", "miss", "hit", "failed", "skipped_budget"})
@@ -214,12 +214,50 @@ async def _write_opposite_leg_edges(
 
 async def apply_tape_pair_assist(session: AsyncSession, trade: TradeModel) -> list[str]:
     """Keep fill counterparties; tape assist may add opposite or complementary legs."""
+    # Same-tx locks belong here, not at enrich start: pair-assist is the write
+    # that mutates sibling counterparty lists.
+    await lock_same_tx_trades(session, trade.transaction_hash)
     legs = await _same_tx_legs(session, trade)
     merged = _merged_counterparties(_leg_from_trade(trade), legs)
     _assign_counterparties(trade, merged)
     await _write_opposite_leg_edges(session, trade, legs)
     await session.flush()
     return merged
+
+
+async def lock_same_tx_trades(session: AsyncSession, transaction_hash: str) -> None:
+    """Lock same-tx fills one row at a time in ``(trade_ts, observation_id)`` order.
+
+    PostgreSQL does not acquire ``FOR UPDATE`` locks in ``ORDER BY`` order, so a
+    single multi-row lock still deadlocks when two workers write sibling
+    counterparties. Claim already admits at most one running enrichment per
+    transaction; this lock covers the pair-assist write itself.
+    """
+    rows = await _same_tx_lock_keys(session, transaction_hash)
+    if session.get_bind().dialect.name != "postgresql":
+        return
+    for trade_ts, observation_id in rows:
+        await _lock_one_trade(session, trade_ts, observation_id)
+
+
+async def _same_tx_lock_keys(
+    session: AsyncSession, transaction_hash: str
+) -> list[tuple[datetime, str]]:
+    result = await session.execute(
+        select(TradeModel.trade_ts, TradeModel.observation_id)
+        .where(TradeModel.transaction_hash == transaction_hash)
+        .order_by(TradeModel.trade_ts.asc(), TradeModel.observation_id.asc())
+    )
+    return [(trade_ts, str(observation_id)) for trade_ts, observation_id in result.all()]
+
+
+async def _lock_one_trade(session: AsyncSession, trade_ts: datetime, observation_id: str) -> None:
+    await session.execute(
+        select(TradeModel.observation_id)
+        .where(TradeModel.trade_ts == trade_ts)
+        .where(TradeModel.observation_id == observation_id)
+        .with_for_update()
+    )
 
 
 async def _sibling_status(

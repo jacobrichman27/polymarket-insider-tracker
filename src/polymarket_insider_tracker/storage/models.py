@@ -22,6 +22,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -231,6 +232,11 @@ class TradeModel(Base):
         Index("idx_trades_condition_ts", "condition_id", "trade_ts"),
         Index("idx_trades_wallet_ts", "proxy_wallet", "trade_ts"),
         Index("idx_trades_tx_ts", "transaction_hash", "trade_ts"),
+        Index(
+            "idx_trades_repair_pending_observed",
+            "observed_at",
+            postgresql_where=text("outcome_repair_status = 'not_attempted'"),
+        ),
         {"postgresql_partition_by": "RANGE (trade_ts)"},
     )
 

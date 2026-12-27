@@ -239,3 +239,34 @@ async def test_shared_coordinator_budget_blocks_second_model_call(
         rows = list((await session.execute(select(MarketVersionModel))).scalars().all())
     assert len(rows) == 2
     await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_warm_falls_back_to_token_when_condition_id_misses() -> None:
+    engine, db, factory = await _memory_db()
+    archive = _archive()
+    ordinary = "0x017d7dd74be91c6f84a1054dd67ad76980000000000000000000000000000000"
+
+    async def miss_condition(_condition_id: str) -> dict[str, object] | None:
+        return None
+
+    async def hit_token(token_id: str) -> dict[str, object]:
+        assert token_id == "t0"
+        return _gamma(ordinary)
+
+    assert await warm_market_metadata(
+        db,
+        condition_id=ordinary,
+        archive=archive,
+        fetch_market=miss_condition,
+        token_id="t0",
+        fetch_market_by_token=hit_token,
+    )
+    async with factory() as session:
+        row = (
+            await session.execute(
+                select(MarketVersionModel).where(MarketVersionModel.condition_id == ordinary)
+            )
+        ).scalar_one()
+    assert row.condition_id == ordinary
+    await engine.dispose()
