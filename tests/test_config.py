@@ -775,7 +775,7 @@ class TestSettings:
         assert settings.archive.featuring_config_version == "b.v3"
         assert settings.archive.enrichment_budget_version == "b.v1"
         assert settings.archive.fingerprint_version == "b.v2"
-        assert settings.archive.feature_version == "b.v26"
+        assert settings.archive.feature_version == "b.v27"
         assert settings.archive.signed_flow_publish_feature_version == ""
         assert settings.archive.enrichment_concurrency == 8
 

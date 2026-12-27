@@ -64,6 +64,13 @@ accepted soak28 and the join dive as a development quality check with
 labeled joins. Evidence
 [`specs/audit/soak28-full-field-join-dive-20261227.md`](../specs/audit/soak28-full-field-join-dive-20261227.md).
 
+**2026-12-27 hydrate covering-wallet reuse:** newly enriched fills stamp
+the covering wallet status under `b.v27`. Owner decision 2026-12-27:
+stored soak28 trade stamps stay because those rows are development test
+tape. Do not re-enrich or rematerialize them for this repair. This
+follow-up does not close G-051. Evidence
+[`specs/audit/hydrate-covering-wallet-reuse-20261227.md`](../specs/audit/hydrate-covering-wallet-reuse-20261227.md).
+
 ## Warehouses and pins
 
 Name the warehouse, pin, cohort, and sampling rule on every study.
@@ -78,7 +85,7 @@ Do not treat a live query as scratch evidence, or the reverse.
 A primary study pins **one** `feature_version` and **one**
 `order_as_of_contract`. Mixed pins are unreproducible. As of 2026-12-27,
 scratch `trade_features` still stores mixed `b.v1`–`b.v26` while featured code
-is `b.v26`. Soak28 finished snapshots are `b.v26`. Rematerialize is G-059,
+is `b.v27`. Soak28 finished snapshots are `b.v26`. Rematerialize is G-059,
 after the deferred Dune populate. G-058 is decided.
 
 Do not sort `feature_version` as text. Lexicographic order ranks `b.v9` after
@@ -268,13 +275,14 @@ history stops at this fill. A later wallet or funding row that includes a
 later trade or deposit must not be attached. A later hit on `fully_enriched`
 is not what a live consumer saw.
 
-Hydrate reuse currently copies an unordered sibling trade stamp, not the
-covering wallet status. On soak28 eligible rows, 57 stored trade hydrate
-`partial` and 6 stored `skipped_budget` while the covering wallet was
-`hit`. Lifetime claims that follow that trade stamp stay gated even when a
-covering hit exists. G-051 / A-013 own that producer bug. Do not treat a
-trade `partial` or `skipped_budget` stamp as proof that no covering hit
-wallet exists.
+Hydrate reuse now stamps the covering wallet status for newly enriched
+fills under `b.v27`. Stored soak28 eligible rows still include 57 trade
+hydrate `partial` and 6 `skipped_budget` stamps against a covering `hit`.
+Owner decision 2026-12-27: those soak rows are development test tape.
+Leave the stored stamps. Do not re-enrich or rematerialize them for this
+repair. Primary study waits on continuous collection. Do not treat a
+stored trade `partial` or `skipped_budget` stamp as proof that no covering
+hit wallet exists.
 
 Fully-enriched identity is separate from that funding-payload bind. Attach
 `owner_address`, `wallet_type`, and `wallet_created_at` from the latest
@@ -320,7 +328,7 @@ Every primary featured study reports, and does not silently pool:
 | Receipt role × `receipt_status` | Stored `ok` mixes true makers with complementary-token takers; same-token takers sit in `partial` until receipts are re-decoded |
 | Stored `counterparty_wallets` | Pair-assist overwrite makes current lists same-tx co-participants, not fill counterparties |
 | Stored `fee_usdc` | Same-token taker fees still follow the pre-repair maker-order log until receipts are re-decoded |
-| Hydrate status on the chosen snapshot | Live and fully-enriched snapshots disagree; trade stamp can disagree with a covering hit wallet |
+| Hydrate status on the chosen snapshot | Live and fully-enriched snapshots disagree; stored soak stamps can still disagree with a covering hit wallet on development test tape |
 | `trades.neg_risk` | Writer stores null; join as-of Gamma `negRisk` until G-067 |
 | Combo as-of market presence | Most soak combo fills have no market at `known_at <= trade_ts` |
 | Funding exactness / owner fill | Exact first-funding and owner stay empty until the deferred Dune populate |

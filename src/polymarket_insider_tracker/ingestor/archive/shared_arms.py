@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Iterable, Sequence
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 from typing import NamedTuple, cast
 
@@ -28,7 +28,7 @@ __all__ = ["apply_tape_pair_assist", "load_shared_arm_reuse", "lock_same_tx_trad
 
 # Do not reuse ``pending``: stub pending must be upgradeable when real runners land.
 _FUNDING_REUSE = frozenset({"ok", "partial", "miss", "hit", "failed", "skipped_budget"})
-_HYDRATE_REUSE = frozenset({"ok", "partial", "miss", "hit", "failed", "skipped_budget"})
+_HYDRATE_REUSE = frozenset({"ok", "partial", "miss", "hit", "failed"})
 _RECEIPT_KEEPS_COUNTERPARTIES = frozenset({"ok", "partial"})
 
 
@@ -38,20 +38,12 @@ async def load_shared_arm_reuse(session: AsyncSession, trade: TradeModel) -> dic
     FR-017 still spends receipt RPC once per tx via ``CachingReceiptFetcher``; each
     observation decodes its own wallet/token fields from the cached receipt.
 
-    Funding reuses the **latest dim status** (S-030), not a sibling trade stamp.
-    Hydrate still reuses a sibling trade status when the latest dim allows it.
+    Funding reuses the covering dim status (S-030), not a sibling trade stamp.
+    Hydrate reuses the covering wallet status the same way.
     """
     reuse: dict[str, str] = {}
     await _maybe_reuse_funding_from_dim(session, trade, reuse)
-    await _maybe_reuse_arm(
-        session,
-        trade,
-        reuse=reuse,
-        arm="hydrate",
-        allowed=_HYDRATE_REUSE,
-        column="wallet_hydrate_status",
-        allowed_dim=_hydrate_reuse_allowed,
-    )
+    await _maybe_reuse_hydrate_from_dim(session, trade, reuse)
     return reuse
 
 
@@ -68,28 +60,17 @@ async def _maybe_reuse_funding_from_dim(
         reuse["funding"] = row.funding_lookup_status
 
 
-async def _maybe_reuse_arm(
-    session: AsyncSession,
-    trade: TradeModel,
-    *,
-    reuse: dict[str, str],
-    arm: str,
-    allowed: frozenset[str],
-    column: str,
-    allowed_dim: Callable[[AsyncSession, TradeModel], Awaitable[bool]],
+async def _maybe_reuse_hydrate_from_dim(
+    session: AsyncSession, trade: TradeModel, reuse: dict[str, str]
 ) -> None:
-    if not await allowed_dim(session, trade):
-        return
-    status = await _sibling_status(session, trade, column=column, allowed=allowed)
-    if status is not None:
-        reuse[arm] = status
-
-
-async def _hydrate_reuse_allowed(session: AsyncSession, trade: TradeModel) -> bool:
+    """Stamp hydrate from the covering wallet row, not a sibling trade stamp."""
     row = await wallet_as_of_trade(session, trade)
     if row is None or not hydrate_payload_current(row.payload):
-        return False
-    return not hydrate_dim_blocks_reuse(row, can_upgrade=True)
+        return
+    if hydrate_dim_blocks_reuse(row, can_upgrade=True):
+        return
+    if row.wallet_hydrate_status in _HYDRATE_REUSE:
+        reuse["hydrate"] = row.wallet_hydrate_status
 
 
 def _wallet_id(value: object) -> str:
@@ -258,21 +239,3 @@ async def _lock_one_trade(session: AsyncSession, trade_ts: datetime, observation
         .where(TradeModel.observation_id == observation_id)
         .with_for_update()
     )
-
-
-async def _sibling_status(
-    session: AsyncSession,
-    trade: TradeModel,
-    *,
-    column: str,
-    allowed: frozenset[str],
-) -> str | None:
-    col = getattr(TradeModel, column)
-    result = await session.execute(
-        select(col)
-        .where(TradeModel.proxy_wallet == trade.proxy_wallet)
-        .where(TradeModel.observation_id != trade.observation_id)
-        .where(col.in_(allowed))
-        .limit(1)
-    )
-    return result.scalar_one_or_none()

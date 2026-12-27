@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -237,8 +237,8 @@ async def test_same_proxy_reuses_funding_and_hydrate_status() -> None:
 
 
 @pytest.mark.asyncio
-async def test_hit_missing_first_trade_blocks_sibling_hydrate_reuse() -> None:
-    """S-027: sibling hit reuse must not skip upgrade of null lifetime_is_first_trade."""
+async def test_hit_missing_first_trade_blocks_covering_hydrate_reuse() -> None:
+    """S-027: covering hit reuse must not skip upgrade of null lifetime_is_first_trade."""
     engine, factory, _ = await memory_factory()
     ts = stamp()
     later = ts + timedelta(minutes=1)
@@ -314,8 +314,8 @@ async def test_hit_missing_first_trade_blocks_sibling_hydrate_reuse() -> None:
 
 
 @pytest.mark.asyncio
-async def test_partial_truncated_blocks_sibling_hydrate_reuse() -> None:
-    """Truncated partial dims must re-walk when a later sibling trades."""
+async def test_partial_truncated_blocks_covering_hydrate_reuse() -> None:
+    """Truncated partial dims must re-walk when a later fill is enriched."""
     engine, factory, _ = await memory_factory()
     ts = stamp()
     later = ts + timedelta(minutes=1)
@@ -387,6 +387,268 @@ async def test_partial_truncated_blocks_sibling_hydrate_reuse() -> None:
             result = await enrich_work_item(session, work, archive=archive, runners=runners)
             assert result.statuses["hydrate"] in ("partial", "hit")
         assert calls["hydrate"] == 2
+    await engine.dispose()
+
+
+def _covering_hit_payload(trade_ts: datetime) -> dict[str, object]:
+    return {
+        "source": "data_api_v2",
+        "trade_count": 3,
+        "market_count": 1,
+        "first_trade_ts": int(trade_ts.timestamp()) - 3600,
+        "resolved_bets": 0,
+        "wins": 0,
+        "expected_wins": 0.0,
+        "last_trade_ts": None,
+        "lifetime_volume_usdc": 0.0,
+        "realized_pnl_sum": 0.0,
+        "cost_basis_sum": 0.0,
+        "closed_sort": "timestamp_asc",
+        "truncated": False,
+    }
+
+
+@pytest.mark.asyncio
+async def test_hydrate_reuses_covering_hit_not_sibling_partial() -> None:
+    """Covering wallet hit must stamp this fill even when a sibling is partial."""
+    engine, factory, _ = await memory_factory()
+    ts = stamp()
+    later = ts + timedelta(minutes=1)
+    calls = {"hydrate": 0}
+
+    async def hydrate_should_not_run(_context: ArmContext) -> str:
+        calls["hydrate"] += 1
+        return "partial"
+
+    async with factory() as session:
+        from datetime import UTC, datetime
+
+        from polymarket_insider_tracker.storage.models import ArchiveWalletModel
+        from tests.ingestor.featured_enrichment_harness import market_row
+
+        session.add(market_row(condition_id="cond-1", known_at=ts - timedelta(hours=1)))
+        first = trade_row(observation_id="obs-cover-1", trade_ts=ts, wallet="0xcover")
+        first.wallet_hydrate_status = "partial"
+        session.add(first)
+        session.add(
+            ArchiveWalletModel(
+                proxy_wallet="0xcover",
+                known_at=datetime.now(UTC),
+                wallet_hydrate_status="hit",
+                lifetime_is_first_trade=False,
+                payload=_covering_hit_payload(ts),
+                event_horizon_at=ts,
+            )
+        )
+        second = trade_row(
+            observation_id="obs-cover-2",
+            trade_ts=later,
+            wallet="0xcover",
+            tx="0xcover2",
+        )
+        session.add(second)
+        await session.flush()
+        archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
+        runners = default_arm_runners()
+        runners["hydrate"] = hydrate_should_not_run
+        work = EnrichmentWorkItemModel(
+            observation_id="obs-cover-2",
+            trade_ts=later,
+            enrichment_budget_version="b.v1",
+            status="claimed",
+            trigger="insert_time",
+            enqueued_at=later,
+        )
+        session.add(work)
+        await session.flush()
+        result = await enrich_work_item(session, work, archive=archive, runners=runners)
+        assert result.statuses["hydrate"] == "hit"
+        assert calls["hydrate"] == 0
+        await session.refresh(second)
+        assert second.wallet_hydrate_status == "hit"
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_hydrate_reuses_covering_partial_not_sibling_hit() -> None:
+    """Covering wallet partial must stamp this fill even when a sibling is hit."""
+    engine, factory, _ = await memory_factory()
+    ts = stamp()
+    later = ts + timedelta(minutes=1)
+    calls = {"hydrate": 0}
+
+    async def hydrate_should_not_run(_context: ArmContext) -> str:
+        calls["hydrate"] += 1
+        return "hit"
+
+    async with factory() as session:
+        from datetime import UTC, datetime
+
+        from polymarket_insider_tracker.storage.models import ArchiveWalletModel
+        from tests.ingestor.featured_enrichment_harness import market_row
+
+        session.add(market_row(condition_id="cond-1", known_at=ts - timedelta(hours=1)))
+        first = trade_row(observation_id="obs-part-1", trade_ts=ts, wallet="0xpartcover")
+        first.wallet_hydrate_status = "hit"
+        session.add(first)
+        session.add(
+            ArchiveWalletModel(
+                proxy_wallet="0xpartcover",
+                known_at=datetime.now(UTC),
+                wallet_hydrate_status="partial",
+                lifetime_is_first_trade=None,
+                payload={**_covering_hit_payload(ts), "truncated": False},
+                event_horizon_at=ts,
+            )
+        )
+        second = trade_row(
+            observation_id="obs-part-2",
+            trade_ts=later,
+            wallet="0xpartcover",
+            tx="0xpartcover2",
+        )
+        session.add(second)
+        await session.flush()
+        archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
+        runners = default_arm_runners()
+        runners["hydrate"] = hydrate_should_not_run
+        work = EnrichmentWorkItemModel(
+            observation_id="obs-part-2",
+            trade_ts=later,
+            enrichment_budget_version="b.v1",
+            status="claimed",
+            trigger="insert_time",
+            enqueued_at=later,
+        )
+        session.add(work)
+        await session.flush()
+        result = await enrich_work_item(session, work, archive=archive, runners=runners)
+        assert result.statuses["hydrate"] == "partial"
+        assert calls["hydrate"] == 0
+        await session.refresh(second)
+        assert second.wallet_hydrate_status == "partial"
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_hydrate_skips_later_horizon_wallet() -> None:
+    """A later-horizon wallet hit must not stamp an earlier fill."""
+    engine, factory, _ = await memory_factory()
+    ts = stamp()
+    later = ts + timedelta(minutes=1)
+    calls = {"hydrate": 0}
+
+    async def hydrate_count(_context: ArmContext) -> str:
+        calls["hydrate"] += 1
+        return "miss"
+
+    async with factory() as session:
+        from datetime import UTC, datetime
+
+        from polymarket_insider_tracker.storage.models import ArchiveWalletModel
+        from tests.ingestor.featured_enrichment_harness import market_row
+
+        session.add(market_row(condition_id="cond-1", known_at=ts - timedelta(hours=1)))
+        first = trade_row(observation_id="obs-late-1", trade_ts=ts, wallet="0xlatecover")
+        session.add(first)
+        later_trade = trade_row(
+            observation_id="obs-late-2",
+            trade_ts=later,
+            wallet="0xlatecover",
+            tx="0xlatecover2",
+        )
+        later_trade.wallet_hydrate_status = "hit"
+        session.add(later_trade)
+        session.add(
+            ArchiveWalletModel(
+                proxy_wallet="0xlatecover",
+                known_at=datetime.now(UTC),
+                wallet_hydrate_status="hit",
+                lifetime_is_first_trade=False,
+                payload=_covering_hit_payload(later),
+                event_horizon_at=later,
+            )
+        )
+        await session.flush()
+        archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
+        runners = default_arm_runners()
+        runners["hydrate"] = hydrate_count
+        work = EnrichmentWorkItemModel(
+            observation_id="obs-late-1",
+            trade_ts=ts,
+            enrichment_budget_version="b.v1",
+            status="claimed",
+            trigger="insert_time",
+            enqueued_at=ts,
+        )
+        session.add(work)
+        await session.flush()
+        result = await enrich_work_item(session, work, archive=archive, runners=runners)
+        assert result.statuses["hydrate"] == "miss"
+        assert calls["hydrate"] == 1
+        await session.refresh(first)
+        assert first.wallet_hydrate_status == "miss"
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_hydrate_reuses_covering_hit_not_sibling_skipped_budget() -> None:
+    """Covering wallet hit must stamp this fill even when a sibling skipped budget."""
+    engine, factory, _ = await memory_factory()
+    ts = stamp()
+    later = ts + timedelta(minutes=1)
+    calls = {"hydrate": 0}
+
+    async def hydrate_should_not_run(_context: ArmContext) -> str:
+        calls["hydrate"] += 1
+        return "skipped_budget"
+
+    async with factory() as session:
+        from datetime import UTC, datetime
+
+        from polymarket_insider_tracker.storage.models import ArchiveWalletModel
+        from tests.ingestor.featured_enrichment_harness import market_row
+
+        session.add(market_row(condition_id="cond-1", known_at=ts - timedelta(hours=1)))
+        first = trade_row(observation_id="obs-skip-1", trade_ts=ts, wallet="0xskipcover")
+        first.wallet_hydrate_status = "skipped_budget"
+        session.add(first)
+        session.add(
+            ArchiveWalletModel(
+                proxy_wallet="0xskipcover",
+                known_at=datetime.now(UTC),
+                wallet_hydrate_status="hit",
+                lifetime_is_first_trade=False,
+                payload=_covering_hit_payload(ts),
+                event_horizon_at=ts,
+            )
+        )
+        second = trade_row(
+            observation_id="obs-skip-2",
+            trade_ts=later,
+            wallet="0xskipcover",
+            tx="0xskipcover2",
+        )
+        session.add(second)
+        await session.flush()
+        archive = ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_FEATURING_ENABLED=True)
+        runners = default_arm_runners()
+        runners["hydrate"] = hydrate_should_not_run
+        work = EnrichmentWorkItemModel(
+            observation_id="obs-skip-2",
+            trade_ts=later,
+            enrichment_budget_version="b.v1",
+            status="claimed",
+            trigger="insert_time",
+            enqueued_at=later,
+        )
+        session.add(work)
+        await session.flush()
+        result = await enrich_work_item(session, work, archive=archive, runners=runners)
+        assert result.statuses["hydrate"] == "hit"
+        assert calls["hydrate"] == 0
+        await session.refresh(second)
+        assert second.wallet_hydrate_status == "hit"
     await engine.dispose()
 
 
