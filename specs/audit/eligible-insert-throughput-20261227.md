@@ -58,3 +58,10 @@ deadlock: claim `FOR UPDATE` on a trade row inverted lock order with
 pair-assist then work-item completion. After the advisory-lock change, a
 second 15-minute smoke logged 0 deadlocks, 187 insert completions, and 0
 same-tx insert overlaps longer than 1 second.
+
+## Later soak28 join dive
+
+A later full-field join dive on the same warehouse and soak window is
+recorded in [`soak28-full-field-join-dive-20261227.md`](./soak28-full-field-join-dive-20261227.md).
+That dive does not rewrite this throughput receipt. Owner review 2026-12-27
+accepted soak28 as a development quality check. G-047–G-052 stay Open.

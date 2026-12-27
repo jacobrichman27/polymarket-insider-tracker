@@ -51,6 +51,19 @@ classifier-control sample rate is 0.0001. Stored `b.v2` eligible rows still
 start at $3,000. Stratify `featuring_config_version` and notional. Evidence
 [`specs/audit/featuring-config-b-v3-20261225.md`](../specs/audit/featuring-config-b-v3-20261225.md).
 
+**2026-12-27 soak28 join dive:** soak28 finished snapshots on
+`featuring_audit_scratch` / `b.v26` / `b.v3` / $2,000. Keep `live_as_of`
+frozen. Research wallet claims use `fully_enriched` and the covering
+hydrate/funding status. Do not read `trades.neg_risk` while that column
+stays null; join as-of Gamma `negRisk`. Do not read
+`trades.info_knowability_regime`. Combo rows without a `markets` row at
+`known_at <= trade_ts` stay out of primary market-context studies. Do not
+fill that hole from a later snapshot. Eligible fills with no
+`trade_features` are now 613. This follow-up does not close G-047–G-052. Owner review 2026-12-27
+accepted soak28 and the join dive as a development quality check with
+labeled joins. Evidence
+[`specs/audit/soak28-full-field-join-dive-20261227.md`](../specs/audit/soak28-full-field-join-dive-20261227.md).
+
 ## Warehouses and pins
 
 Name the warehouse, pin, cohort, and sampling rule on every study.
@@ -63,10 +76,10 @@ Name the warehouse, pin, cohort, and sampling rule on every study.
 Do not treat a live query as scratch evidence, or the reverse.
 
 A primary study pins **one** `feature_version` and **one**
-`order_as_of_contract`. Mixed pins are unreproducible. As of 2026-12-23,
-scratch `trade_features` still stores mixed `b.v1`–`b.v20` while featured code
-is `b.v26`. Rematerialize is G-059, after the deferred Dune populate.
-G-058 is decided.
+`order_as_of_contract`. Mixed pins are unreproducible. As of 2026-12-27,
+scratch `trade_features` still stores mixed `b.v1`–`b.v26` while featured code
+is `b.v26`. Soak28 finished snapshots are `b.v26`. Rematerialize is G-059,
+after the deferred Dune populate. G-058 is decided.
 
 Do not sort `feature_version` as text. Lexicographic order ranks `b.v9` after
 `b.v20`.
@@ -115,6 +128,16 @@ If no as-of `markets` row exists, market-context fields are missing. Do not
 fill them from a post-trade snapshot. Those rows stay out of primary
 market-context studies.
 
+Soak28 combo fills often have no as-of market: 496 / 1,688 had a market at
+`known_at <= trade_ts`. 1,186 later markets arrived at a median lag of 8.2 s.
+Keep those rows out of primary market-context studies until an as-of market
+exists. G-068 owns that lag. Combo warm leaves regime `unknown`.
+
+`trades.neg_risk` is a preferred durable copy, but the archive writer stores
+null. Until G-067 copies as-of Gamma `negRisk`, research reads Gamma, not
+the trade column. On soak28 eligible as-of markets Gamma `negRisk` was
+present on all 543 rows.
+
 `featuring_reason` is not a knowability join:
 
 - `eligible` is not proof that as-of regime is `private_edge_possible`
@@ -136,8 +159,10 @@ env cutoffs down to $50. Stored `b.v2` eligible rows start at $3,000.
 
 `featuring_reason=eligible` is also not proof that `trade_features` exist.
 On scratch 2026-12-23, 605 eligible `b.v2` fills had abandoned `insert_time`
-work, `receipt_status=not_attempted`, and no `trade_features` row. Keep that
-missing-feature stratum labeled.
+work, `receipt_status=not_attempted`, and no `trade_features` row. After
+soak28 stop, that missing-feature stratum is 613 = historical 605 plus 8
+unfinished soak-window eligible fills. Keep that missing-feature stratum
+labeled.
 
 ## Order as-of
 
@@ -243,6 +268,14 @@ history stops at this fill. A later wallet or funding row that includes a
 later trade or deposit must not be attached. A later hit on `fully_enriched`
 is not what a live consumer saw.
 
+Hydrate reuse currently copies an unordered sibling trade stamp, not the
+covering wallet status. On soak28 eligible rows, 57 stored trade hydrate
+`partial` and 6 stored `skipped_budget` while the covering wallet was
+`hit`. Lifetime claims that follow that trade stamp stay gated even when a
+covering hit exists. G-051 / A-013 own that producer bug. Do not treat a
+trade `partial` or `skipped_budget` stamp as proof that no covering hit
+wallet exists.
+
 Fully-enriched identity is separate from that funding-payload bind. Attach
 `owner_address`, `wallet_type`, and `wallet_created_at` from the latest
 `proxy_funding` row even when funding status disagrees, the miss schema is
@@ -287,7 +320,9 @@ Every primary featured study reports, and does not silently pool:
 | Receipt role × `receipt_status` | Stored `ok` mixes true makers with complementary-token takers; same-token takers sit in `partial` until receipts are re-decoded |
 | Stored `counterparty_wallets` | Pair-assist overwrite makes current lists same-tx co-participants, not fill counterparties |
 | Stored `fee_usdc` | Same-token taker fees still follow the pre-repair maker-order log until receipts are re-decoded |
-| Hydrate status on the chosen snapshot | Live and fully-enriched snapshots disagree |
+| Hydrate status on the chosen snapshot | Live and fully-enriched snapshots disagree; trade stamp can disagree with a covering hit wallet |
+| `trades.neg_risk` | Writer stores null; join as-of Gamma `negRisk` until G-067 |
+| Combo as-of market presence | Most soak combo fills have no market at `known_at <= trade_ts` |
 | Funding exactness / owner fill | Exact first-funding and owner stay empty until the deferred Dune populate |
 | Extreme prices (`<=0.02` / `>=0.98`, and `<=0.05` / `>=0.95`) | Harvest prints are common |
 | `side` BUY vs SELL | SELL `bet_outcome_prob` stays null with `buy_side_exposure_proxy` |
@@ -295,7 +330,7 @@ Every primary featured study reports, and does not silently pool:
 | Clock vs as-of `endDate`: pre-event, in-play / near end, post-`endDate` | Featured rows include in-play and post-end sports; keep them labeled and out of a pooled pre-event study |
 | `featuring_reason` | Eligible, classifier control, and unknown featured are different populations; unknown featured can be successful regime-upgrade backfill with a stale insert-time reason |
 | `featuring_config_version` and notional | `b.v1` mixed env cutoffs; stored `b.v2` cutoff is $3,000; current `b.v3` and `Data.md` production cutoff is $2,000 |
-| Eligible with no `trade_features` | Abandoned enrichment left 605 eligible fills unfeatured |
+| Eligible with no `trade_features` | Abandoned enrichment left 605 eligible fills unfeatured; soak28 stop added 8 unfinished eligible fills |
 | Prior-print availability | `price_before_24h` is often absent |
 | `size_vs_volume_24h` denominator | Tiny prior volume makes the ratio explode |
 | Warehouse role | Scratch soaks are development inspection; primary study waits on continuous collection |
@@ -317,15 +352,18 @@ Do not swap in `size_vs_volume_24h_ex_wash` as the Core denominator.
 Sections 7 and 8 stay off `trades` and `trade_features`. Research joins keep
 labels off trade-time features.
 
-As of 2026-12-23, scratch has no `trade_labels` or `market_resolutions`
-tables. 008 remains held until pair-assist repair and scratch receipt
-re-decode. G-058 is decided. Paid Dune populate is not an 008 gate. The
+As of 2026-12-27, scratch has no `trade_labels` or `market_resolutions`
+tables. 008 remains held until the remaining non-Dune research-readiness
+gates exist. Owner review 2026-12-27 accepted soak28, including the join
+dive. G-058 is decided. Paid Dune populate is not an 008 gate. The
 receipt-role decode plan is recorded in
 [`specs/audit/receipt-role-honesty-20261223.md`](../specs/audit/receipt-role-honesty-20261223.md).
 The counterparty / fee plan is recorded in
 [`specs/audit/counterparty-fee-honesty-20261223.md`](../specs/audit/counterparty-fee-honesty-20261223.md).
 The soak-tape note is recorded in
 [`specs/audit/scratch-tape-completeness-20261223.md`](../specs/audit/scratch-tape-completeness-20261223.md).
+The soak28 join dive is recorded in
+[`specs/audit/soak28-full-field-join-dive-20261227.md`](../specs/audit/soak28-full-field-join-dive-20261227.md).
 G-066 is Closed: development soak holes are expected.
 
 Windowed Core features (24h/7d denominators, λ, burst, ranks) stay
@@ -336,8 +374,11 @@ Fill facts on `trades` remain usable immediately.
 
 - It does not repair producers, rematerialize scratch, or catch up live
   `polymarket_tracker`.
-- It does not close G-047–G-052 or G-065. G-058 decisions are recorded
-  above and in the 2026-12-24 evidence note.
+- It does not close G-047–G-052, G-065, G-067, or G-068. G-058 decisions
+  are recorded above and in the 2026-12-24 evidence note.
+- Owner review 2026-12-27 accepted soak28 and the join dive as a
+  development quality check with labeled joins. That review does not
+  close G-047–G-052.
 - It does not treat current scratch soak tape as the primary-study cohort.
 - It does not specify 008 or authorize insider-likelihood research.
 - It does not publish the signed-flow latch.
