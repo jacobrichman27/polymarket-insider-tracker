@@ -116,7 +116,7 @@ async def _walk_with_transport_retry(
             fetch_json=fetch_json,
         )
     except (ValueError, TypeError, KeyError) as exc:
-        return _failed_walk(exc)
+        return _failed_walk(exc, trade_ts)
 
 
 async def _retry_walk_once(
@@ -136,7 +136,7 @@ async def _retry_walk_once(
             fetch_json=fetch_json,
         )
     except (httpx.HTTPError, ValueError, TypeError, KeyError) as exc:
-        return _failed_walk(exc)
+        return _failed_walk(exc, trade_ts)
 
 
 def _first_trade_clock(
@@ -148,12 +148,13 @@ def _first_trade_clock(
     return walk.first_trade_ts
 
 
-def _failed_walk(exc: Exception) -> HydrateWalkResult:
+def _failed_walk(exc: Exception, trade_ts: datetime) -> HydrateWalkResult:
     return _result(
         "failed",
         None,
         {"source": "data_api_v2", "error": type(exc).__name__},
         0,
+        horizon=trade_ts,
     )
 
 
@@ -175,6 +176,7 @@ async def _walk_body(
             None,
             {"source": "data_api_v2", "user_stats": None, "trade_count": 0},
             pages,
+            horizon=trade_ts,
         )
     budget = page_budget_for_stats(
         page_budget=page_budget, page_budget_heavy=page_budget_heavy, stats=stats
@@ -251,7 +253,7 @@ def _completed_walk(
             "truncated": truncated,
         },
         closed.pages,
-        horizon=trade_ts if status == "hit" else None,
+        horizon=trade_ts,
     )
 
 

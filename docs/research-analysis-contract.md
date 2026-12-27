@@ -80,6 +80,15 @@ the covering hit for that fill. G-069 owns the producer and join repair.
 This follow-up does not close G-051. Evidence
 [`specs/audit/hydrate-covering-horizon-20261227.md`](../specs/audit/hydrate-covering-horizon-20261227.md).
 
+**2026-12-27 hydrate covering-horizon repair:** every completed hydrate
+attempt writes the walked fill onto `event_horizon_at`. A covering wallet
+row covers only when that horizon is set and `<= trade_ts`. Featured-code
+pin is `b.v28`. Newly enriched fills after this landing are the proof
+surface. Stored scratch dims keep their null horizons. Do not rematerialize
+scratch from this landing. G-069 stays Open until newly enriched covering
+rows prove that write. This follow-up does not close G-051. Evidence
+[`specs/audit/hydrate-covering-horizon-repair-20261227.md`](../specs/audit/hydrate-covering-horizon-repair-20261227.md).
+
 **2026-12-27 funding covering dive:** missing deposit clocks make
 `funding_covers_fill` cover every fill. A covering funding row with no
 `last_deposit_at`, `first_funded_at`, or `last_funded_block` is not proof
@@ -103,7 +112,7 @@ Do not treat a live query as scratch evidence, or the reverse.
 A primary study pins **one** `feature_version` and **one**
 `order_as_of_contract`. Mixed pins are unreproducible. As of 2026-12-27,
 scratch `trade_features` still stores mixed `b.v1`–`b.v26` while featured code
-is `b.v27`. Soak28 finished snapshots are `b.v26`. Rematerialize is G-059,
+is `b.v28`. Soak28 finished snapshots are `b.v26`. Rematerialize is G-059,
 after the deferred Dune populate. G-058 is decided.
 
 Do not sort `feature_version` as text. Lexicographic order ranks `b.v9` after
@@ -305,9 +314,11 @@ hit wallet exists.
 A covering wallet row proves that hydrate history stops at this fill only
 when `event_horizon_at` is set and `<= trade_ts`. A null horizon, a
 truncated `last_trade_ts`, or a stub pending payload is not that proof.
-Until G-069 repairs the producer and join, do not treat the current
-covering-wallet lookup as honest coverage. Do not rematerialize scratch
-from the stored covering join.
+The covering-horizon producer and join are repaired under `b.v28`. Newly
+enriched fills write the walked fill horizon. Stored scratch dims still
+keep null horizons, so the stored covering join is not proof of the
+repair. Do not rematerialize scratch from that stored join. G-069 stays
+Open until newly enriched covering rows prove the write.
 
 A covering funding row proves that deposits stop at this fill only when
 the last deposit clock or `last_funded_block` is present and stops at the
@@ -361,7 +372,7 @@ Every primary featured study reports, and does not silently pool:
 | Stored `counterparty_wallets` | Pair-assist overwrite makes current lists same-tx co-participants, not fill counterparties |
 | Stored `fee_usdc` | Same-token taker fees still follow the pre-repair maker-order log until receipts are re-decoded |
 | Hydrate status on the chosen snapshot | Live and fully-enriched snapshots disagree; stored soak stamps can still disagree with a covering hit wallet on development test tape |
-| Covering wallet `event_horizon_at` | Only a completed hit stores the walk horizon. A null horizon is not proof that history stops at the fill |
+| Covering wallet `event_horizon_at` | Newly enriched completed walks store the walked fill horizon. Stored null-horizon rows are not proof that history stops at the fill |
 | Covering funding deposit clocks | Miss, pending, truncated empty partial, and many older hits store no clocks. Missing clocks are not proof that deposits stop at the fill |
 | `trades.neg_risk` | Writer stores null; join as-of Gamma `negRisk` until G-067 |
 | Combo as-of market presence | Most soak combo fills have no market at `known_at <= trade_ts` |
