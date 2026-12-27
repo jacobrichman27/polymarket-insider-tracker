@@ -62,7 +62,7 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | Unknown arm status string | Code/contract drift | `enrichment_unexpected_total{kind=markets_unknown_status}` | *Any* |
 | Markets/Gamma status vs column | Arm key `markets` → `gamma_enrichment_status`; snapshot join is `partial` not Gamma `ok` | Arm counters + row column | *Treat `ok` as live refresh only* |
 | `trades.neg_risk` always null | Writer stores `None`; Gamma has the flag | `neg_risk` null rate vs as-of Gamma | *Any durable null after G-067 repair; until then research reads Gamma* |
-| Trade hydrate stamp vs covering wallet | Sibling reuse can copy `partial`/`skipped_budget` over a covering `hit` | Trade `wallet_hydrate_status` vs covering `wallets` | *Any covering-hit disagreement after G-051 repair* |
+| Trade hydrate stamp vs covering wallet | Newly enriched rows must stamp the covering wallet status. Stored soak28 stamps can still disagree; owner decision 2026-12-27: those rows are testing-only | Trade `wallet_hydrate_status` vs covering `wallets` | *Any covering-hit disagreement on fills enriched after the G-051 repair* |
 | Combo fill with no as-of market | Combo warm lands after admit | Combo `trades` vs `markets.known_at <= trade_ts` | *Primary market-context studies exclude those rows* |
 
 **Not yet scraped (add when cheap):** new-`condition_id`/day rate; same-`transaction_hash` observation fan-out histogram (multi-maker vs runaway); open `ingest_gap_events` gauge by class; `data_complete` busy-window rate; weak-FP collision rate (A-003); funding `miss`∧Transfer fail after Dune lag window.
