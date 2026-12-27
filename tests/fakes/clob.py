@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from typing import Any
 
 from py_clob_client.clob_types import BookParams, OrderBookSummary, OrderSummary
@@ -66,6 +67,7 @@ class FakeBaseClobClient:
         self.server_time_error: Exception | None = None
         self.page_requests: list[str | None] = []
         self.health_requests = 0
+        self.after_page: Callable[[str | None], None] | None = None
 
     def get_ok(self) -> str:
         self.health_requests += 1
@@ -86,7 +88,10 @@ class FakeBaseClobClient:
             raise self.markets_error
         self.page_requests.append(next_cursor)
         cursors: list[str | None] = [None, *(page["next_cursor"] for page in self.pages[:-1])]
-        return self.pages[cursors.index(next_cursor)]
+        page = self.pages[cursors.index(next_cursor)]
+        if self.after_page is not None:
+            self.after_page(next_cursor)
+        return page
 
     def get_market(self, condition_id: str) -> dict[str, Any]:
         if self.market_error is not None:

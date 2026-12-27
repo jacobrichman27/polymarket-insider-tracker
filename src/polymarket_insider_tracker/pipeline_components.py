@@ -125,6 +125,7 @@ class PipelineComponents:
     alert_dispatcher: AlertDispatcher
     trade_poller: TradePoller | None
     owns_connections: bool = True
+    polygon_client: PolygonClient | None = None
 
 
 def _build_discord_channel(settings: Settings) -> DiscordChannel | None:
@@ -292,6 +293,7 @@ def _assemble(
         alert_formatter=alert_formatter,
         alert_dispatcher=alert_dispatcher,
         trade_poller=trade_poller,
+        polygon_client=polygon_client,
     )
 
 
@@ -351,6 +353,7 @@ def _schedule_market_warm(
         condition_id=observation.event.market_id,
         archive=settings.archive,
         coordinator=market_warm,
+        token_id=observation.event.asset_id,
     )
 
 

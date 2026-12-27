@@ -1,14 +1,17 @@
 """Tests for ClobClient wrapper."""
 
+import sys
 import time
 from collections.abc import Iterator
-from typing import Any
+from types import ModuleType
+from typing import Any, cast
 
 import pytest
 
 import polymarket_insider_tracker.ingestor.clob_client as clob_module
 from polymarket_insider_tracker.ingestor.clob_client import (
     ClobClient,
+    ClobCrawlStopped,
     RateLimiter,
     RetryError,
     with_retry,
@@ -285,3 +288,53 @@ class TestClobClient:
         client = ClobClient()
         result = client.get_price("token123", side="SELL")
         assert result == "0.51"
+
+    def test_get_markets_stops_between_pages(self, fake_base_client: FakeBaseClobClient) -> None:
+        fake_base_client.pages = [
+            {"data": [{"condition_id": "0x1"}], "next_cursor": "cursor2"},
+            {"data": [{"condition_id": "0x2"}], "next_cursor": "LTE="},
+        ]
+        client = ClobClient()
+
+        def stop_after_first(next_cursor: str | None) -> None:
+            if next_cursor is None:
+                client.request_stop()
+
+        fake_base_client.after_page = stop_after_first
+        with pytest.raises(ClobCrawlStopped):
+            client.get_markets()
+        assert fake_base_client.page_requests == [None]
+
+    def test_close_shared_http_covers_missing_and_loaded_clients(
+        self, fake_base_client: FakeBaseClobClient
+    ) -> None:
+        _ = fake_base_client
+        helpers_name = "py_clob_client.http_helpers.helpers"
+        previous = sys.modules.get(helpers_name)
+        closed = {"count": 0}
+
+        class _Http:
+            def close(self) -> None:
+                closed["count"] += 1
+
+        try:
+            client = ClobClient()
+            sdk_client = type("SdkClient", (), {})
+            sdk_client.__module__ = "py_clob_client.client"
+            cast(Any, client)._client = sdk_client()
+            sys.modules.pop(helpers_name, None)
+            client.close()
+            missing_close = ModuleType(helpers_name)
+            cast(Any, missing_close)._http_client = object()
+            sys.modules[helpers_name] = missing_close
+            client.close()
+            loaded = ModuleType(helpers_name)
+            cast(Any, loaded)._http_client = _Http()
+            sys.modules[helpers_name] = loaded
+            client.close()
+        finally:
+            if previous is None:
+                sys.modules.pop(helpers_name, None)
+            else:
+                sys.modules[helpers_name] = previous
+        assert closed["count"] == 1

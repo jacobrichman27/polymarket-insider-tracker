@@ -169,6 +169,17 @@ class PolygonClient:
 
         # Cache key prefix
         self._cache_prefix = "polygon:"
+        self._owns_http = web3 is None
+
+    async def aclose(self) -> None:
+        """Disconnect HTTP providers this client created."""
+        if not self._owns_http:
+            return
+        from polymarket_insider_tracker.profiler.rpc_close import disconnect_web3
+
+        await disconnect_web3(self._w3)
+        if self._w3_fallback is not None:
+            await disconnect_web3(self._w3_fallback)
 
     def _cache_key(self, key_type: str, address: str) -> str:
         """Generate a cache key."""

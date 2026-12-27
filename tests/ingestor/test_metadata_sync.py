@@ -1,13 +1,21 @@
 """Tests for the market metadata synchronizer."""
 
+import asyncio
 import json
+import threading
+import time
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import cast
 
 import pytest
 from fakeredis import FakeAsyncRedis
 
-from polymarket_insider_tracker.ingestor.clob_client import ClobClient, ClobClientError
+from polymarket_insider_tracker.ingestor.clob_client import (
+    ClobClient,
+    ClobClientError,
+    ClobCrawlStopped,
+)
 from polymarket_insider_tracker.ingestor.metadata_sync import (
     DEFAULT_CACHE_TTL_SECONDS,
     DEFAULT_REDIS_KEY_PREFIX,
@@ -50,6 +58,9 @@ class FakeClobClient(ClobClient):
         if market is None:
             raise ClobClientError(f"Failed to fetch market {condition_id}: not found")
         return market
+
+    def close(self) -> None:
+        self.request_stop()
 
 
 # Test fixtures
@@ -551,3 +562,178 @@ class TestMarketMetadataSync:
         await sync.stop()  # Should be a no-op
 
         assert sync.state == SyncState.STOPPED
+
+
+class _ListingOnlyClob:
+    def get_markets(self, active_only: bool = True) -> list[Market]:
+        _ = active_only
+        return []
+
+
+class _HangUntilReleasedClob(FakeClobClient):
+    def __init__(self, markets: list[Market], *, hang_after: int) -> None:
+        super().__init__(markets)
+        self._hang_after = hang_after
+        self.calls = 0
+        self.entered = threading.Event()
+        self.release = threading.Event()
+
+    def get_markets(self, active_only: bool = True) -> list[Market]:
+        self.calls += 1
+        if self.calls > self._hang_after:
+            self.entered.set()
+            self.release.wait(30)
+        return super().get_markets(active_only)
+
+    def request_stop(self) -> None:
+        return None
+
+    def close(self) -> None:
+        return None
+
+
+class _StopDuringListingClob(FakeClobClient):
+    def __init__(self, markets: list[Market]) -> None:
+        super().__init__(markets)
+        self.sync: MarketMetadataSync | None = None
+        self.loop: asyncio.AbstractEventLoop | None = None
+        self.armed = False
+
+    def get_markets(self, active_only: bool = True) -> list[Market]:
+        self._stop_if_armed()
+        return super().get_markets(active_only)
+
+    def _stop_if_armed(self) -> None:
+        if not self.armed or self.sync is None or self.loop is None:
+            return
+        asyncio.run_coroutine_threadsafe(self.sync.stop(), self.loop)
+        deadline = time.monotonic() + 2
+        while self.sync.state not in {SyncState.STOPPING, SyncState.STOPPED}:
+            if time.monotonic() > deadline:
+                return
+            time.sleep(0.01)
+
+
+class _CrawlStoppedClob(FakeClobClient):
+    def get_markets(self, active_only: bool = True) -> list[Market]:
+        _ = active_only
+        raise ClobCrawlStopped("stopped")
+
+
+async def _wait_until_entered(clob: _HangUntilReleasedClob) -> None:
+    deadline = time.monotonic() + 3
+    while not clob.entered.is_set():
+        if time.monotonic() > deadline:
+            raise AssertionError("CLOB listing did not start")
+        await asyncio.sleep(0.01)
+
+
+@pytest.mark.asyncio
+async def test_stop_after_failed_start_without_sync_task(
+    fake_redis: FakeAsyncRedis, fake_gamma: FakeGammaClient
+) -> None:
+    sync = MarketMetadataSync(
+        redis=fake_redis,
+        clob_client=FakeClobClient(raise_error=Exception("API error")),
+        gamma_client=fake_gamma,
+    )
+    with pytest.raises(MetadataSyncError, match="initial sync failed"):
+        await sync.start()
+    await sync.stop()
+    assert sync.state == SyncState.STOPPED
+
+
+@pytest.mark.asyncio
+async def test_interrupt_clob_skips_missing_stop_and_close(
+    fake_redis: FakeAsyncRedis, fake_gamma: FakeGammaClient
+) -> None:
+    sync = MarketMetadataSync(
+        redis=fake_redis,
+        clob_client=cast(ClobClient, _ListingOnlyClob()),
+        gamma_client=fake_gamma,
+    )
+    sync.interrupt_clob()
+
+
+@pytest.mark.asyncio
+async def test_stop_cancels_crawl_that_ignores_stop(
+    fake_redis: FakeAsyncRedis,
+    sample_market: Market,
+    fake_gamma: FakeGammaClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "polymarket_insider_tracker.ingestor.metadata_sync.CLOB_CRAWL_STOP_SECONDS", 0.01
+    )
+    clob = _HangUntilReleasedClob([sample_market], hang_after=1)
+    sync = MarketMetadataSync(
+        redis=fake_redis,
+        clob_client=clob,
+        gamma_client=fake_gamma,
+        sync_interval_seconds=1,
+    )
+    await sync.start()
+    await _wait_until_entered(clob)
+    await sync.stop()
+    clob.release.set()
+    assert sync.state == SyncState.STOPPED
+
+
+@pytest.mark.asyncio
+async def test_stop_handles_cancelled_wait(
+    fake_redis: FakeAsyncRedis, sample_market: Market, fake_gamma: FakeGammaClient
+) -> None:
+    clob = _HangUntilReleasedClob([sample_market], hang_after=1)
+    sync = MarketMetadataSync(
+        redis=fake_redis,
+        clob_client=clob,
+        gamma_client=fake_gamma,
+        sync_interval_seconds=1,
+    )
+    await sync.start()
+    await _wait_until_entered(clob)
+    stopper = asyncio.create_task(sync.stop())
+    await asyncio.sleep(0.05)
+    stopper.cancel()
+    await stopper
+    clob.release.set()
+    await sync.stop()
+    assert sync.state == SyncState.STOPPED
+
+
+@pytest.mark.asyncio
+async def test_sync_skips_cache_when_stop_arrives_during_listing(
+    fake_redis: FakeAsyncRedis, sample_market: Market, fake_gamma: FakeGammaClient
+) -> None:
+    clob = _StopDuringListingClob([sample_market])
+    sync = MarketMetadataSync(
+        redis=fake_redis,
+        clob_client=clob,
+        gamma_client=fake_gamma,
+        sync_interval_seconds=1,
+    )
+    clob.sync = sync
+    clob.loop = asyncio.get_running_loop()
+    await sync.start()
+    clob.armed = True
+    deadline = time.monotonic() + 3
+    while sync.state not in {SyncState.STOPPING, SyncState.STOPPED}:
+        if time.monotonic() > deadline:
+            raise AssertionError("listing did not request stop")
+        await asyncio.sleep(0.01)
+    assert sync.stats.successful_syncs == 1
+    await sync.stop()
+
+
+@pytest.mark.asyncio
+async def test_sync_treats_crawl_stop_as_clean_exit(
+    fake_redis: FakeAsyncRedis, sample_market: Market, fake_gamma: FakeGammaClient
+) -> None:
+    sync = MarketMetadataSync(
+        redis=fake_redis,
+        clob_client=_CrawlStoppedClob([sample_market]),
+        gamma_client=fake_gamma,
+    )
+    await sync.start()
+    assert sync.stats.failed_syncs == 0
+    await sync.stop()

@@ -365,6 +365,8 @@ class TestTransferLogScanner:
         assert built.provider_label == "polygon-bor.publicnode.com"
         await built.acquire_rate_limit()
         assert built.select_web3() is not None
+        await host.aclose()
+        await built.aclose()
 
     async def test_head_chunk_same_range_retry_succeeds(self) -> None:
         tip_error = RuntimeError("{'code': -32000, 'message': 'invalid block range params'}")

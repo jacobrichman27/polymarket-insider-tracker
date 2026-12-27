@@ -23,8 +23,11 @@ from polymarket_insider_tracker.detector.models import RiskAssessment
 from polymarket_insider_tracker.ingestor.metadata_sync import SyncState
 from polymarket_insider_tracker.ingestor.models import MarketMetadata, TradeEvent
 from polymarket_insider_tracker.ingestor.trade_poller import IngestionState
-from polymarket_insider_tracker.pipeline import Pipeline, PipelineState
+from polymarket_insider_tracker.pipeline import Pipeline, PipelineState, close_funding_logs_host
 from polymarket_insider_tracker.pipeline_components import build_alert_channels
+from polymarket_insider_tracker.profiler._funding_rpc import build_funding_logs_host
+from polymarket_insider_tracker.profiler.chain import PolygonClient
+from polymarket_insider_tracker.profiler.funding import FundingTracer
 from polymarket_insider_tracker.profiler.models import WalletProfile
 from polymarket_insider_tracker.storage.database import DatabaseManager
 from polymarket_insider_tracker.terminal_errors import (
@@ -34,6 +37,7 @@ from polymarket_insider_tracker.terminal_errors import (
 from tests.fakes import (
     FailingDetector,
     FakeAlertChannel,
+    FakeAsyncWeb3,
     FakeClock,
     FakeEth,
     FakeTradesServer,
@@ -1079,3 +1083,26 @@ class TestProcessingErrorVisibility:
             await monitor.stop_http_server()
 
         assert body["last_error"] == "scoring failed for trade t-42"
+
+
+@pytest.mark.asyncio
+async def test_close_funding_logs_host_closes_owned_provider() -> None:
+    client = PolygonClient("http://127.0.0.1:9", web3=FakeAsyncWeb3(FakeEth()))
+    tracer = FundingTracer(client, logs_client=build_funding_logs_host("http://127.0.0.1:9"))
+    await close_funding_logs_host(tracer)
+    await close_funding_logs_host(object())
+    await close_funding_logs_host(_SyncCloseTracer())
+    await client.aclose()
+
+
+class _SyncCloseHost:
+    def aclose(self) -> None:
+        return None
+
+
+class _SyncCloseScanner:
+    polygon_client = _SyncCloseHost()
+
+
+class _SyncCloseTracer:
+    _log_scanner = _SyncCloseScanner()

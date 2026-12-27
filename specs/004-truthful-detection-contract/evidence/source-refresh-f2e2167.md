@@ -290,3 +290,20 @@ thresholds, literals, detector ordering and persisted assessment values are unch
 `profiler/models.py` re-pins the additive `FundingChain.scan_incomplete` field already on
 `main` from slice 010 (`e7fad36`); that field is not on the score path. Hashes for those two
 files were re-pinned from `check_source_hashes`; every other hash is unchanged.
+
+## Twenty-first refresh: archive HTTP provider close on pipeline shutdown; no scoring change (2026-12-26)
+
+`base_commit` stays `0fa9565`. Only `pipeline.py` changes: shutdown closes the owned
+Polygon HTTP client and the funding-logs host so soak processes do not hang on
+unclosed aiohttp sessions. Scoring rules, thresholds, literals, detector ordering
+and persisted assessment values are unchanged. The `pipeline.py` hash was re-pinned
+from `check_source_hashes`; every other hash is unchanged.
+
+## Twenty-second refresh: interrupt CLOB crawl before metadata cancel; no scoring change (2026-12-26)
+
+`base_commit` stays `0fa9565`. Only `pipeline.py` changes among hashed sources:
+shutdown asks metadata sync to stop the paginated CLOB crawl before cancelling
+the metadata task, so a stuck crawl cannot keep the process alive after stop.
+Scoring rules, thresholds, literals, detector ordering and persisted assessment
+values are unchanged. The `pipeline.py` hash was re-pinned from
+`check_source_hashes`; every other hash is unchanged.

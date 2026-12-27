@@ -165,3 +165,70 @@ async def test_post_cutover_thin_maps_to_ok(session_factory: SessionFactory) -> 
             await session.execute(select(TradeModel).where(TradeModel.observation_id == "obs-late"))
         ).scalar_one()
         assert row.outcome_repair_status == "ok"
+
+
+@pytest.mark.asyncio
+async def test_repair_maps_token_from_market_known_after_trade(
+    session_factory: SessionFactory,
+) -> None:
+    cutover = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
+    trade_ts = cutover + timedelta(minutes=5)
+    async with session_factory() as session:
+        await append_market_version(
+            session,
+            condition_id="c1",
+            token_outcomes={"tok": {"outcome": "Yes", "outcome_index": 0}},
+            known_at=trade_ts + timedelta(seconds=5),
+        )
+        session.add(
+            _trade(trade_ts=trade_ts, observation_id="obs-late-map", outcome="", outcome_index=999)
+        )
+        await session.commit()
+        decision = await repair_trade_row(
+            session,
+            trade_ts=trade_ts,
+            observation_id="obs-late-map",
+            observed_at=trade_ts,
+            condition_id="c1",
+            token_id="tok",
+            outcome="",
+            outcome_index=999,
+            repair_enabled_at=cutover,
+        )
+        await session.commit()
+        assert decision is not None
+        assert decision.status == "ok"
+        row = (
+            await session.execute(
+                select(TradeModel).where(TradeModel.observation_id == "obs-late-map")
+            )
+        ).scalar_one()
+        assert row.outcome_repair_status == "ok"
+
+
+@pytest.mark.asyncio
+async def test_repair_leaves_missing_market_retryable(session_factory: SessionFactory) -> None:
+    cutover = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
+    trade_ts = cutover + timedelta(minutes=5)
+    async with session_factory() as session:
+        session.add(
+            _trade(trade_ts=trade_ts, observation_id="obs-wait", outcome="", outcome_index=999)
+        )
+        await session.commit()
+        decision = await repair_trade_row(
+            session,
+            trade_ts=trade_ts,
+            observation_id="obs-wait",
+            observed_at=trade_ts,
+            condition_id="c1",
+            token_id="tok",
+            outcome="",
+            outcome_index=999,
+            repair_enabled_at=cutover,
+        )
+        await session.commit()
+        assert decision is None
+        row = (
+            await session.execute(select(TradeModel).where(TradeModel.observation_id == "obs-wait"))
+        ).scalar_one()
+        assert row.outcome_repair_status == "not_attempted"

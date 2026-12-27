@@ -16,6 +16,7 @@ from polymarket_insider_tracker.ingestor.archive.workers import refresh_repair_k
 from polymarket_insider_tracker.storage.models import (
     ArchiveCollectorStateModel,
     Base,
+    MarketVersionModel,
     TradeModel,
 )
 from polymarket_insider_tracker.storage.repos import TradeArchiveRepository
@@ -106,6 +107,21 @@ async def test_refresh_repair_kpi_marks_lag_breach() -> None:
             )
         )
         session.add(
+            MarketVersionModel(
+                condition_id="c1",
+                known_at=cutover,
+                token_outcomes={"tok": {"outcome": "Yes", "outcome_index": 0}},
+                question="q",
+                series_slug=None,
+                info_knowability_regime="unknown",
+                knowable_from=None,
+                knowability_label_source="unknown",
+                knowability_policy_version="knowability.v5",
+                source_version="gamma",
+                raw_market_json=None,
+            )
+        )
+        session.add(
             _trade(
                 trade_ts=stale,
                 observation_id="thin-lag",
@@ -141,6 +157,34 @@ async def test_refresh_repair_kpi_marks_lag_breach() -> None:
     assert snap.not_attempted_past_lag == 1
     assert snap.lag_breach is True
     assert health.evaluate().status == "degraded"
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_waiting_for_market_does_not_count_as_repair_lag() -> None:
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    now = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)
+    cutover = now - timedelta(hours=1)
+    stale = now - timedelta(seconds=400)
+    async with factory() as session:
+        session.add(
+            _trade(
+                trade_ts=stale,
+                observation_id="waiting",
+                outcome=None,
+                outcome_index=999,
+                status="not_attempted",
+            )
+        )
+        await session.commit()
+        counts = await TradeArchiveRepository(session).count_outcome_repair_kpi(
+            cutover=cutover, now=now, lag_seconds=300
+        )
+    assert counts.thin_post_cutover == 1
+    assert counts.not_attempted_past_lag == 0
     await engine.dispose()
 
 

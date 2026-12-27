@@ -91,6 +91,11 @@ class FundingLogsHost:
     def select_web3(self) -> Web3Handle:
         return self._w3
 
+    async def aclose(self) -> None:
+        from polymarket_insider_tracker.profiler.rpc_close import disconnect_web3
+
+        await disconnect_web3(self._w3)
+
 
 def _rpc_host_label(url: str) -> str:
     host = urlparse(url).hostname

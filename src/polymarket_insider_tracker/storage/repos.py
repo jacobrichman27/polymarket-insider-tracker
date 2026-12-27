@@ -13,12 +13,17 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import and_, case, delete, func, or_, select, update
+from sqlalchemy import and_, case, delete, exists, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import aliased
 
+from polymarket_insider_tracker.archive_defaults import (
+    DEFAULT_ENRICHMENT_CONCURRENCY,
+    DEFAULT_ENRICHMENT_STARVATION_SECONDS,
+)
 from polymarket_insider_tracker.constants import (
     ORDER_AS_OF_FULLY_ENRICHED,
     ORDER_AS_OF_LIVE,
@@ -54,6 +59,59 @@ def rows_affected(result: object) -> bool:
     if not isinstance(result, CursorResult):
         raise TypeError("DML result is not a cursor result")
     return (result.rowcount or 0) > 0
+
+
+def _starvation_cutoff(now: datetime) -> datetime:
+    return now - timedelta(seconds=DEFAULT_ENRICHMENT_STARVATION_SECONDS)
+
+
+def _same_tx_running_exists() -> Any:
+    """True when another running work item shares this pending row's transaction."""
+    running_work = aliased(EnrichmentWorkItemModel)
+    running_trade = aliased(TradeModel)
+    return exists(
+        select(running_work.work_id)
+        .join(
+            running_trade,
+            and_(
+                running_trade.observation_id == running_work.observation_id,
+                running_trade.trade_ts == running_work.trade_ts,
+            ),
+        )
+        .where(running_work.status == "running")
+        .where(running_trade.transaction_hash == TradeModel.transaction_hash)
+        .where(TradeModel.transaction_hash.is_not(None))
+    )
+
+
+def _unskipped_work(skipped: frozenset[int]) -> Any | None:
+    if not skipped:
+        return None
+    return EnrichmentWorkItemModel.work_id.not_in(skipped)
+
+
+def _pending_claim_order(
+    jump_id: int | None,
+    eligible_rank: Any,
+    trigger_rank: Any,
+    *,
+    oldest_remaining: bool,
+) -> tuple[Any, ...]:
+    if jump_id is not None:
+        jump_rank = case((EnrichmentWorkItemModel.work_id == jump_id, 0), else_=1)
+        return (
+            jump_rank.asc(),
+            eligible_rank.asc(),
+            trigger_rank.asc(),
+            EnrichmentWorkItemModel.enqueued_at.asc(),
+        )
+    if oldest_remaining:
+        return (EnrichmentWorkItemModel.enqueued_at.asc(),)
+    return (
+        eligible_rank.asc(),
+        trigger_rank.asc(),
+        EnrichmentWorkItemModel.enqueued_at.asc(),
+    )
 
 
 @dataclass
@@ -903,6 +961,38 @@ class TradeArchiveRepository:
         )
         return rows_affected(result)
 
+    async def requeue_unrepaired_with_market(self, *, cutover: datetime, limit: int) -> int:
+        """Return mapped unrepaired rows to ``not_attempted`` once a market exists."""
+        pending = (
+            select(TradeModel.trade_ts, TradeModel.observation_id)
+            .where(TradeModel.observed_at >= cutover)
+            .where(TradeModel.outcome_repair_status == "unrepaired")
+            .where(
+                select(MarketVersionModel.condition_id)
+                .where(MarketVersionModel.condition_id == TradeModel.condition_id)
+                .exists()
+            )
+            .order_by(TradeModel.observed_at.asc())
+            .limit(limit)
+        )
+        rows = list((await self.session.execute(pending)).all())
+        if not rows:
+            return 0
+        updated = 0
+        for trade_ts, observation_id in rows:
+            updated += await self._mark_repair_pending(trade_ts, observation_id)
+        return updated
+
+    async def _mark_repair_pending(self, trade_ts: datetime, observation_id: str) -> int:
+        result = await self.session.execute(
+            update(TradeModel)
+            .where(TradeModel.trade_ts == trade_ts)
+            .where(TradeModel.observation_id == observation_id)
+            .where(TradeModel.outcome_repair_status == "unrepaired")
+            .values(outcome_repair_status="not_attempted")
+        )
+        return rows_affected(result)
+
     async def count_outcome_repair_kpi(
         self,
         *,
@@ -919,11 +1009,13 @@ class TradeArchiveRepository:
         thin = _thin_api_outcome_clause()
         base = and_(TradeModel.observed_at >= window_start, thin)
         thin_total = await self._count_trades(base)
+        market_ready = exists().where(MarketVersionModel.condition_id == TradeModel.condition_id)
         past_lag = await self._count_trades(
             and_(
                 base,
                 TradeModel.outcome_repair_status == "not_attempted",
                 TradeModel.observed_at <= lag_deadline,
+                market_ready,
             )
         )
         unrepaired = await self._count_trades(
@@ -1006,6 +1098,14 @@ class MarketsRepository:
             stmt.order_by(MarketVersionModel.known_at.desc()).limit(1)
         )
         return result.scalar_one_or_none()
+
+    async def versions_oldest_first(self, condition_id: str) -> list[MarketVersionModel]:
+        result = await self.session.execute(
+            select(MarketVersionModel)
+            .where(MarketVersionModel.condition_id == condition_id)
+            .order_by(MarketVersionModel.known_at.asc())
+        )
+        return list(result.scalars().all())
 
     async def latest_at_or_before(
         self,
@@ -1266,6 +1366,40 @@ class FeaturingEnrichmentRepository:
             enqueued_at=enqueued_at,
         )
 
+    async def has_budget_work(
+        self,
+        observation_id: str,
+        trade_ts: datetime,
+        enrichment_budget_version: str,
+    ) -> bool:
+        result = await self.session.execute(
+            select(EnrichmentWorkItemModel.work_id)
+            .where(EnrichmentWorkItemModel.observation_id == observation_id)
+            .where(EnrichmentWorkItemModel.trade_ts == trade_ts)
+            .where(EnrichmentWorkItemModel.enrichment_budget_version == enrichment_budget_version)
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def has_terminal_work(self, observation_id: str, trade_ts: datetime) -> bool:
+        result = await self.session.execute(
+            select(EnrichmentWorkItemModel.work_id)
+            .where(EnrichmentWorkItemModel.observation_id == observation_id)
+            .where(EnrichmentWorkItemModel.trade_ts == trade_ts)
+            .where(EnrichmentWorkItemModel.status.in_(("completed", "abandoned")))
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def has_trade_features(self, observation_id: str, trade_ts: datetime) -> bool:
+        result = await self.session.execute(
+            select(TradeFeaturesModel.observation_id)
+            .where(TradeFeaturesModel.observation_id == observation_id)
+            .where(TradeFeaturesModel.trade_ts == trade_ts)
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
+
     async def _find_work(
         self,
         observation_id: str,
@@ -1283,15 +1417,116 @@ class FeaturingEnrichmentRepository:
         )
         return result.scalar_one_or_none()
 
-    async def claim_next_pending(self, *, now: datetime) -> EnrichmentWorkItemModel | None:
+    async def claim_next_pending(
+        self,
+        *,
+        now: datetime,
+        concurrency: int = DEFAULT_ENRICHMENT_CONCURRENCY,
+    ) -> EnrichmentWorkItemModel | None:
         """Claim next pending work, preferring eligible insert_time over control/backfill."""
-        model = await self._select_next_pending_work()
-        if model is None:
+        skipped: set[int] = set()
+        while True:
+            model = await self._next_claim_candidate(
+                now=now,
+                concurrency=concurrency,
+                skipped=frozenset(skipped),
+            )
+            if model is None:
+                return None
+            if await self.same_tx_claim_allowed(model):
+                model.status = "running"
+                model.started_at = now
+                await self.session.flush()
+                return model
+            skipped.add(int(model.work_id))
+
+    async def _next_claim_candidate(
+        self,
+        *,
+        now: datetime,
+        concurrency: int,
+        skipped: frozenset[int],
+    ) -> EnrichmentWorkItemModel | None:
+        model = await self._reserved_lower_rank_work(concurrency, skipped=skipped)
+        if model is not None:
+            return model
+        return await self._select_next_pending_work(now=now, skipped=skipped)
+
+    async def same_tx_claim_allowed(self, work: EnrichmentWorkItemModel) -> bool:
+        transaction_hash = await self._work_transaction_hash(work)
+        if transaction_hash is None:
+            return True
+        await self._lock_same_tx_claim_anchor(transaction_hash)
+        return not await self._same_tx_running(transaction_hash, exclude_work_id=int(work.work_id))
+
+    async def _work_transaction_hash(self, work: EnrichmentWorkItemModel) -> str | None:
+        result = await self.session.execute(
+            select(TradeModel.transaction_hash)
+            .where(TradeModel.observation_id == work.observation_id)
+            .where(TradeModel.trade_ts == work.trade_ts)
+            .limit(1)
+        )
+        value = result.scalar_one_or_none()
+        if not isinstance(value, str) or not value:
             return None
-        model.status = "running"
-        model.started_at = now
+        return value
+
+    async def _lock_same_tx_claim_anchor(self, transaction_hash: str) -> None:
+        # Do not lock trade rows here. Claim already holds the pending work-item
+        # lock; pair-assist later locks trades and then completes that work item.
+        # A trade-row lock during claim inverts that order and deadlocks.
+        if self.session.get_bind().dialect.name != "postgresql":
+            return
+        await self.session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:tx_hash))"),
+            {"tx_hash": transaction_hash},
+        )
+
+    async def _same_tx_running(self, transaction_hash: str, *, exclude_work_id: int) -> bool:
+        result = await self.session.execute(
+            select(EnrichmentWorkItemModel.work_id)
+            .join(
+                TradeModel,
+                and_(
+                    TradeModel.observation_id == EnrichmentWorkItemModel.observation_id,
+                    TradeModel.trade_ts == EnrichmentWorkItemModel.trade_ts,
+                ),
+            )
+            .where(EnrichmentWorkItemModel.status == "running")
+            .where(EnrichmentWorkItemModel.work_id != exclude_work_id)
+            .where(TradeModel.transaction_hash == transaction_hash)
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def requeue_stale_running(self, *, cutoff: datetime) -> int:
+        """Return abandoned running claims to pending after a crash or wall timeout."""
+        result = await self.session.execute(
+            update(EnrichmentWorkItemModel)
+            .where(EnrichmentWorkItemModel.status == "running")
+            .where(
+                or_(
+                    EnrichmentWorkItemModel.started_at.is_(None),
+                    EnrichmentWorkItemModel.started_at <= cutoff,
+                )
+            )
+            .values(status="pending", started_at=None)
+        )
+        if not isinstance(result, CursorResult):
+            raise TypeError("DML result is not a cursor result")
+        return int(result.rowcount or 0)
+
+    async def release_running_work(self, work_id: int) -> None:
+        """Return one claimed item to pending after a failed enrichment attempt."""
+        result = await self.session.execute(
+            select(EnrichmentWorkItemModel).where(EnrichmentWorkItemModel.work_id == work_id)
+        )
+        model = result.scalar_one_or_none()
+        if model is None or model.status != "running":
+            return
+        model.status = "pending"
+        model.started_at = None
         await self.session.flush()
-        return model
 
     async def count_pending_insert_time(self) -> int:
         """Count pending insert_time work (live featuring lag pressure)."""
@@ -1303,8 +1538,14 @@ class FeaturingEnrichmentRepository:
         )
         return int(result.scalar_one())
 
-    async def _select_next_pending_work(self) -> EnrichmentWorkItemModel | None:
+    async def _select_next_pending_work(
+        self, *, now: datetime, skipped: frozenset[int]
+    ) -> EnrichmentWorkItemModel | None:
         # Eligible live inserts before control samples and hot-window backfill (S-023).
+        # One overdue lower-rank item may jump only while eligible insert-time work is pending
+        # and no lower-rank claim started inside the starvation window.
+        jump_id = await self._starvation_jump_id(now)
+        eligible_pending = await self._has_pending_eligible_insert()
         eligible_rank = case(
             (TradeModel.featuring_reason == "eligible", 0),
             else_=1,
@@ -1327,13 +1568,20 @@ class FeaturingEnrichmentRepository:
                 ),
             )
             .where(EnrichmentWorkItemModel.status == "pending")
+            .where(~_same_tx_running_exists())
             .order_by(
-                eligible_rank.asc(),
-                trigger_rank.asc(),
-                EnrichmentWorkItemModel.enqueued_at.asc(),
+                *_pending_claim_order(
+                    jump_id,
+                    eligible_rank,
+                    trigger_rank,
+                    oldest_remaining=not eligible_pending,
+                )
             )
             .limit(1)
         )
+        skipped_filter = _unskipped_work(skipped)
+        if skipped_filter is not None:
+            stmt = stmt.where(skipped_filter)
         # Parallel enrichment workers need SKIP LOCKED so two sessions do not claim
         # the same pending row. SQLite unit fakes omit row locks.
         bind = self.session.get_bind()
@@ -1341,6 +1589,128 @@ class FeaturingEnrichmentRepository:
             stmt = stmt.with_for_update(of=EnrichmentWorkItemModel, skip_locked=True)
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
+
+    async def _reserved_lower_rank_work(
+        self, concurrency: int, *, skipped: frozenset[int]
+    ) -> EnrichmentWorkItemModel | None:
+        if concurrency < 2:
+            return None
+        if not await self._has_pending_eligible_insert():
+            return None
+        if await self._running_eligible_insert_count() < concurrency - 1:
+            return None
+        return await self._select_pending_lower_rank(skipped=skipped)
+
+    async def _running_eligible_insert_count(self) -> int:
+        result = await self.session.execute(
+            select(func.count())
+            .select_from(EnrichmentWorkItemModel)
+            .join(
+                TradeModel,
+                and_(
+                    TradeModel.observation_id == EnrichmentWorkItemModel.observation_id,
+                    TradeModel.trade_ts == EnrichmentWorkItemModel.trade_ts,
+                ),
+            )
+            .where(EnrichmentWorkItemModel.status == "running")
+            .where(EnrichmentWorkItemModel.trigger == "insert_time")
+            .where(TradeModel.featuring_reason == "eligible")
+        )
+        return int(result.scalar_one())
+
+    async def _select_pending_lower_rank(
+        self, *, skipped: frozenset[int]
+    ) -> EnrichmentWorkItemModel | None:
+        # Heavy hydrate upgrades occupy a worker for about two minutes. While
+        # eligible insert-time work is behind, the reserved slot prefers cheaper
+        # catch-up so insert drain keeps the rest of the pool.
+        trigger_rank = case(
+            (EnrichmentWorkItemModel.trigger == "retry", 0),
+            (EnrichmentWorkItemModel.trigger == "classifier_control", 1),
+            (EnrichmentWorkItemModel.trigger == "regime_upgrade", 2),
+            (EnrichmentWorkItemModel.trigger == "hydrate_upgrade", 3),
+            else_=4,
+        )
+        stmt = (
+            select(EnrichmentWorkItemModel)
+            .outerjoin(
+                TradeModel,
+                and_(
+                    TradeModel.observation_id == EnrichmentWorkItemModel.observation_id,
+                    TradeModel.trade_ts == EnrichmentWorkItemModel.trade_ts,
+                ),
+            )
+            .where(EnrichmentWorkItemModel.status == "pending")
+            .where(EnrichmentWorkItemModel.trigger != "insert_time")
+            .where(~_same_tx_running_exists())
+            .order_by(trigger_rank.asc(), EnrichmentWorkItemModel.enqueued_at.asc())
+            .limit(1)
+        )
+        skipped_filter = _unskipped_work(skipped)
+        if skipped_filter is not None:
+            stmt = stmt.where(skipped_filter)
+        bind = self.session.get_bind()
+        if bind.dialect.name == "postgresql":
+            stmt = stmt.with_for_update(of=EnrichmentWorkItemModel, skip_locked=True)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def _starvation_jump_id(self, now: datetime) -> int | None:
+        if not await self._has_pending_eligible_insert():
+            return None
+        overdue_id = await self._oldest_overdue_lower_rank_id(now)
+        if overdue_id is None:
+            return None
+        if await self._lower_rank_started_since(_starvation_cutoff(now)):
+            return None
+        return overdue_id
+
+    async def _has_pending_eligible_insert(self) -> bool:
+        result = await self.session.execute(
+            select(EnrichmentWorkItemModel.work_id)
+            .join(
+                TradeModel,
+                and_(
+                    TradeModel.observation_id == EnrichmentWorkItemModel.observation_id,
+                    TradeModel.trade_ts == EnrichmentWorkItemModel.trade_ts,
+                ),
+            )
+            .where(EnrichmentWorkItemModel.status == "pending")
+            .where(EnrichmentWorkItemModel.trigger == "insert_time")
+            .where(TradeModel.featuring_reason == "eligible")
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def _oldest_overdue_lower_rank_id(self, now: datetime) -> int | None:
+        result = await self.session.execute(
+            select(EnrichmentWorkItemModel.work_id)
+            .outerjoin(
+                TradeModel,
+                and_(
+                    TradeModel.observation_id == EnrichmentWorkItemModel.observation_id,
+                    TradeModel.trade_ts == EnrichmentWorkItemModel.trade_ts,
+                ),
+            )
+            .where(EnrichmentWorkItemModel.status == "pending")
+            .where(EnrichmentWorkItemModel.trigger != "insert_time")
+            .where(EnrichmentWorkItemModel.enqueued_at <= _starvation_cutoff(now))
+            .where(~_same_tx_running_exists())
+            .order_by(EnrichmentWorkItemModel.enqueued_at.asc())
+            .limit(1)
+        )
+        value = result.scalar_one_or_none()
+        return int(value) if value is not None else None
+
+    async def _lower_rank_started_since(self, cutoff: datetime) -> bool:
+        result = await self.session.execute(
+            select(EnrichmentWorkItemModel.work_id)
+            .where(EnrichmentWorkItemModel.trigger != "insert_time")
+            .where(EnrichmentWorkItemModel.started_at.is_not(None))
+            .where(EnrichmentWorkItemModel.started_at >= cutoff)
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
 
     async def complete_work(self, work_id: int, *, finished_at: datetime) -> None:
         await self._set_work_terminal(work_id, status="completed", finished_at=finished_at)
