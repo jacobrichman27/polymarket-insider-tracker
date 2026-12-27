@@ -71,6 +71,24 @@ tape. Do not re-enrich or rematerialize them for this repair. This
 follow-up does not close G-051. Evidence
 [`specs/audit/hydrate-covering-wallet-reuse-20261227.md`](../specs/audit/hydrate-covering-wallet-reuse-20261227.md).
 
+**2026-12-27 hydrate covering-horizon dive:** only a completed hit writes
+`event_horizon_at`. A covering wallet row with a null horizon is not proof
+that hydrate history stops at this fill. `last_trade_ts` is the newest
+trade seen in a truncated walk, not that stop. Do not treat a stored
+covering `partial`, `pending`, `failed`, or `miss` with a null horizon as
+the covering hit for that fill. G-069 owns the producer and join repair.
+This follow-up does not close G-051. Evidence
+[`specs/audit/hydrate-covering-horizon-20261227.md`](../specs/audit/hydrate-covering-horizon-20261227.md).
+
+**2026-12-27 funding covering dive:** missing deposit clocks make
+`funding_covers_fill` cover every fill. A covering funding row with no
+`last_deposit_at`, `first_funded_at`, or `last_funded_block` is not proof
+that deposits stop at this fill. Do not treat a stored covering `miss`,
+`pending`, or truncated inbound-0 `partial` as a covering hit. G-070 owns
+the producer and join repair. This follow-up does not close G-051.
+Evidence
+[`specs/audit/funding-covering-clocks-20261227.md`](../specs/audit/funding-covering-clocks-20261227.md).
+
 ## Warehouses and pins
 
 Name the warehouse, pin, cohort, and sampling rule on every study.
@@ -284,6 +302,20 @@ repair. Primary study waits on continuous collection. Do not treat a
 stored trade `partial` or `skipped_budget` stamp as proof that no covering
 hit wallet exists.
 
+A covering wallet row proves that hydrate history stops at this fill only
+when `event_horizon_at` is set and `<= trade_ts`. A null horizon, a
+truncated `last_trade_ts`, or a stub pending payload is not that proof.
+Until G-069 repairs the producer and join, do not treat the current
+covering-wallet lookup as honest coverage. Do not rematerialize scratch
+from the stored covering join.
+
+A covering funding row proves that deposits stop at this fill only when
+the last deposit clock or `last_funded_block` is present and stops at the
+fill. Missing clocks, a truncated inbound-0 partial, or a stub pending
+payload is not that proof. Until G-070 repairs the producer and join, do
+not treat the current covering-funding lookup as honest coverage. Do not
+rematerialize scratch from the stored covering join.
+
 Fully-enriched identity is separate from that funding-payload bind. Attach
 `owner_address`, `wallet_type`, and `wallet_created_at` from the latest
 `proxy_funding` row even when funding status disagrees, the miss schema is
@@ -329,6 +361,8 @@ Every primary featured study reports, and does not silently pool:
 | Stored `counterparty_wallets` | Pair-assist overwrite makes current lists same-tx co-participants, not fill counterparties |
 | Stored `fee_usdc` | Same-token taker fees still follow the pre-repair maker-order log until receipts are re-decoded |
 | Hydrate status on the chosen snapshot | Live and fully-enriched snapshots disagree; stored soak stamps can still disagree with a covering hit wallet on development test tape |
+| Covering wallet `event_horizon_at` | Only a completed hit stores the walk horizon. A null horizon is not proof that history stops at the fill |
+| Covering funding deposit clocks | Miss, pending, truncated empty partial, and many older hits store no clocks. Missing clocks are not proof that deposits stop at the fill |
 | `trades.neg_risk` | Writer stores null; join as-of Gamma `negRisk` until G-067 |
 | Combo as-of market presence | Most soak combo fills have no market at `known_at <= trade_ts` |
 | Funding exactness / owner fill | Exact first-funding and owner stay empty until the deferred Dune populate |
@@ -382,8 +416,8 @@ Fill facts on `trades` remain usable immediately.
 
 - It does not repair producers, rematerialize scratch, or catch up live
   `polymarket_tracker`.
-- It does not close G-047–G-052, G-065, G-067, or G-068. G-058 decisions
-  are recorded above and in the 2026-12-24 evidence note.
+- It does not close G-047–G-052, G-065, G-067, G-068, G-069, or G-070. G-058
+  decisions are recorded above and in the 2026-12-24 evidence note.
 - Owner review 2026-12-27 accepted soak28 and the join dive as a
   development quality check with labeled joins. That review does not
   close G-047–G-052.
