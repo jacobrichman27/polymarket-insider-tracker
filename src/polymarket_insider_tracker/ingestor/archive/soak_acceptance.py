@@ -46,7 +46,11 @@ def probe_funding_logs_provider(
     primary = env.get("POLYGON_RPC_URL", "")
     if not primary:
         return {"ok": False, "host": None, "error": "POLYGON_RPC_URL unset"}
-    url = select_funding_logs_rpc_url(primary, env.get("POLYGON_FALLBACK_RPC_URL") or None)
+    url = select_funding_logs_rpc_url(
+        primary,
+        env.get("POLYGON_FALLBACK_RPC_URL") or None,
+        dedicated=env.get("ARCHIVE_FUNDING_LOGS_RPC_URL", "").strip() or None,
+    )
     host = urlsplit(url).hostname
     try:
         if client is not None:

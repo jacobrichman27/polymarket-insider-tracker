@@ -149,8 +149,10 @@ async def test_same_proxy_reuses_funding_and_hydrate_status() -> None:
                 first_funding_exact=False,
                 payload={
                     "writer": "transfer_logs",
-                    "writer_schema": "transfer_logs_v3",
-                    "inbound_count": 0,
+                    "writer_schema": "transfer_logs_v4",
+                    "inbound_count": 1,
+                    "first_funder": "0xfunder",
+                    "last_deposit_at": ts.isoformat(),
                     "truncated": False,
                     "pruned": False,
                     "genesis_bound": None,
@@ -686,7 +688,7 @@ async def test_funding_reuses_latest_dim_miss_not_sibling_hit() -> None:
                 first_funding_exact=None,
                 payload={
                     "writer": "transfer_logs",
-                    "writer_schema": "transfer_logs_v3",
+                    "writer_schema": "transfer_logs_v4",
                     "inbound_count": 0,
                     "truncated": False,
                     "pruned": False,
@@ -696,6 +698,7 @@ async def test_funding_reuses_latest_dim_miss_not_sibling_hit() -> None:
                     "creation_in_window": False,
                     "creation_reason": "no_code_at_head",
                     "exactness_reason": "missing_wallet_created_at",
+                    "scan_horizon_at": ts.isoformat(),
                 },
             )
         )
@@ -757,10 +760,11 @@ async def test_protocol_funder_blocks_sibling_funding_reuse() -> None:
                 first_funding_exact=False,
                 payload={
                     "writer": "transfer_logs",
-                    "writer_schema": "transfer_logs_v3",
+                    "writer_schema": "transfer_logs_v4",
                     "inbound_count": 1,
                     "first_funder": funder,
                     "last_funder": funder,
+                    "last_deposit_at": ts.isoformat(),
                     "truncated": False,
                     "pruned": False,
                     "exactness_reason": "missing_wallet_created_at",

@@ -773,9 +773,10 @@ class TestSettings:
         assert settings.archive.collect_priority is False
         assert settings.archive.collect_priority_effectively_enabled is False
         assert settings.archive.featuring_config_version == "b.v3"
-        assert settings.archive.enrichment_budget_version == "b.v1"
+        assert settings.archive.enrichment_budget_version == "b.v3"
+        assert settings.archive.enrichment_rpc_cap == 64
         assert settings.archive.fingerprint_version == "b.v2"
-        assert settings.archive.feature_version == "b.v29"
+        assert settings.archive.feature_version == "b.v30"
         assert settings.archive.signed_flow_publish_feature_version == ""
         assert settings.archive.enrichment_concurrency == 8
 

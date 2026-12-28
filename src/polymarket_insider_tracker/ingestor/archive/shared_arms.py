@@ -24,7 +24,12 @@ from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import (
 )
 from polymarket_insider_tracker.storage.models import TradeModel
 
-__all__ = ["apply_tape_pair_assist", "load_shared_arm_reuse", "lock_same_tx_trades"]
+__all__ = [
+    "apply_tape_pair_assist",
+    "load_shared_arm_reuse",
+    "lock_same_tx_trades",
+    "refresh_funding_reuse",
+]
 
 # Do not reuse ``pending``: stub pending must be upgradeable when real runners land.
 _FUNDING_REUSE = frozenset({"ok", "partial", "miss", "hit", "failed", "skipped_budget"})
@@ -49,10 +54,18 @@ async def load_shared_arm_reuse(
     return reuse
 
 
+async def refresh_funding_reuse(
+    session: AsyncSession, trade: TradeModel, reuse: dict[str, str]
+) -> None:
+    """Recompute funding reuse once receipt decoding has supplied the fill's block."""
+    reuse.pop("funding", None)
+    await _maybe_reuse_funding_from_dim(session, trade, reuse)
+
+
 async def _maybe_reuse_funding_from_dim(
     session: AsyncSession, trade: TradeModel, reuse: dict[str, str]
 ) -> None:
-    """Stamp funding from the latest reusable proxy_funding row (authoritative)."""
+    """Stamp funding from the best covering reusable proxy_funding row (authoritative)."""
     row = await funding_as_of_trade(session, trade)
     if row is None or not funding_payload_current(row.payload):
         return

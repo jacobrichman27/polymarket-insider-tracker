@@ -54,8 +54,8 @@ start at $3,000. Stratify `featuring_config_version` and notional. Evidence
 **2026-12-27 soak28 join dive:** soak28 finished snapshots on
 `featuring_audit_scratch` / `b.v26` / `b.v3` / $2,000. Keep `live_as_of`
 frozen. Research wallet claims use `fully_enriched` and the covering
-hydrate/funding status. Do not read `trades.neg_risk` while that column
-stays null; join as-of Gamma `negRisk`. Do not read
+hydrate/funding status. Do not read stored `trades.neg_risk` written before the `b.v30` copy; join
+as-of Gamma `negRisk` for those older rows. Do not read
 `trades.info_knowability_regime`. Combo rows without a `markets` row at
 `known_at <= trade_ts` stay out of primary market-context studies. Do not
 fill that hole from a later snapshot. Eligible fills with no
@@ -128,6 +128,20 @@ the producer and join repair. This follow-up does not close G-051.
 Evidence
 [`specs/audit/funding-covering-clocks-20261227.md`](../specs/audit/funding-covering-clocks-20261227.md).
 
+**2026-12-28 funding-scan and covering-join repair:** under `b.v30`, the
+wallet join picks the closest covering hit, else the closest covering row.
+Funding scans end at the fill block and record `scan_horizon_at`,
+`covered_to_block`, `lookback_blocks`, and any `scan_failure`. Funding
+coverage needs proof that deposits stop at the fill, and a covering hit
+outranks a later empty scan. Newly stamped fills copy as-of Gamma `negRisk`
+onto `trades.neg_risk`. The default RPC cap is 64 under enrichment budget
+`b.v3`, and the 250,000-block soak lookback uses 128 under `b.v4`. Do not
+rematerialize scratch from this change.
+G-072, G-076, G-070, G-067, G-055, and the G-054 monitor-queue filter stay
+Open until newly enriched fills prove them. Evidence [`specs/audit/funding-scan-covering-join-repair-20261228.md`](../specs/audit/funding-scan-covering-join-repair-20261228.md).
+Soak30 ran on the uncommitted `b.v30` tree; owner review of that soak waits
+until this product update is on `main`.
+
 ## Warehouses and pins
 
 Name the warehouse, pin, cohort, and sampling rule on every study.
@@ -142,7 +156,7 @@ Do not treat a live query as scratch evidence, or the reverse.
 A primary study pins **one** `feature_version` and **one**
 `order_as_of_contract`. Mixed pins are unreproducible. As of 2026-12-28,
 scratch `trade_features` still stores mixed `b.v1`–`b.v28` while featured code
-is `b.v29`. Soak28 finished snapshots are `b.v26`; soak29 snapshots are
+is `b.v30`. Soak28 finished snapshots are `b.v26`; soak29 snapshots are
 `b.v28`. Rematerialize is G-059,
 after the deferred Dune populate. G-058 is decided.
 
@@ -222,9 +236,11 @@ the tape id. Do not treat a series-level twin `private_edge_possible` as
 the truncated-id regime when the truncated title is a title-rule total,
 exact score, or in-event market.
 
-`trades.neg_risk` is a preferred durable copy, but the archive writer stores
-null. Until G-067 copies as-of Gamma `negRisk`, research reads Gamma, not
-the trade column. On soak28 eligible as-of markets Gamma `negRisk` was
+`trades.neg_risk` is a preferred durable copy. From `b.v30`, featuring
+copies boolean as-of Gamma `negRisk` onto newly stamped fills. Rows stored
+before that copy, fills with no as-of market, and combo payloads without
+`negRisk` stay null. For older rows research reads Gamma, not the trade
+column. On soak28 eligible as-of markets Gamma `negRisk` was
 present on all 543 rows.
 
 `featuring_reason` is not a knowability join:
@@ -375,22 +391,30 @@ keep null horizons, so the stored covering join is not proof of the
 repair. Do not rematerialize scratch from that stored join. G-069 stays
 Open until newly enriched covering rows prove the write.
 
-Until G-071 and G-072 are repaired, a covering hit whose horizon is before
-the fill describes that earlier horizon, and a closer covering hit may be
-hidden by a later write. Under `b.v29`, wallets too large for the heavy
+Until G-071 is repaired, a covering hit whose horizon is before the fill
+describes that earlier horizon. From `b.v30` the join picks the closest
+covering hit; snapshots written earlier may have used a later write that
+hid a closer hit (G-072). Under `b.v29`, wallets too large for the heavy
 hydrate cap stay `partial`, so the `hit` stratum leans toward smaller
 wallets.
 
 A covering funding row proves that deposits stop at this fill only when
 the last deposit clock or `last_funded_block` is present and stops at the
 fill. Missing clocks, a truncated inbound-0 partial, or a stub pending
-payload is not that proof. Until G-070 repairs the producer and join, do
-not treat the current covering-funding lookup as honest coverage. Do not
-rematerialize scratch from the stored covering join. Until G-073 is
-repaired, a reused funding hit keeps the last deposit from its earlier
-scan. Until G-076 is repaired, funding rows written during the outage that
-began 2026-12-25 are not funding evidence. Until G-077 is repaired,
-current `lifetime_realized_pnl`, `lifetime_roi`, `lifetime_wins`,
+payload is not that proof. From `b.v30` the covering-funding lookup
+requires that proof, and an empty complete scan covers only fills at or
+after its `scan_horizon_at`. Snapshots written before `b.v30` used the
+older lookup. Do not rematerialize scratch from the stored covering join.
+Until G-073 is repaired, a reused funding hit keeps the last deposit from
+its earlier scan. Funding rows written during the outage that began
+2026-12-25 are not funding evidence (G-076). Before `transfer_logs_v4`, a
+funding `miss` means only that no external USDC.e or native USDC arrived
+in the lookback; sampled wallets were funded in pUSD (G-055). From
+`transfer_logs_v4`, pUSD is scanned and protocol activity is separated
+using each deposit's transaction. `router_or_deposit` funding keeps its
+timing and amount but is excluded from funder clusters. A curated Dune
+first fund with no `funding_route` can still be clustered. Until G-077 is
+repaired, current `lifetime_realized_pnl`, `lifetime_roi`, `lifetime_wins`,
 `lifetime_resolved_bets`, `lifetime_expected_wins`, and
 `lifetime_skill_pvalue` remain the closed-only producer and are not the
 fill-time resolved set. Monitor `funding_transfers` rows are not funding
@@ -444,12 +468,14 @@ Every primary featured study reports, and does not silently pool:
 | Stored `fee_usdc` | Same-token taker fees still follow the pre-repair maker-order log until receipts are re-decoded |
 | Hydrate status on the chosen snapshot | Live and fully-enriched snapshots disagree; stored soak stamps can still disagree with a covering hit wallet on development test tape |
 | Covering wallet `event_horizon_at` | Newly enriched completed walks store the walked fill horizon. Stored null-horizon rows are not proof that history stops at the fill |
-| Reused earlier hydrate summary | A covering hit from an earlier horizon omits later fills (G-071 / G-072) |
+| Reused earlier hydrate summary | A covering hit from an earlier horizon omits later fills (G-071); before `b.v30` a closer hit could be hidden (G-072) |
 | Closed-only lifetime profit | Current stored lifetime profit, wins, resolved counts, skill, and ROI still omit still-held resolved positions. Owner chose the fill-time resolved set, including those rows (G-077) |
-| Funding scan outage | Funding rows since 2026-12-25 are truncated partials from a failed provider (G-076) |
+| Funding scan outage | Funding rows from 2026-12-25 until the `b.v30` repair are truncated partials from a failed provider (G-076) |
 | Monitor `funding_transfers` | Collection-time clocks, raw amounts, `USDC`-only labels, no pUSD, 80k lookback, and no traced-wallet key (G-078) |
+| Unscanned pUSD | Funding misses before `transfer_logs_v4` do not rule out pUSD funding (G-055) |
+| Routed funding | `router_or_deposit` funders are bridge or deposit services and are not clustered |
 | Covering funding deposit clocks | Miss, pending, truncated empty partial, and many older hits store no clocks. Missing clocks are not proof that deposits stop at the fill |
-| `trades.neg_risk` | Writer stores null; join as-of Gamma `negRisk` until G-067 |
+| `trades.neg_risk` | Null before `b.v30` and where as-of Gamma has no `negRisk`; join as-of Gamma `negRisk` for older rows |
 | Combo as-of market presence | Most soak combo fills have no market at `known_at <= trade_ts` |
 | Frozen ordinary `unknown` markets | Current-policy reuse never reclassifies an early `unknown` write (G-079). Combo `unknown` stays G-068 |
 | Model-returned vs never-asked `unknown` | Stored confidence means the model was asked. Null confidence can mean the first pass never got a model answer |

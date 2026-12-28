@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 
-__all__ = ["gamma_series_slug"]
+__all__ = ["gamma_neg_risk", "gamma_series_slug"]
+
+
+def gamma_neg_risk(raw: object | None) -> bool | None:
+    """Gamma ``negRisk`` when present as a boolean; combo payloads omit it."""
+    mapping = json_object(raw)
+    value = None if mapping is None else mapping.get("negRisk")
+    return value if isinstance(value, bool) else None
 
 
 def gamma_series_slug(raw: object | None) -> str | None:

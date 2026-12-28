@@ -80,8 +80,8 @@ class EthRpc(Protocol):
         """Contract bytecode at ``account`` for the given block."""
 
     @abstractmethod
-    def get_transaction(self, transaction_hash: HexStr) -> Awaitable[Mapping[str, object]]:
-        """The transaction identified by ``transaction_hash``."""
+    def get_transaction_receipt(self, transaction_hash: HexStr) -> Awaitable[Mapping[str, object]]:
+        """The receipt of the transaction identified by ``transaction_hash``."""
 
     # web3 overloads ``contract`` and resolves ``functions`` dynamically, so no structural proxy
     # type matches every overload; the result is ``object`` and ``erc20_balance_of`` — the only

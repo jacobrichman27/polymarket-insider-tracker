@@ -22,10 +22,11 @@ from polymarket_insider_tracker.constants import (
     REGIME_PRIVATE_SETTLEMENT_LEGACY,
     REGIME_UNKNOWN,
 )
+from polymarket_insider_tracker.ingestor.archive.gamma_market_fields import gamma_neg_risk
 from polymarket_insider_tracker.ingestor.archive.knowability import KNOWABILITY_POLICY_VERSION
 from polymarket_insider_tracker.ingestor.trade_rows import TradeObservation
 from polymarket_insider_tracker.redaction import redact_exception_message
-from polymarket_insider_tracker.storage.models import TradeModel
+from polymarket_insider_tracker.storage.models import MarketVersionModel, TradeModel
 from polymarket_insider_tracker.storage.repos import (
     FeaturingEnrichmentRepository,
     MarketsRepository,
@@ -197,30 +198,31 @@ async def enqueue_after_insert(
     trade_ts = observation.event.timestamp
     notional = observation.event.price * observation.event.size
     async with db_manager.get_async_session() as session:
-        regime = await _regime_at(session, observation.event.market_id, trade_ts)
+        market = await _market_at(session, observation.event.market_id, trade_ts)
+        regime = None if market is None else market.info_knowability_regime
         decision = evaluate_featuring(
             archive=archive,
             regime=regime,
             notional_usdc=notional,
             observation_id=observation.identity,
         )
-        await _persist_decision(session, observation, archive, decision)
+        neg_risk = None if market is None else gamma_neg_risk(market.raw_market_json)
+        await _persist_decision(session, observation, archive, decision, neg_risk=neg_risk)
         await _catch_up_unknown_fill(session, observation, archive, decision, utc_now())
         await session.commit()
         _record_enqueue_metric(decision.eligible, decision.reason)
         return decision
 
 
-async def _regime_at(session: AsyncSession, condition_id: str, trade_ts: datetime) -> str | None:
+async def _market_at(
+    session: AsyncSession, condition_id: str, trade_ts: datetime
+) -> MarketVersionModel | None:
     # Only current policy vocabulary; legacy always_latent/windowed rows stay history.
-    row = await MarketsRepository(session).latest_at_or_before(
+    return await MarketsRepository(session).latest_at_or_before(
         condition_id,
         trade_ts,
         policy_version=KNOWABILITY_POLICY_VERSION,
     )
-    if row is None:
-        return None
-    return row.info_knowability_regime
 
 
 async def _persist_decision(
@@ -228,6 +230,8 @@ async def _persist_decision(
     observation: TradeObservation,
     archive: ArchiveSettings,
     decision: FeaturingDecision,
+    *,
+    neg_risk: bool | None = None,
 ) -> None:
     repo = FeaturingEnrichmentRepository(session)
     trade = await _load_trade(session, observation)
@@ -235,6 +239,7 @@ async def _persist_decision(
         trade.featuring_config_version = decision.featuring_config_version
         trade.featuring_reason = decision.reason
         trade.enrichment_budget_version = archive.enrichment_budget_version
+        _copy_neg_risk(trade, neg_risk)
     if not decision.eligible:
         return
     await repo.enqueue_work(
@@ -244,6 +249,11 @@ async def _persist_decision(
         trigger=decision.trigger,
         enqueued_at=utc_now(),
     )
+
+
+def _copy_neg_risk(trade: TradeModel, neg_risk: bool | None) -> None:
+    if neg_risk is not None:
+        trade.neg_risk = neg_risk
 
 
 async def _load_trade(session: AsyncSession, observation: TradeObservation) -> TradeModel | None:
@@ -383,7 +393,7 @@ async def _maybe_enqueue_backfill(
     if not is_still_hot(trade_ts=trade.trade_ts, now=now, hot_window_days=archive.hot_window_days):
         return 0
     repo = FeaturingEnrichmentRepository(session)
-    if await _already_featured_or_worked(repo, trade, archive):
+    if await _already_featured_or_worked(repo, trade):
         return 0
     created = await repo.enqueue_work(
         observation_id=trade.observation_id,
@@ -512,7 +522,9 @@ async def _stamp_stored_trade(
 ) -> None:
     if trade.featuring_reason is not None:
         return
-    regime = await _regime_at(session, trade.condition_id, trade.trade_ts)
+    market = await _market_at(session, trade.condition_id, trade.trade_ts)
+    regime = None if market is None else market.info_knowability_regime
+    _copy_neg_risk(trade, None if market is None else gamma_neg_risk(market.raw_market_json))
     decision = evaluate_featuring(
         archive=archive,
         regime=regime,
@@ -558,15 +570,9 @@ async def _null_featuring_trades(session: AsyncSession, *, cutoff: datetime) -> 
 
 
 async def _already_featured_or_worked(
-    repo: FeaturingEnrichmentRepository,
-    trade: TradeModel,
-    archive: ArchiveSettings,
+    repo: FeaturingEnrichmentRepository, trade: TradeModel
 ) -> bool:
-    if await repo.has_budget_work(
-        trade.observation_id, trade.trade_ts, archive.enrichment_budget_version
-    ):
-        return True
-    if await repo.has_terminal_work(trade.observation_id, trade.trade_ts):
+    if await repo.has_work(trade.observation_id, trade.trade_ts):
         return True
     return await repo.has_trade_features(trade.observation_id, trade.trade_ts)
 

@@ -151,6 +151,10 @@ INGEST_MONITOR_DROPPED_TOTAL = Counter(
     "polymarket_ingest_monitor_dropped_total",
     "Archive-fan-out monitor jobs dropped because the bounded queue was full",
 )
+INGEST_MONITOR_FILTERED_TOTAL = Counter(
+    "polymarket_ingest_monitor_filtered_total",
+    "Archive-fan-out monitor callbacks handled inline because no detector inspects the trade",
+)
 INGEST_MONITOR_QUEUE_DEPTH = Gauge(
     "polymarket_ingest_monitor_queue_depth",
     "Pending archive-fan-out monitor jobs on the bounded queue",
@@ -300,8 +304,10 @@ class TradePoller:
         abandon_write: AbandonFn | None = None,
         monitor_worker_count: int = DEFAULT_MONITOR_WORKER_COUNT,
         monitor_queue_max: int = DEFAULT_MONITOR_QUEUE_MAX,
+        monitor_skips_detection: Callable[[TradeEvent], bool] | None = None,
     ) -> None:
         self._on_trade = on_trade
+        self._monitor_skips_detection = monitor_skips_detection
         self._archive_write = archive_write
         self._loss_mirror = loss_mirror
         self._abandon_write = abandon_write
@@ -883,10 +889,19 @@ class TradePoller:
         else:
             self._owed_observations[observation.identity] = observation
         # Fan-out contract: credit is archive-only; monitor must not HOL-block the tape.
-        self._enqueue_monitor(observation)
+        await self._schedule_monitor(observation)
         await self._future_consumer.consume(observation)
         self._tallies.processing_lag += max(0.0, self._clock() - started)
         return archived
+
+    async def _schedule_monitor(self, observation: TradeObservation) -> None:
+        """Queue monitor work; trades no detector inspects are counted inline."""
+        skips = self._monitor_skips_detection
+        if skips is None or not skips(observation.event):
+            self._enqueue_monitor(observation)
+            return
+        INGEST_MONITOR_FILTERED_TOTAL.inc()
+        await self._invoke_monitor(observation)
 
     def _ensure_monitor_workers(self) -> None:
         if self._monitor_queue is not None:

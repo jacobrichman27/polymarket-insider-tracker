@@ -1310,27 +1310,12 @@ class FeaturingEnrichmentRepository:
             enqueued_at=enqueued_at,
         )
 
-    async def has_budget_work(
-        self,
-        observation_id: str,
-        trade_ts: datetime,
-        enrichment_budget_version: str,
-    ) -> bool:
+    async def has_work(self, observation_id: str, trade_ts: datetime) -> bool:
+        """True when this fill has work under any budget version or status."""
         result = await self.session.execute(
             select(EnrichmentWorkItemModel.work_id)
             .where(EnrichmentWorkItemModel.observation_id == observation_id)
             .where(EnrichmentWorkItemModel.trade_ts == trade_ts)
-            .where(EnrichmentWorkItemModel.enrichment_budget_version == enrichment_budget_version)
-            .limit(1)
-        )
-        return result.scalar_one_or_none() is not None
-
-    async def has_terminal_work(self, observation_id: str, trade_ts: datetime) -> bool:
-        result = await self.session.execute(
-            select(EnrichmentWorkItemModel.work_id)
-            .where(EnrichmentWorkItemModel.observation_id == observation_id)
-            .where(EnrichmentWorkItemModel.trade_ts == trade_ts)
-            .where(EnrichmentWorkItemModel.status.in_(("completed", "abandoned")))
             .limit(1)
         )
         return result.scalar_one_or_none() is not None

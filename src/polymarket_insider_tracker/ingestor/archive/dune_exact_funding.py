@@ -61,7 +61,8 @@ def _copy_first_fund(
     payload: dict[str, object], prior_payload: dict[str, object]
 ) -> dict[str, object]:
     kept = dict(payload)
-    for key in _FIRST_FUND_KEYS:
+    kept.pop("funding_route", None)
+    for key in (*_FIRST_FUND_KEYS, "funding_route"):
         if key in prior_payload:
             kept[key] = prior_payload[key]
     kept["exactness_reason"] = prior_payload.get("exactness_reason") or DUNE_EXACTNESS_REASON

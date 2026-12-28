@@ -10,6 +10,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
+from polymarket_insider_tracker.ingestor.archive.funding_route import is_routed_funding
 from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.storage.models import ProxyFundingModel
 
@@ -79,7 +80,7 @@ def _latest_by_wallet(
 
 
 def _row_in_cohort(row: ProxyFundingModel, *, want: str, trade_ts: datetime) -> bool:
-    if payload_first_funder(row.payload) != want:
+    if payload_first_funder(row.payload) != want or is_routed_funding(row.payload):
         return False
     return _event_before_trade(row.payload, trade_ts)
 

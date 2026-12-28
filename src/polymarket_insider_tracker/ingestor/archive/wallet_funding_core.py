@@ -22,6 +22,7 @@ from polymarket_insider_tracker.ingestor.archive.core_bias import (
     EXPLAINED_FUNDING_ROUTE_NOT_PRODUCED,
     EXPLAINED_IDENTITY_NOT_PRODUCED,
     EXPLAINED_INEXACT_FUNDING_CLOCK,
+    EXPLAINED_ROUTED_FUNDING,
     EXPLAINED_WALLET_HYDRATE_FAILED,
     EXPLAINED_WALLET_HYDRATE_MISS,
     EXPLAINED_WALLET_HYDRATE_PARTIAL,
@@ -37,6 +38,7 @@ from polymarket_insider_tracker.ingestor.archive.funding_cluster_core import (
     exact_funder_cluster_values,
     exact_market_cluster_values,
 )
+from polymarket_insider_tracker.ingestor.archive.funding_route import is_routed_funding
 from polymarket_insider_tracker.ingestor.archive.funding_sync import is_stub_funding_payload
 from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.ingestor.archive.wallet_hydrate import is_stub_hydrate_payload
@@ -151,8 +153,9 @@ def _core_values(inputs: WalletFundingCoreInputs) -> dict[str, Any]:
     last_deposit_at = _funding_str(funding, "last_deposit_at")
     last_deposit_usdc = _funding_str(funding, "last_deposit_usdc")
     first_funder = _funding_str(funding, "first_funder")
+    cluster_exact = False if is_routed_funding(funding) else inputs.first_funding_exact
     cluster = exact_funder_cluster_values(
-        first_funding_exact=inputs.first_funding_exact,
+        first_funding_exact=cluster_exact,
         first_funder=first_funder,
         subject_wallet=inputs.subject_wallet,
         cohort_wallets=inputs.exact_funder_cohort,
@@ -166,7 +169,7 @@ def _core_values(inputs: WalletFundingCoreInputs) -> dict[str, Any]:
     )
     funder_skill = _funder_skill_map(inputs)
     prior_winner = exact_funded_by_prior_winner(
-        first_funding_exact=inputs.first_funding_exact,
+        first_funding_exact=cluster_exact,
         funder_hydrate_status=inputs.funder_hydrate_status,
         funder_wins=_skill_int(funder_skill, "wins"),
         funder_expected_wins=_skill_float(funder_skill, "expected_wins"),
@@ -433,9 +436,7 @@ def _cluster_gate_status(inputs: WalletFundingCoreInputs, value: object) -> str:
         return FIELD_OK
     if inputs.funding_lookup_status != "hit":
         return _funding_incomplete_reason(inputs.funding_lookup_status)
-    if inputs.first_funding_exact is not True:
-        return EXPLAINED_EXACT_FUNDING_REQUIRED
-    return FIELD_OK
+    return _cluster_link_status(inputs)
 
 
 def _prior_winner_status(inputs: WalletFundingCoreInputs, value: object) -> str:
@@ -443,10 +444,19 @@ def _prior_winner_status(inputs: WalletFundingCoreInputs, value: object) -> str:
         return FIELD_OK
     if inputs.funding_lookup_status != "hit":
         return _funding_incomplete_reason(inputs.funding_lookup_status)
-    if inputs.first_funding_exact is not True:
-        return EXPLAINED_EXACT_FUNDING_REQUIRED
+    link = _cluster_link_status(inputs)
+    if link != FIELD_OK:
+        return link
     if inputs.funder_hydrate_status != "hit":
         return _hydrate_incomplete_reason(inputs.funder_hydrate_status)
+    return FIELD_OK
+
+
+def _cluster_link_status(inputs: WalletFundingCoreInputs) -> str:
+    if inputs.first_funding_exact is not True:
+        return EXPLAINED_EXACT_FUNDING_REQUIRED
+    if is_routed_funding(_funding_map(inputs)):
+        return EXPLAINED_ROUTED_FUNDING
     return FIELD_OK
 
 

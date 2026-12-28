@@ -239,12 +239,6 @@ class TransferLogScanner:
     def chunk_size_blocks(self) -> int:
         return self._chunk_size_blocks
 
-    async def resolve_scan_bounds(
-        self, from_block: int | str, to_block: int | str
-    ) -> tuple[int, int]:
-        """Resolve symbolic bounds the same way a multi-chunk scan does."""
-        return await self._resolve_block_range(from_block, to_block)
-
     async def get_transfer_logs(
         self,
         to_address: str,

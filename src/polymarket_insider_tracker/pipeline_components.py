@@ -200,7 +200,11 @@ async def build_components(
 def build_funding_tracer(settings: Settings, polygon_client: PolygonClient) -> FundingTracer:
     """Send tracer ``eth_getLogs`` to the non-Alchemy funding host when one is configured."""
     primary = settings.polygon.rpc_url
-    logs_url = select_funding_logs_rpc_url(primary, settings.polygon.fallback_rpc_url)
+    logs_url = select_funding_logs_rpc_url(
+        primary,
+        settings.polygon.fallback_rpc_url,
+        dedicated=settings.archive.dedicated_funding_logs_url,
+    )
     if logs_url == primary:
         return FundingTracer(polygon_client)
     host = urlparse(logs_url).hostname or "unknown"
@@ -279,6 +283,7 @@ def _assemble(
         archive_write=archive_write,
         loss_mirror=loss_mirror,
         abandon_write=abandon_write,
+        monitor_skips_detection=monitor_detection_filter(settings, fresh_detector),
     )
 
     return PipelineComponents(
@@ -295,6 +300,20 @@ def _assemble(
         trade_poller=trade_poller,
         polygon_client=polygon_client,
     )
+
+
+def monitor_detection_filter(
+    settings: Settings, fresh_detector: FreshWalletDetector
+) -> Callable[[TradeEvent], bool] | None:
+    """Under collect-priority only the fresh-wallet detector runs, above its floor."""
+    if not settings.archive.collect_priority_effectively_enabled:
+        return None
+    floor = fresh_detector.min_trade_size
+
+    def below_floor(trade: TradeEvent) -> bool:
+        return trade.notional_value < floor
+
+    return below_floor
 
 
 def publish_owed_metrics(

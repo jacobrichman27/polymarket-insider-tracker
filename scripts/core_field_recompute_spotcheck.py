@@ -47,7 +47,8 @@ from polymarket_insider_tracker.ingestor.archive.funding_cluster_query import (
     payload_first_funder,
 )
 from polymarket_insider_tracker.ingestor.archive.hydrate_funding_snapshot import (
-    funding_covers_fill,
+    best_covering_funding,
+    closest_covering_wallet,
 )
 from polymarket_insider_tracker.ingestor.archive.json_payload import json_array, json_object
 from polymarket_insider_tracker.ingestor.archive.market_context_core import (
@@ -81,7 +82,11 @@ from polymarket_insider_tracker.ingestor.archive.wallet_in_market_core import (
     produce_wallet_in_market_core,
 )
 from polymarket_insider_tracker.storage.database_url import normalize_database_url
-from polymarket_insider_tracker.storage.models import ProxyFundingModel
+from polymarket_insider_tracker.storage.models import (
+    ArchiveWalletModel,
+    ProxyFundingModel,
+    TradeModel,
+)
 
 _EVIDENCE = (
     Path(__file__).resolve().parents[1] / "specs" / "010-featured-core-features" / "evidence"
@@ -907,12 +912,11 @@ def _as_same_side(fills: Sequence[WalletInMarketFill]) -> list[SameSideFill]:
     return out
 
 
-_LATEST_WALLET_SELECT = text("""
-    SELECT payload, wallet_hydrate_status, lifetime_is_first_trade
+_COVERING_WALLETS_SELECT = text("""
+    SELECT payload, wallet_hydrate_status, lifetime_is_first_trade, known_at, event_horizon_at
     FROM wallets
     WHERE proxy_wallet = :proxy_wallet
-    ORDER BY known_at DESC
-    LIMIT 1
+      AND event_horizon_at <= :trade_ts
     """)
 
 _WALLET_ASOF_SELECT = text("""
@@ -1023,7 +1027,7 @@ class _ExactFunderCluster:
 
 
 def _bound_wallet_funding_dims(engine: Engine, row: Mapping[str, Any]) -> _BoundWalletFunding:
-    wallet = _latest_wallet_dim(engine, proxy_wallet=str(row["proxy_wallet"]))
+    wallet = _covering_wallet_dim(engine, row)
     funding = _covering_funding_dim(engine, row)
     identity = _latest_funding_dim(engine, str(row["proxy_wallet"]))
     hyd_status = _trade_arm_status(
@@ -1155,10 +1159,19 @@ def _cluster_market_fills_sync(
     return tuple(out)
 
 
-def _latest_wallet_dim(engine: Engine, *, proxy_wallet: str) -> dict[str, Any] | None:
+def _covering_wallet_dim(engine: Engine, row: Mapping[str, Any]) -> dict[str, Any] | None:
+    trade_ts = row.get("trade_ts")
+    if not isinstance(trade_ts, datetime):
+        return None
+    wallet = str(row["proxy_wallet"])
     with engine.connect() as conn:
-        row = conn.execute(_LATEST_WALLET_SELECT, {"proxy_wallet": proxy_wallet}).mappings().first()
-        return dict(row) if row is not None else None
+        found = conn.execute(
+            _COVERING_WALLETS_SELECT, {"proxy_wallet": wallet, "trade_ts": trade_ts}
+        )
+        items = [dict(item) for item in found.mappings().all()]
+    models = [ArchiveWalletModel(proxy_wallet=wallet, **item) for item in items]
+    chosen = closest_covering_wallet(models, TradeModel(trade_ts=trade_ts))
+    return None if chosen is None else items[models.index(chosen)]
 
 
 def _wallet_as_of_dim(
@@ -1184,10 +1197,10 @@ def _covering_funding_dim(engine: Engine, row: Mapping[str, Any]) -> dict[str, A
         return None
     block_number = row.get("block_number")
     block = block_number if isinstance(block_number, int) else None
-    for item in _funding_rows(engine, str(row["proxy_wallet"])):
-        if funding_covers_fill(_funding_model(item), trade_ts=trade_ts, block_number=block):
-            return item
-    return None
+    items = _funding_rows(engine, str(row["proxy_wallet"]))
+    models = [_funding_model(item) for item in items]
+    chosen = best_covering_funding(models, trade_ts=trade_ts, block_number=block)
+    return None if chosen is None else items[models.index(chosen)]
 
 
 def _funding_rows(engine: Engine, proxy_wallet: str) -> list[dict[str, Any]]:

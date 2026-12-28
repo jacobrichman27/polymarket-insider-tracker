@@ -14,6 +14,8 @@ from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 from polymarket_insider_tracker.storage.models import ProxyFundingModel
 
 __all__ = [
+    "FAILURE_COOLDOWN_SECS",
+    "SCAN_HORIZON_KEY",
     "FundingLookupResult",
     "FundingLookupRunner",
     "WRITER_SCHEMA_CURRENT",
@@ -27,7 +29,10 @@ __all__ = [
 
 _STUB_WRITER = "transfer_logs_stub"
 _SUCCESS = frozenset({"hit", "miss", "partial", "ok"})
-WRITER_SCHEMA_CURRENT = "transfer_logs_v3"
+WRITER_SCHEMA_CURRENT = "transfer_logs_v4"
+# Fill time the scan was anchored on.
+SCAN_HORIZON_KEY = "scan_horizon_at"
+FAILURE_COOLDOWN_SECS = 30 * 60
 
 FundingLookupRunner = Callable[[ArmContext], Awaitable["FundingLookupResult"]]
 
@@ -57,18 +62,49 @@ async def run_funding_arm(context: ArmContext) -> str:
     if reused is not None:
         return reused
     if context.fetch_funding is None:
-        await append_proxy_funding(
-            context,
-            status="pending",
-            funding_source=None,
-            first_funding_exact=None,
-            payload={"writer": _STUB_WRITER},
-            prior=latest,
-        )
-        return "pending"
+        return await _pending_stub(context, latest)
+    cooling = _failure_cooldown_status(latest, existing)
+    if cooling is not None:
+        return cooling
     if not context.ledger.can_spend_rpc():
         return "skipped_budget"
     return await _lookup_and_append(context, latest)
+
+
+async def _pending_stub(context: ArmContext, latest: ProxyFundingModel | None) -> str:
+    if latest is not None and _reusable_funding(latest, can_upgrade=False):
+        return latest.funding_lookup_status
+    await append_proxy_funding(
+        context,
+        status="pending",
+        funding_source=None,
+        first_funding_exact=None,
+        payload={"writer": _STUB_WRITER},
+        prior=latest,
+    )
+    return "pending"
+
+
+def _failure_cooldown_status(
+    latest: ProxyFundingModel | None, existing: ProxyFundingModel | None
+) -> str | None:
+    """Hold off a rescan after a recent incomplete scan of this wallet."""
+    if latest is None or not _within_failure_cooldown(latest):
+        return None
+    if _incomplete_partial(latest):
+        return (existing or latest).funding_lookup_status
+    if existing is not None and _creation_only_upgrade(existing):
+        return existing.funding_lookup_status
+    return None
+
+
+def _incomplete_partial(row: ProxyFundingModel) -> bool:
+    return row.funding_lookup_status == "partial" and funding_payload_scan_incomplete(row.payload)
+
+
+def _within_failure_cooldown(row: ProxyFundingModel) -> bool:
+    elapsed = (datetime.now(UTC) - _as_utc(row.known_at)).total_seconds()
+    return elapsed < FAILURE_COOLDOWN_SECS
 
 
 async def _reuse_or_defer_funding(
@@ -86,18 +122,21 @@ async def _reuse_or_defer_funding(
 async def _lookup_and_append(context: ArmContext, existing: ProxyFundingModel | None) -> str:
     assert context.fetch_funding is not None
     result = await context.fetch_funding(context)
-    await append_proxy_funding(
+    payload = dict(result.payload)
+    payload.setdefault(SCAN_HORIZON_KEY, _as_utc(context.trade.trade_ts).isoformat())
+    written = await append_proxy_funding(
         context,
         status=result.status,
         funding_source=result.funding_source,
         first_funding_exact=result.first_funding_exact,
-        payload=result.payload,
+        payload=payload,
         owner_address=result.owner_address,
         wallet_created_at=result.wallet_created_at,
         wallet_type=result.wallet_type,
         prior=existing,
     )
-    return result.status
+    covering = await _covering_funding(context, written)
+    return result.status if covering is None else covering.funding_lookup_status
 
 
 async def append_proxy_funding(
@@ -287,11 +326,10 @@ async def _covering_funding(
 ) -> ProxyFundingModel | None:
     from polymarket_insider_tracker.ingestor.archive.hydrate_funding_snapshot import (
         funding_as_of_trade,
-        funding_covers_trade,
     )
 
-    if latest is not None and funding_covers_trade(latest, context.trade):
-        return latest
+    if latest is None:
+        return None
     return await funding_as_of_trade(context.session, context.trade)
 
 

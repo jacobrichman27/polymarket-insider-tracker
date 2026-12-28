@@ -8,6 +8,8 @@
 
 **Deferred (must stay visible):** Lock canonical Polygon pUSD contract → add to transfer_logs scan → emit `pUSD` label. Plan/tasks MUST keep an explicit todo (FR-009).
 
+**2026-12-28:** the pUSD scan is implemented outside 012 under `transfer_logs_v4`. Evidence [`funding-scan-covering-join-repair-20261228.md`](../audit/funding-scan-covering-join-repair-20261228.md).
+
 Activate every Spec Kit command with:
 
 ```bash

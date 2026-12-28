@@ -97,7 +97,7 @@
 - [x] T017 Run [quickstart.md](./quickstart.md) deterministic pytest commands; fix Complexipy/Ruff/Black on touched files
 - [x] T018 Disposable featuring-audit (or scratch) funding refresh + FE rematerialize; append receipt under [evidence/](./evidence/) proving Useful `ok` + label and **0** `ok`+null (FR-007, SC-001–SC-002)
 - [x] T019 [P] Update G-055 disposition notes in [specs/audit/gap-register.md](../audit/gap-register.md) when USDC.e/native labeling is verified; keep **pUSD scan expansion** explicitly Open/deferred
-- [ ] T020 [P] Deferred follow-on (do **not** implement in 012): lock canonical Polygon pUSD contract → add to `_scan_tokens` → emit `pUSD` — track only in G-055 / README / this checkbox as backlog
+- [x] T020 [P] Deferred follow-on (do **not** implement in 012): lock canonical Polygon pUSD contract → add to `_scan_tokens` → emit `pUSD` — track only in G-055 / README / this checkbox as backlog. 2026-12-28: implemented outside 012 under `transfer_logs_v4` ([`funding-scan-covering-join-repair-20261228.md`](../audit/funding-scan-covering-join-repair-20261228.md)).
 
 ---
 

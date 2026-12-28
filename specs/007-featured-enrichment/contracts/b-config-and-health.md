@@ -10,7 +10,8 @@
 | `ARCHIVE_ENABLED` | false | Unchanged A0 |
 | `ARCHIVE_FEATURING_ENABLED` | false | Requires archive on; starts featuring/enrichment workers |
 | Notional cutoff | 2000 | Versioned with `featuring_config_version` (`b.v3`; was 3000 under `b.v2` and 5000 under `b.v1`) |
-| Enrichment caps | 60s / 8 RPC / 10 pages or 15s | Versioned; revise after ops data |
+| Enrichment caps | 60s / 64 RPC / 10 pages or 15s | Versioned with `enrichment_budget_version` (`b.v3`; was 8 RPC under `b.v1`); revise after ops data |
+| `ARCHIVE_FUNDING_LOGS_RPC_URL` | empty | Dedicated, secret-bearing Polygon RPC for funding log scans; empty derives it from the Polygon RPC settings |
 | Classifier-control rate | 0.0001 | Versioned; bounded (was 0.001) |
 | Version stamps | featuring/enrichment/fingerprint/feature | Bump on definition change |
 

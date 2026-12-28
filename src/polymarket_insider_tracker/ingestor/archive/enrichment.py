@@ -226,8 +226,12 @@ async def _execute_arms(
     *,
     reuse: dict[str, str],
 ) -> dict[str, str]:
+    from polymarket_insider_tracker.ingestor.archive.shared_arms import refresh_funding_reuse
+
     statuses: dict[str, str] = {}
     for arm in ARM_ORDER:
+        if arm == "funding":
+            await refresh_funding_reuse(context.session, context.trade, reuse)
         statuses[arm] = await _execute_one(arm, context, runners, reuse=reuse)
     return statuses
 
