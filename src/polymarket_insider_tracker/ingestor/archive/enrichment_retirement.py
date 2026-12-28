@@ -18,6 +18,7 @@ from polymarket_insider_tracker.ingestor.archive.featuring import (
 )
 from polymarket_insider_tracker.ingestor.archive.hydrate_funding_snapshot import (
     FULLY_ENRICHED,
+    closest_covering_wallet,
     wallet_covers_trade,
 )
 from polymarket_insider_tracker.ingestor.archive.hydrate_upgrades import (
@@ -208,9 +209,9 @@ def _has_resume(row: ArchiveWalletModel) -> bool:
 
 
 def _prior_for(rows: list[ArchiveWalletModel], trade: TradeModel) -> ArchiveWalletModel | None:
-    for row in rows:
-        if wallet_covers_trade(row, trade):
-            return row
+    covering = closest_covering_wallet(rows, trade)
+    if covering is not None:
+        return covering
     return rows[0] if rows else None
 
 

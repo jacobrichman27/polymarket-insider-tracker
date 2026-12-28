@@ -323,7 +323,7 @@ def test_protocol_only_capital_kind_explains_external_nulls() -> None:
             archive_start_at=None,
             funding_payload={
                 "writer": "transfer_logs",
-                "writer_schema": "transfer_logs_v3",
+                "writer_schema": "transfer_logs_v4",
                 "inbound_count": 0,
                 "external_inbound_count": 0,
                 "protocol_inbound_count": 1,
@@ -365,7 +365,7 @@ def test_genesis_meta_and_first_funding_usdc_on_external_hit() -> None:
             archive_start_at=None,
             funding_payload={
                 "writer": "transfer_logs",
-                "writer_schema": "transfer_logs_v3",
+                "writer_schema": "transfer_logs_v4",
                 "inbound_count": 1,
                 "external_inbound_count": 1,
                 "protocol_inbound_count": 0,

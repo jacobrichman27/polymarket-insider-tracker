@@ -261,3 +261,35 @@ async def test_backfill_skips_prior_budget_completion_and_existing_features() ->
     assert count == 0
     assert [row.observation_id for row in work] == ["obs-old"]
     await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_backfill_skips_work_still_pending_under_an_older_budget() -> None:
+    engine, factory, _db = await memory_factory()
+    now = _now()
+    async with factory() as session:
+        trade = tape_row(observation_id="obs-pending", trade_ts=now, size="10000")
+        trade.featuring_reason = "regime_unknown"
+        session.add(trade)
+        await FeaturingEnrichmentRepository(session).enqueue_work(
+            observation_id="obs-pending",
+            trade_ts=now,
+            enrichment_budget_version="b.v2",
+            trigger="regime_upgrade",
+            enqueued_at=now,
+        )
+        await session.commit()
+        current = ArchiveSettings(
+            ARCHIVE_ENABLED=True,
+            ARCHIVE_FEATURING_ENABLED=True,
+            ARCHIVE_ENRICHMENT_BUDGET_VERSION="b.v4",
+        )
+        count = await enqueue_hot_backfill_for_market(
+            session,
+            condition_id="cond-1",
+            new_regime="private_edge_possible",
+            archive=current,
+            now=now,
+        )
+    await engine.dispose()
+    assert count == 0

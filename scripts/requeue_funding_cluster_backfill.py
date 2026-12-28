@@ -320,7 +320,10 @@ async def _drain(engine: AsyncEngine, *, limit: int) -> int:
     fetchers = _DrainFetchers(
         fetch_receipt=build_http_receipt_fetcher(str(settings.polygon.rpc_url)),
         fetch_hydrate_json=build_http_hydrate_fetcher(),
-        fetch_funding=build_transfer_funding_runner(str(settings.polygon.rpc_url)),
+        fetch_funding=build_transfer_funding_runner(
+            str(settings.polygon.rpc_url),
+            logs_rpc_url=settings.archive.dedicated_funding_logs_url,
+        ),
     )
     factory = async_sessionmaker(engine, expire_on_commit=False)
     archive = ArchiveSettings()

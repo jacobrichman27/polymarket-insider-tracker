@@ -21,7 +21,6 @@ from polymarket_insider_tracker.ingestor.archive.funding_transfer import (
     funding_scan_hosts,
     funding_token_label,
     install_polygon_poa_middleware,
-    scan_token,
     timestamp_seconds,
     transfers_to_funding_result,
 )
@@ -30,13 +29,8 @@ from polymarket_insider_tracker.profiler._funding_rpc import (
     USDC_NATIVE,
     TransferLogScanner,
 )
-from tests.fakes import FakeAsyncWeb3, FakeEth, TransferLogIndex
-from tests.profiler.funding_support import (
-    TEST_SOURCE,
-    TEST_WALLET,
-    polygon_client_on,
-    transfer_to,
-)
+from tests.fakes import FakeAsyncWeb3, FakeEth
+from tests.profiler.funding_support import TEST_WALLET
 
 
 def test_creation_search_stays_on_primary_when_logs_move() -> None:
@@ -101,81 +95,6 @@ async def test_code_search_uses_the_creation_host() -> None:
     assert untouched.eth.methods == []
 
 
-def _ledger() -> BudgetLedger:
-    return BudgetLedger(wall_seconds=30, rpc_cap=20, hydrate_pages=1, hydrate_seconds=10)
-
-
-def _log_scanner(logs: TransferLogIndex, *, block_number: int) -> TransferLogScanner:
-    client = polygon_client_on(FakeEth(block_number=block_number, logs=logs))
-    return TransferLogScanner(client, chunk_size_blocks=9_000)
-
-
-async def test_failed_chunk_is_truncated_and_keeps_a_later_transfer() -> None:
-    logs = TransferLogIndex()
-    logs.fail_chunk(1_000_000, RuntimeError("archive rejected"))
-    logs.add_transfer(
-        USDC_BRIDGED,
-        transfer_to(TEST_WALLET, TEST_SOURCE, block_number=1_009_500, seed=4),
-    )
-    scanner = _log_scanner(logs, block_number=1_018_000)
-
-    chunk = await scan_token(scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 1_000_000, 10)
-
-    assert chunk.truncated is True
-    assert chunk.pruned is False
-    assert [row.funder for row in chunk.transfers] == [TEST_SOURCE.lower()]
-
-
-async def test_complete_empty_scan_is_not_truncated() -> None:
-    scanner = _log_scanner(TransferLogIndex(), block_number=1_008_000)
-
-    chunk = await scan_token(scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 1_000_000, 10)
-
-    assert chunk.truncated is False
-    assert chunk.pruned is False
-    assert chunk.covered_full is True
-    assert chunk.transfers == []
-
-
-def _endpoint_scanner(logs: TransferLogIndex, *, block_number: int) -> TransferLogScanner:
-    client = polygon_client_on(FakeEth(block_number=block_number, logs=logs))
-    return TransferLogScanner(client, chunk_size_blocks=100, max_lookback_blocks=1_000)
-
-
-async def test_newest_external_walk_starts_at_the_head() -> None:
-    protocol = "0x4d97dcd97ec945f40cf65f87097ace5ea0476045"
-    logs = TransferLogIndex()
-    logs.add_transfer(USDC_BRIDGED, transfer_to(TEST_WALLET, TEST_SOURCE, block_number=50, seed=1))
-    logs.add_transfer(USDC_BRIDGED, transfer_to(TEST_WALLET, protocol, block_number=240, seed=2))
-    logs.add_transfer(USDC_BRIDGED, transfer_to(TEST_WALLET, TEST_SOURCE, block_number=230, seed=3))
-    scanner = _endpoint_scanner(logs, block_number=250)
-
-    newest = await scan_token(
-        scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 0, 1, newest_first=True
-    )
-
-    externals = [row for row in newest.transfers if row.funder == TEST_SOURCE.lower()]
-    assert [row.block_number for row in externals] == [230]
-    assert any(row.funder == protocol for row in newest.transfers)
-    assert [(query.from_block, query.to_block) for query in logs.queries] == [(200, 250)]
-
-
-async def test_oldest_external_walk_skips_a_leading_payout() -> None:
-    protocol = "0x4d97dcd97ec945f40cf65f87097ace5ea0476045"
-    logs = TransferLogIndex()
-    logs.add_transfer(USDC_BRIDGED, transfer_to(TEST_WALLET, protocol, block_number=50, seed=1))
-    logs.add_transfer(USDC_BRIDGED, transfer_to(TEST_WALLET, TEST_SOURCE, block_number=230, seed=2))
-    scanner = _endpoint_scanner(logs, block_number=250)
-
-    oldest = await scan_token(scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 0, 1)
-
-    externals = [row for row in oldest.transfers if row.funder == TEST_SOURCE.lower()]
-    assert [row.block_number for row in externals] == [230]
-    assert any(row.funder == protocol for row in oldest.transfers)
-    assert logs.queries[0].from_block == 0
-    assert logs.queries[-1].from_block == 200
-
-
 def test_null_creation_without_a_settled_reason_is_not_reused() -> None:
     from polymarket_insider_tracker.ingestor.archive.funding_sync import (
         funding_dim_blocks_reuse,
@@ -186,14 +105,14 @@ def test_null_creation_without_a_settled_reason_is_not_reused() -> None:
         proxy_wallet="0xabc",
         funding_lookup_status="miss",
         wallet_created_at=None,
-        payload={"writer_schema": "transfer_logs_v3", "truncated": False},
+        payload={"writer_schema": "transfer_logs_v4", "truncated": False},
     )
     assert funding_dim_blocks_reuse(unfinished, can_upgrade=True) is True
     settled = ProxyFundingModel(
         proxy_wallet="0xabc",
         funding_lookup_status="miss",
         wallet_created_at=None,
-        payload={"writer_schema": "transfer_logs_v3", "creation_reason": "no_code_at_head"},
+        payload={"writer_schema": "transfer_logs_v4", "creation_reason": "no_code_at_head"},
     )
     assert funding_dim_blocks_reuse(settled, can_upgrade=True) is False
     assert funding_dim_blocks_reuse(unfinished, can_upgrade=False) is False
@@ -226,7 +145,11 @@ async def test_creation_only_rescan_defers_when_insert_time_backlog_deep() -> No
                 known_at=datetime(2026, 12, 1, tzinfo=UTC),
                 funding_lookup_status="miss",
                 wallet_created_at=None,
-                payload={"writer_schema": "transfer_logs_v3", "truncated": False},
+                payload={
+                    "writer_schema": "transfer_logs_v4",
+                    "truncated": False,
+                    "scan_horizon_at": ts.isoformat(),
+                },
             )
         )
         repo = FeaturingEnrichmentRepository(session)
@@ -446,7 +369,7 @@ def test_young_miss_rescan_respects_cooldown() -> None:
         funding_lookup_status="miss",
         wallet_created_at=now - timedelta(days=1),
         known_at=now - timedelta(minutes=5),
-        payload={"writer_schema": "transfer_logs_v3"},
+        payload={"writer_schema": "transfer_logs_v4"},
     )
     assert funding_dim_blocks_reuse(fresh, can_upgrade=True) is False
     cooled = ProxyFundingModel(
@@ -454,7 +377,7 @@ def test_young_miss_rescan_respects_cooldown() -> None:
         funding_lookup_status="miss",
         wallet_created_at=now - timedelta(days=1),
         known_at=now - timedelta(minutes=31),
-        payload={"writer_schema": "transfer_logs_v3"},
+        payload={"writer_schema": "transfer_logs_v4"},
     )
     assert funding_dim_blocks_reuse(cooled, can_upgrade=True) is True
     recent_old_wallet = ProxyFundingModel(
@@ -462,7 +385,7 @@ def test_young_miss_rescan_respects_cooldown() -> None:
         funding_lookup_status="miss",
         wallet_created_at=now - timedelta(days=8),
         known_at=now - timedelta(hours=2),
-        payload={"writer_schema": "transfer_logs_v3"},
+        payload={"writer_schema": "transfer_logs_v4"},
     )
     assert funding_dim_blocks_reuse(recent_old_wallet, can_upgrade=True) is False
     stale_old_wallet = ProxyFundingModel(
@@ -470,7 +393,7 @@ def test_young_miss_rescan_respects_cooldown() -> None:
         funding_lookup_status="miss",
         wallet_created_at=now - timedelta(days=8),
         known_at=now - timedelta(hours=25),
-        payload={"writer_schema": "transfer_logs_v3"},
+        payload={"writer_schema": "transfer_logs_v4"},
     )
     assert funding_dim_blocks_reuse(stale_old_wallet, can_upgrade=True) is True
 
@@ -622,19 +545,3 @@ def test_hit_ready_without_token_label_does_not_invent_or_require_rescan() -> No
     assert result.funding_source == "transfer_logs"
     assert result.payload.get("first_funding_token") is None
     assert "pUSD" not in result.payload.values()
-
-
-async def test_scan_inbound_carries_scanned_token() -> None:
-    logs = TransferLogIndex()
-    logs.add_transfer(
-        USDC_BRIDGED,
-        transfer_to(TEST_WALLET, TEST_SOURCE, block_number=1_009_500, seed=8),
-    )
-    scanner = _log_scanner(logs, block_number=1_018_000)
-
-    chunk = await scan_token(scanner, TEST_WALLET, USDC_BRIDGED, _ledger(), 1_000_000, 10)
-
-    assert len(chunk.transfers) == 1
-    assert chunk.transfers[0].token == USDC_BRIDGED.lower()
-    labeled = transfers_to_funding_result(chunk.transfers, truncated=chunk.truncated)
-    assert labeled.payload["first_funding_token"] == FUNDING_TOKEN_USDC_E

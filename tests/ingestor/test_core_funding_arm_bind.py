@@ -96,7 +96,7 @@ def test_bound_funding_demotes_trade_hit_when_dim_miss() -> None:
 
 
 def test_bound_funding_miss_attaches_current_schema_sidecars() -> None:
-    """soak14 Fail B: agreed miss + transfer_logs_v3 carries creation/genesis meta."""
+    """soak14 Fail B: agreed miss + transfer_logs_v4 carries creation/genesis meta."""
     created = datetime(2026, 11, 1, tzinfo=UTC)
     funding = ProxyFundingModel(
         proxy_wallet="0xabc",
@@ -106,7 +106,7 @@ def test_bound_funding_miss_attaches_current_schema_sidecars() -> None:
         wallet_created_at=created,
         payload={
             "writer": "transfer_logs",
-            "writer_schema": "transfer_logs_v3",
+            "writer_schema": "transfer_logs_v4",
             "inbound_count": 0,
             "funding_capital_kind": "no_usdc_in_window",
             "exactness_reason": "creation_outside_lookback",
@@ -163,7 +163,7 @@ def test_bound_funding_miss_refuses_later_hit_dim() -> None:
         funding_source="transfer_logs",
         payload={
             "writer": "transfer_logs",
-            "writer_schema": "transfer_logs_v3",
+            "writer_schema": "transfer_logs_v4",
             "first_funder": "0xabc",
         },
     )

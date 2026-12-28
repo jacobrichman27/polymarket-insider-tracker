@@ -48,3 +48,5 @@ Exact match only:
 ## Deferred follow-on (visible)
 
 Lock canonical Polygon pUSD contract → add to transfer_logs scan → allow emit `pUSD`. Tracked on G-055 + slice README; plan/tasks MUST keep an explicit todo.
+
+2026-12-28: `transfer_logs_v4` scans pUSD (`0xc011a7e12a19f7b1f670d46f03b03f3342e82dfb`) and emits `pUSD`. See [`wallet-history.md`](../../007-featured-enrichment/contracts/wallet-history.md).

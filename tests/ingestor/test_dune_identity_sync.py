@@ -156,7 +156,7 @@ async def test_sync_overlays_identity_without_claiming_transfer_hit() -> None:
                 first_funding_exact=None,
                 payload={
                     "writer": "transfer_logs",
-                    "writer_schema": "transfer_logs_v3",
+                    "writer_schema": "transfer_logs_v4",
                     "last_deposit_at": (ts - timedelta(hours=2)).isoformat(),
                 },
             )
@@ -187,7 +187,7 @@ async def test_sync_overlays_identity_without_claiming_transfer_hit() -> None:
     assert latest.first_funding_exact is None
     payload = json_object(latest.payload)
     assert payload is not None
-    assert payload["writer_schema"] == "transfer_logs_v3"
+    assert payload["writer_schema"] == "transfer_logs_v4"
     assert payload["last_deposit_at"] == (ts - timedelta(hours=2)).isoformat()
 
 

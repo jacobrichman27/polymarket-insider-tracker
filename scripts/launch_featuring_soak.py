@@ -137,6 +137,7 @@ def _load_env(path: Path) -> dict[str, str]:
         "ARCHIVE_ENRICHMENT_RPC_CAP",
         "ARCHIVE_ENRICHMENT_CONCURRENCY",
         "ARCHIVE_FUNDING_MAX_LOOKBACK_BLOCKS",
+        "ARCHIVE_FUNDING_LOGS_RPC_URL",
         "DATABASE_URL",
         "HEALTH_PORT",
         "POLYGON_RPC_URL",

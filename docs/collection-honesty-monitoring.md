@@ -26,6 +26,7 @@ Post-run burn-in analysis (early featuring cutoff **$500**, production lens **$2
 | --- | --- | --- | --- |
 | Sustained `horizon-expired` / page unproven | Laptop+monitor / slow consumers | `polymarket_ingest_loss_events_total{reason}`; durable `ingest_gap_events` | Page ops; always-on host / isolate monitor load |
 | Acquisition freshness >60s while process up | Size-anomaly CLOB miss retries share the poller loop | `/health` ingestion `down`; CLOB `get_market` warn storms | Set `ARCHIVE_COLLECT_PRIORITY=true` for tape burn-in; hot-path miss coalesce + zero retries (process isolation still deferred) |
+| Monitor callbacks dropped | Every fill queues for detection | `polymarket_ingest_monitor_dropped_total`; `polymarket_ingest_monitor_filtered_total` | Under `ARCHIVE_COLLECT_PRIORITY`, trades below the detector floor bypass the queue; investigate drops of trades above it |
 | Provider lag spike | API slowdown | `ingest_provider_lag_seconds` | Degrade investigation; do not advance past unproven pages |
 | Boundary stall with empty market | Misread quiet vs stuck | `ingest_boundary_timestamp_seconds` + quiet exemption | Confirm with tape insert rate |
 
@@ -61,10 +62,10 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | Hydrate claimed `ok` | Stub / unverified Data-API walk | `enrichment_unexpected_total{kind=hydrate_ok_unverified}` | *Any until real walk lands; stubs must stay `pending`* |
 | Unknown arm status string | Code/contract drift | `enrichment_unexpected_total{kind=markets_unknown_status}` | *Any* |
 | Markets/Gamma status vs column | Arm key `markets` → `gamma_enrichment_status`; snapshot join is `partial` not Gamma `ok` | Arm counters + row column | *Treat `ok` as live refresh only* |
-| `trades.neg_risk` always null | Writer stores `None`; Gamma has the flag | `neg_risk` null rate vs as-of Gamma | *Any durable null after G-067 repair; until then research reads Gamma* |
+| `trades.neg_risk` always null | From `b.v30`, newly stamped fills copy as-of Gamma `negRisk`. Older stored rows stay null | `neg_risk` null rate vs as-of Gamma | *Any newly stamped fill with as-of Gamma `negRisk` whose `trades.neg_risk` stays null; join Gamma for older rows* |
 | Trade hydrate stamp vs covering wallet | Newly enriched rows must stamp the covering wallet status. Stored soak28 stamps can still disagree; owner decision 2026-12-27: those rows are testing-only | Trade `wallet_hydrate_status` vs covering `wallets` | *Any covering-hit disagreement on fills enriched after the G-051 repair* |
 | Covering wallet with null `event_horizon_at` | Newly enriched completed walks write the walked fill horizon. Stored null-horizon dims stay until rewrite and must not cover. A covering row whose horizon is after the fill is still a leak | Covering `wallets.event_horizon_at` vs fill `trade_ts` | *Any newly enriched completed wallet with a null horizon; any covering row whose horizon is after the fill* |
-| Covering funding with missing deposit clocks | Miss, pending, truncated empty partial, and many older hits store no clocks. Missing clocks currently cover every fill | Covering `proxy_funding` `last_deposit_at` / `last_funded_block` vs fill | *Any covering row whose deposit clocks and last funded block are missing* |
+| Covering funding with missing deposit clocks | From `b.v30`, newly written covering rows need deposit clocks or `scan_horizon_at`. Stored older clockless rows still cover every fill until rewrite | Covering `proxy_funding` `last_deposit_at` / `last_funded_block` / `scan_horizon_at` vs fill | *Any newly written covering row with no deposit proof; any stored covering row whose deposit clocks and last funded block are missing* |
 | Monitor `funding_transfers` used as funding evidence | Stored monitor rows use collection-time clocks, raw amounts, a single `USDC` label, no pUSD scan, 80k lookback, and no traced-wallet key (G-078) | `funding_transfers.timestamp` vs `created_at`; amount scale; token; recipient vs `proxy_funding` | *Any research or investigation claim that reads `funding_transfers` as first-funder, last-deposit, token, amount, clock, or cluster evidence* |
 | Combo fill with no as-of market | Combo warm lands after admit | Combo `trades` vs `markets.known_at <= trade_ts` | *Primary market-context studies exclude those rows* |
 | Ordinary `unknown` market reused after a classified series cache | Current-policy reuse never rereads the cache (G-079) | Latest ordinary `unknown` `markets` vs later classified `knowability_series_cache` | *Any ordinary unknown market whose series cache is already classified* |
@@ -96,7 +97,7 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | Frozen ordinary `unknown` never upgrades | Current-policy reuse skips later cache or model sources (G-079) | Latest ordinary `unknown` markets with later classified series cache, or with large `regime_unknown` fills | Investigate before treating those fills as featuring-ineligible forever |
 | Repeated wallet hydrate walks | Reuse or upgrade dedup regresses (G-074) | `wallets` rows per `proxy_wallet` since the soak mark | Investigate more than two walks for one wallet in a soak |
 | Starved enrichment group | Claim order or share regresses (G-075) | Oldest pending `enrichment_work_items.enqueued_at` per `trigger` | Investigate a group that keeps aging while others run |
-| Funding scans never complete | Funding log provider outage (G-076) | Share of `proxy_funding` rows that are `hit` or `miss`; `funding head block RPC failed` log lines | Do not treat those rows as funding evidence |
+| Funding scans never complete | Funding log provider outage (G-076) | Share of `proxy_funding` rows that are `hit` or `miss`; payload `scan_failure`; `eth_getLogs chunk ... failed`, `funding log scans paused`, and `funding head block RPC failed` log lines | Do not treat those rows as funding evidence |
 | Monitor funding store unusable | Tracer POA clocks, raw amounts, USDC-only scan, 80k lookback, hop rows not keyed to the traced wallet (G-078) | `funding_transfers` clock vs insert; token mix; recipient vs `wallet_profiles` / `proxy_funding` | Keep research funding on `proxy_funding`. Do not treat monitor rows as funding evidence |
 | Monitor 24h volume crawl truncated | Gamma offset cap (G-080) | Soak `gamma volume refresh: truncated` counts | Size-anomaly ratios below the crawled top markets stay on the niche path |
 
@@ -104,13 +105,13 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 
 | Red flag | Why | Monitoring stance |
 | --- | --- | --- |
-| Clustering on bridge/`deposit` funders | Shared weak link | Fail closed: require `first_funding_exact` + uncommon funder in analysis; optional later known-bridge denylist metric |
+| Clustering on bridge/`deposit` funders | Shared weak link | Fail closed: require `first_funding_exact` + uncommon funder in analysis; `router_or_deposit` funding is excluded from clusters (`routed_funding`) |
 | Claiming fiat vs crypto origin | Not on-chain | **Do not monitor as a product KPI** — out of scope |
 | Dune lag miss on fresh featured wallets | Expected ~1h | `funding_lookup_status=miss` rate — expected spike, alarm only if Transfer also fails |
 
 ### Soak acceptance checks
 
-`scripts/launch_featuring_soak.py` writes a before-start report to the stopper log: whether the funding log provider answers and the leftover queued jobs. `scripts/soak_wall_stopper.py --acceptance-report` writes an after-stop report: the oldest waiting job per group, the completed funding scan share, and hydrate walks per wallet. `scripts/monitor_soak_rpc.py` counts funding head-block failures. These reports do not block a soak.
+`scripts/launch_featuring_soak.py` writes a before-start report to the stopper log: whether the funding log provider answers and the leftover queued jobs. `scripts/soak_wall_stopper.py --acceptance-report` writes an after-stop report: the oldest waiting job per group, the completed funding scan share, and hydrate walks per wallet. `scripts/monitor_soak_rpc.py` counts funding head-block failures, failed log chunks, and paused funding scans. These reports do not block a soak.
 
 ### Core / Useful field delivery (B.1 / B.2 — when specified)
 

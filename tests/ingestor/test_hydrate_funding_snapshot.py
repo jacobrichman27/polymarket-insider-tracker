@@ -385,7 +385,7 @@ async def test_fully_enriched_attaches_owner_when_trade_funding_not_attempted() 
             _identity_funding_row(
                 known_at=ts + timedelta(hours=1),
                 status="miss",
-                schema="transfer_logs_v3",
+                schema="transfer_logs_v4",
             )
         )
         await session.flush()
@@ -417,7 +417,7 @@ async def test_fully_enriched_attaches_owner_when_dune_upgrades_miss_to_hit() ->
             _identity_funding_row(
                 known_at=ts + timedelta(days=1),
                 status="hit",
-                schema="transfer_logs_v3",
+                schema="transfer_logs_v4",
                 last_deposit_at=(ts - timedelta(days=3)).isoformat(),
             )
         )
@@ -452,7 +452,7 @@ async def test_fully_enriched_attaches_later_owner_without_later_deposit_payload
             _identity_funding_row(
                 known_at=ts + timedelta(minutes=1),
                 status="hit",
-                schema="transfer_logs_v3",
+                schema="transfer_logs_v4",
                 owner="0xearly",
                 last_deposit_at=(ts - timedelta(hours=1)).isoformat(),
             )
@@ -461,7 +461,7 @@ async def test_fully_enriched_attaches_later_owner_without_later_deposit_payload
             _identity_funding_row(
                 known_at=ts + timedelta(days=2),
                 status="hit",
-                schema="transfer_logs_v3",
+                schema="transfer_logs_v4",
                 owner="0xlater",
                 last_deposit_at=(ts + timedelta(days=1)).isoformat(),
                 first_funder="0xlaterfunder",
@@ -503,7 +503,7 @@ async def test_fully_enriched_attaches_later_owner_when_no_covering_row() -> Non
             _identity_funding_row(
                 known_at=ts + timedelta(days=2),
                 status="hit",
-                schema="transfer_logs_v3",
+                schema="transfer_logs_v4",
                 owner="0xlater",
                 last_deposit_at=(ts + timedelta(days=1)).isoformat(),
                 first_funder="0xlaterfunder",
@@ -542,7 +542,7 @@ async def test_live_as_of_ignores_later_owner() -> None:
             _identity_funding_row(
                 known_at=ts + timedelta(minutes=5),
                 status="miss",
-                schema="transfer_logs_v3",
+                schema="transfer_logs_v4",
             )
         )
         await session.flush()

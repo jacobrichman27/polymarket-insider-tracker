@@ -1,38 +1,16 @@
-"""Classify first-funding tx route for Core funding_route (CV-021 / T050)."""
+"""Funding route vocabulary for Core funding_route (CV-021 / T050)."""
 
 from __future__ import annotations
 
-from typing import Any
+from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
 
-__all__ = ["classify_funding_route"]
+__all__ = ["ROUTE_DIRECT", "ROUTE_ROUTER_OR_DEPOSIT", "is_routed_funding"]
 
-_ROUTE_DIRECT = "direct"
-_ROUTE_ROUTER = "router_or_deposit"
-
-
-def classify_funding_route(
-    *,
-    proxy_wallet: str | None,
-    first_funded_tx_hash: str | None,
-    tx: dict[str, Any] | None,
-) -> str | None:
-    """Return route label when hash + tx decode succeed; else None (not produced)."""
-    if not _usable_tx_hash(first_funded_tx_hash) or tx is None:
-        return None
-    to_addr = _as_addr(tx.get("to"))
-    proxy = _as_addr(proxy_wallet)
-    if to_addr is None or proxy is None:
-        return None
-    return _ROUTE_DIRECT if to_addr == proxy else _ROUTE_ROUTER
+ROUTE_DIRECT = "direct"
+ROUTE_ROUTER_OR_DEPOSIT = "router_or_deposit"
 
 
-def _usable_tx_hash(raw: object) -> bool:
-    if not isinstance(raw, str) or not raw.startswith("0x"):
-        return False
-    return len(raw) >= 10
-
-
-def _as_addr(raw: object) -> str | None:
-    if not isinstance(raw, str) or not raw.startswith("0x"):
-        return None
-    return raw.lower()
+def is_routed_funding(payload: object | None) -> bool:
+    """True when the first deposit came through a bridge or deposit service."""
+    mapping = json_object(payload)
+    return mapping is not None and mapping.get("funding_route") == ROUTE_ROUTER_OR_DEPOSIT

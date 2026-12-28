@@ -534,6 +534,14 @@ class ArchiveSettings(BaseSettings):
         ),
         ge=0,
     )
+    funding_logs_rpc_url: SecretStr | None = Field(
+        default=None,
+        alias="ARCHIVE_FUNDING_LOGS_RPC_URL",
+        description=(
+            "Dedicated Polygon RPC for funding Transfer-log scans (secret); "
+            "absent → derived from the Polygon RPC settings"
+        ),
+    )
     fingerprint_version: str = Field(
         default=DEFAULT_FINGERPRINT_VERSION,
         alias="ARCHIVE_FINGERPRINT_VERSION",
@@ -577,6 +585,11 @@ class ArchiveSettings(BaseSettings):
     def dune_credentials_present(self) -> bool:
         key = self.dune_api_key
         return key is not None and bool(key.get_secret_value().strip())
+
+    @property
+    def dedicated_funding_logs_url(self) -> str | None:
+        url = self.funding_logs_rpc_url
+        return None if url is None else url.get_secret_value().strip() or None
 
     @property
     def knowability_model_effectively_enabled(self) -> bool:

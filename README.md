@@ -231,7 +231,9 @@ A recoverable `degraded` trade source with recent successful fetches can still b
 | `ARCHIVE_FEATURING_UNKNOWN_OPT_IN` | No | `false` | Opt `unknown` into featuring only via explicit bump |
 | `ARCHIVE_CLASSIFIER_CONTROL_SAMPLE_RATE` | No | `0.0001` | Seeded sample of `no_private_edge` for classifier control |
 | `ARCHIVE_HOT_WINDOW_DAYS` | No | `14` | Hot window for regime-upgrade featuring backfill (7–30) |
-| `ARCHIVE_ENRICHMENT_BUDGET_VERSION` | No | `b.v1` | Enrichment cap / status version stamp |
+| `ARCHIVE_ENRICHMENT_BUDGET_VERSION` | No | `b.v3` | Enrichment cap / status version stamp |
+| `ARCHIVE_ENRICHMENT_RPC_CAP` | No | `64` | Polygon RPC calls per enrichment attempt |
+| `ARCHIVE_FUNDING_LOGS_RPC_URL` | No | — | Dedicated Polygon RPC for funding log scans (secret) |
 | `ARCHIVE_FINGERPRINT_VERSION` | No | `b.v2` | Strong/weak fill fingerprint version (canonical weak decimals) |
 | `LOG_LEVEL` | No | `INFO` | Logging level |
 | `DRY_RUN` | No | `false` | Skip sending alerts (same idea as `--dry-run`) |

@@ -34,7 +34,7 @@ Null alone is not an explanation (Data.md Partial rule).
 | Class | Codes (initial) | Top-level `core.status` |
 | --- | --- | --- |
 | Bias (can hide or change a value) | `prior_prints_limit`, `rejected_wash_denominator`, `regime_unmapped` | `degraded` (or hard `rejected_*`) |
-| Explained null (producer contract) | `buy_side_exposure_proxy`, `sibling_prices_missing`, `prior_print_absent`, `volume_window_empty`, `archive_priors_absent`, `burst_not_formed`, `inventory_flat`, `identity_not_produced`, `deposit_wallet_no_owner`, `funding_route_not_produced`, `wallet_hydrate_partial`, `wallet_hydrate_miss`, `wallet_hydrate_failed`, `wallet_hydrate_pending`, `wallet_hydrate_skipped_budget`, `funding_lookup_partial`, `funding_lookup_miss`, `funding_lookup_failed`, `funding_lookup_pending`, `funding_lookup_skipped_budget`, `funding_clock_missing`, `funding_hit_no_evidence`, `funding_protocol_only`, `exact_funding_required`, `category_key_missing`, `event_key_missing` | does **not** force `degraded` |
+| Explained null (producer contract) | `buy_side_exposure_proxy`, `sibling_prices_missing`, `prior_print_absent`, `volume_window_empty`, `archive_priors_absent`, `burst_not_formed`, `inventory_flat`, `identity_not_produced`, `deposit_wallet_no_owner`, `funding_route_not_produced`, `wallet_hydrate_partial`, `wallet_hydrate_miss`, `wallet_hydrate_failed`, `wallet_hydrate_pending`, `wallet_hydrate_skipped_budget`, `funding_lookup_partial`, `funding_lookup_miss`, `funding_lookup_failed`, `funding_lookup_pending`, `funding_lookup_skipped_budget`, `funding_clock_missing`, `funding_hit_no_evidence`, `funding_protocol_only`, `exact_funding_required`, `routed_funding`, `category_key_missing`, `event_key_missing` | does **not** force `degraded` |
 | Complete | `ok` | `ok` when no bias codes fire |
 
 ### `prior_prints_limit`
@@ -82,13 +82,14 @@ Never stamp `ok` for nulls that mean “arm/producer did not supply this”:
 | --- | --- |
 | `identity_not_produced` | `owner_address` / `wallet_type` / `wallet_created_at` null (creation/Dune path not written) |
 | `deposit_wallet_no_owner` | `owner_address` null because Dune `wallet_type` is a deposit wallet |
-| `funding_route_not_produced` | `funding_route` null (Transfer path does not classify route yet) |
+| `funding_route_not_produced` | `funding_route` null (no route stored; `transfer_logs_v4` classifies it from the deposit receipt) |
 | `wallet_hydrate_partial` / `wallet_hydrate_miss` / `wallet_hydrate_failed` / `wallet_hydrate_pending` / `wallet_hydrate_skipped_budget` | lifetime_* / age null because hydrate status is the named non-hit state (also funder hydrate for `funded_by_prior_winner`) |
 | `funding_lookup_partial` / `funding_lookup_miss` / `funding_lookup_failed` / `funding_lookup_pending` / `funding_lookup_skipped_budget` | `funding_source` / funder / deposit / cluster null because funding lookup status is the named non-hit state |
 | `funding_clock_missing` | `first_funded_at` / `last_deposit_at` (and derived `secs_*`) null while funding hit still has block and/or tx evidence |
 | `funding_hit_no_evidence` | funding status is `hit`, but inbound evidence for the field is absent — clocks without block/tx, **and** null `funding_source` / funder / tx hash / deposit fields (never stamp those `ok` on hit+null). `funding_to_notional_ratio` inherits deposit absence; if a deposit exists but the ratio is still null, leave `ok` (incomputable/sparse). |
-| `funding_protocol_only` | Transfer scan found only Polymarket protocol/settlement USDC inbounds (no external); external `first_funder` / clocks / deposits stay null. Capital-kind sidecar fields (`funding_capital_kind`, protocol counts/funders) may still be `ok`. |
+| `funding_protocol_only` | Transfer scan found only Polymarket protocol/settlement collateral inbounds (no external); external `first_funder` / clocks / deposits stay null. Capital-kind sidecar fields (`funding_capital_kind`, protocol counts/funders) may still be `ok`. |
 | `exact_funding_required` | cluster / fanout / prior-winner null because `first_funding_exact` is not true |
+| `routed_funding` | cluster / fanout / prior-winner null because `funding_route` is `router_or_deposit` |
 | `category_key_missing` | `category_concentration` null because subject `series_slug` is absent |
 | `event_key_missing` | `event_concentration` null because subject `event_id` is absent |
 

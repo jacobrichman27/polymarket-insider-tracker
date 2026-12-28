@@ -36,6 +36,7 @@ Add/confirm columns (names may match Data.md):
 | --- | --- |
 | `receipt_status`, locator fields, `onchain_direction`, counterparties, fees | Receipt arm |
 | `gamma_enrichment_status` | Markets/Gamma arm for feature pass |
+| `neg_risk` | Boolean as-of Gamma `negRisk`, copied when featuring stamps the fill and by the markets arm |
 | `funding_lookup_status` / funding refs | Funding arm |
 | `wallet_hydrate_status` | Hydrate arm |
 | `fill_fingerprint`, `fingerprint_version` | Match-once key |
@@ -62,7 +63,7 @@ Append-on-change or event-cached wallet hydrate summary: identity, hydrate statu
 
 ### ProxyFunding (versioned)
 
-Dune-scheduled + Transfer-log writers per Data.md; snapshot vs event-time rematerialize rules unchanged.
+Dune-scheduled + Transfer-log writers per Data.md; snapshot vs event-time rematerialize rules unchanged. Transfer-log payloads record `scan_horizon_at`, `covered_to_block`, `lookback_blocks`, and `scan_failure` when a scan stopped early.
 
 ## Relationships
 

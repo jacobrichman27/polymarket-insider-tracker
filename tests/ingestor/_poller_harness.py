@@ -68,6 +68,7 @@ def build_poller(
     sleeper: Sleeper | None = None,
     monitor_worker_count: int = 2,
     monitor_queue_max: int = 256,
+    monitor_skips_detection: Callable[[TradeEvent], bool] | None = None,
 ) -> TradePoller:
     """A poller over ``server`` on the fake clock; the shared wiring recipe."""
     return TradePoller(
@@ -83,6 +84,7 @@ def build_poller(
         loss_mirror=loss_mirror,
         monitor_worker_count=monitor_worker_count,
         monitor_queue_max=monitor_queue_max,
+        monitor_skips_detection=monitor_skips_detection,
     )
 
 

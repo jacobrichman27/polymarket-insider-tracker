@@ -1184,6 +1184,7 @@ def _loop_funding_runner(
         polygon_rpc_url,
         fallback_rpc_url=polygon_fallback_rpc_url,
         max_lookback_blocks=lookback,
+        logs_rpc_url=archive.dedicated_funding_logs_url,
     )
     if closers is not None:
         closers.append(funding)

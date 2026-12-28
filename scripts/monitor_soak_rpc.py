@@ -30,11 +30,13 @@ def _tick(args: argparse.Namespace, *, mark: str) -> None:
     rl = _count_rg(args.tracker_log, "RPC_RATE_LIMIT")
     getlogs = _count_rg(args.tracker_log, r"eth_getLogs chunk .* failed")
     head_fail = _count_rg(args.tracker_log, r"funding head block RPC failed")
+    paused = _count_rg(args.tracker_log, r"funding log scans paused")
     funding_host = _last_rg(args.tracker_log, r"funding_logs_rpc selected host=")
     health = _health(args.health_url)
     work = _work_stats(mark, env_file=args.env_file)
     print(
         f"{now} RPC_RATE_LIMIT={rl} getLogs_fail={getlogs} funding_head_fail={head_fail} "
+        f"funding_paused={paused} "
         f"events={health.get('events')} up_s={health.get('up')} "
         f"pending_insert={work.get('pending_insert')} completed={work.get('completed')} "
         f"pending_all={work.get('pending')} | {funding_host}",

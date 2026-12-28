@@ -201,6 +201,38 @@ async def test_bounded_monitor_queue_keeps_archive_credit_under_storm(
     await poller.drain_monitor_tasks()
 
 
+async def test_trades_no_detector_inspects_bypass_the_monitor_queue(
+    server: FakeTradesServer,
+    clock: FakeClock,
+    fake_redis: FakeAsyncRedis,
+    settings: PolymarketSettings,
+) -> None:
+    seed_history(server, count=3, newest=T0 - 1)
+    callback = RecordingTradeCallback()
+    archive = RecordingArchive()
+    poller = build_poller(
+        server,
+        clock,
+        fake_redis,
+        settings,
+        callback,
+        archive_write=archive,
+        monitor_skips_detection=lambda trade: trade.wallet_address == synthetic_wallet(1),
+    )
+    await poller.run_cycle()
+    clock.advance(5)
+    server.publish(trade_row(timestamp=T0 + 1, transaction=21, wallet=1))
+    await poller.run_cycle()
+    assert callback.timestamps() == [T0 + 1]
+    assert poller.monitor_workers == ()
+    clock.advance(5)
+    server.publish(trade_row(timestamp=T0 + 6, transaction=22, wallet=2))
+    await poller.run_cycle()
+    assert poller.monitor_workers
+    await poller.drain_monitor_tasks()
+    assert callback.timestamps() == [T0 + 1, T0 + 6]
+
+
 async def test_monitor_worker_idle_timeout_keeps_loop_alive(
     server: FakeTradesServer,
     clock: FakeClock,

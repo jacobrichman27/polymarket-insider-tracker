@@ -212,6 +212,8 @@ def _identity_only_payload(
 
 
 def _stamp_curated_first_fund(payload: dict[str, object], row: DuneLookupRow) -> None:
+    if payload.get("first_funded_tx_hash") != row.first_funded_tx_hash:
+        payload.pop("funding_route", None)
     payload["first_funder"] = row.first_funder
     payload["first_funded_at"] = (
         None if row.first_funded_at is None else row.first_funded_at.isoformat()

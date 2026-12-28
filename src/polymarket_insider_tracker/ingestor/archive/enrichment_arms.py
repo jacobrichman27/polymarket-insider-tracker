@@ -16,6 +16,7 @@ from polymarket_insider_tracker.ingestor.archive.fingerprint import (
     compute_fill_fingerprint,
 )
 from polymarket_insider_tracker.ingestor.archive.funding_sync import run_funding_arm
+from polymarket_insider_tracker.ingestor.archive.gamma_market_fields import gamma_neg_risk
 from polymarket_insider_tracker.ingestor.archive.hydrate_funding_snapshot import (
     FULLY_ENRICHED,
     LIVE_AS_OF,
@@ -59,6 +60,9 @@ async def run_markets_arm(context: ArmContext) -> str:
     )
     if row is None:
         return "failed"
+    neg_risk = gamma_neg_risk(row.raw_market_json)
+    if neg_risk is not None:
+        context.trade.neg_risk = neg_risk
     return "partial"
 
 

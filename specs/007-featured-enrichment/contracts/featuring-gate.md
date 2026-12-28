@@ -29,7 +29,7 @@ A small seeded random sample of otherwise featuring-rejected `no_private_edge` f
 
 When markets regime becomes featuring-eligible (`private_edge_possible`):
 
-- Enqueue featuring for already-stored fills that (1) remain in **hot** window, (2) meet notional cutoff, (3) have not completed/abandoned enrichment for current `enrichment_budget_version`.
+- Enqueue featuring for already-stored fills that (1) remain in **hot** window, (2) meet notional cutoff, (3) have no enrichment work under any `enrichment_budget_version`, so a budget bump does not re-enrich stored fills.
 - **Hot** means still inside the configured hot retention window **at enqueue decision time** (A0 hot/retention setting; provisional ~14 days within Data.md’s 7–30 day band). Exact setting name pinned in implement/tests.
 - Boundary race: a fill whose `trade_ts` is at/just past the hot horizon when upgrade enqueue runs MUST NOT be treated as newly receipt-enrichable; concurrent “leaving hot while enqueue runs” MUST exclude or no-op without claiming enrichment for that row.
 - Upgrade to `no_private_edge`: **no** featured enqueue.

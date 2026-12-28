@@ -50,6 +50,7 @@ class LogQuery:
     topics: tuple[str | None, ...]
     from_block: int
     to_block: int
+    addresses: tuple[str, ...] = ()
 
     def required_topic(self, index: int) -> str:
         """Return the topic at ``index``, which the request must have filtered on."""
@@ -74,6 +75,7 @@ def _record(filter_params: FilterParams) -> LogQuery:
         topics=tuple(_narrow_topic(topic) for topic in topics),
         from_block=_block(from_block),
         to_block=_block(to_block),
+        addresses=tuple(str(item) for item in address) if isinstance(address, list) else (),
     )
 
 
@@ -90,7 +92,25 @@ class TransferLogIndex:
     def __init__(self) -> None:
         self._transfers: dict[tuple[str, str], list[dict[str, Any]]] = {}
         self._faults: dict[int, tuple[Exception, int | None]] = {}
+        self._events: list[dict[str, Any]] = []
         self.queries: list[LogQuery] = []
+
+    def add_event(self, emitter: str, log: dict[str, Any]) -> None:
+        """Store a non-Transfer event log, answered by its full topic filter."""
+        self._events.append({"address": emitter, **log})
+
+    def receipt_logs(self, tx_hash: str) -> list[dict[str, Any]]:
+        """Every stored log of one transaction, events first so deposits follow them."""
+        transfers = [
+            {"address": token, **log}
+            for (token, _), logs in self._transfers.items()
+            for log in logs
+        ]
+        return [
+            log
+            for log in (*self._events, *transfers)
+            if _topic_hex(log["transactionHash"]) == tx_hash.lower()
+        ]
 
     def add_transfer(self, token: str, log: dict[str, Any]) -> None:
         key = (token.lower(), _topic_hex(log["topics"][2]))
@@ -107,16 +127,45 @@ class TransferLogIndex:
     async def __call__(self, filter_params: FilterParams) -> list[dict[str, Any]]:
         query = _record(filter_params)
         self.queries.append(query)
-        from_block, to_block = query.from_block, query.to_block
-        fault = self._faults.get(from_block)
-        if fault is not None and (fault[1] is None or fault[1] == to_block):
+        self._raise_fault(query)
+        if query.topics[0] != _topic_hex(TRANSFER_EVENT_SIGNATURE):
+            return [log for log in self._events if _event_matches(log, query)]
+        if query.addresses:
+            return self._multi_address_logs(query)
+        return self._window(query.address, query)
+
+    def _raise_fault(self, query: LogQuery) -> None:
+        fault = self._faults.get(query.from_block)
+        if fault is not None and (fault[1] is None or fault[1] == query.to_block):
             raise fault[0]
-        key = (query.address.lower(), query.required_topic(2))
+
+    def _multi_address_logs(self, query: LogQuery) -> list[dict[str, Any]]:
+        return [
+            {"address": address, **log}
+            for address in query.addresses
+            for log in self._window(address, query)
+        ]
+
+    def _window(self, address: str, query: LogQuery) -> list[dict[str, Any]]:
+        key = (address.lower(), query.required_topic(2))
         return [
             log
             for log in self._transfers.get(key, [])
-            if from_block <= log["blockNumber"] <= to_block
+            if query.from_block <= log["blockNumber"] <= query.to_block
         ]
+
+
+def _event_matches(log: dict[str, Any], query: LogQuery) -> bool:
+    if not _emitted_in_window(log, query):
+        return False
+    stored = [_topic_hex(topic) for topic in log["topics"]]
+    return all(want is None or want == got for want, got in zip(query.topics, stored, strict=False))
+
+
+def _emitted_in_window(log: dict[str, Any], query: LogQuery) -> bool:
+    emitters = {address.lower() for address in query.addresses or (query.address,)}
+    in_range = query.from_block <= log["blockNumber"] <= query.to_block
+    return in_range and str(log["address"]).lower() in emitters
 
 
 class FakeContractFunction:
@@ -251,10 +300,10 @@ class FakeEth:
         self._count_call()
         return b""
 
-    async def get_transaction(self, transaction_hash: HexStr) -> Mapping[str, object]:
-        _ = transaction_hash
+    async def get_transaction_receipt(self, transaction_hash: HexStr) -> Mapping[str, object]:
         self._count_call()
-        return {}
+        logs = [] if self._logs is None else self._logs.receipt_logs(transaction_hash)
+        return {"logs": logs}
 
 
 class FakeAsyncWeb3:

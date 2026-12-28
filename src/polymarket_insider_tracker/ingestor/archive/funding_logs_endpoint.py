@@ -19,12 +19,17 @@ def is_alchemy_rpc_url(url: str) -> bool:
     return "alchemy.com" in lowered or "alchemyapi.io" in lowered
 
 
-def select_funding_logs_rpc_url(primary: str, fallback: str | None) -> str:
+def select_funding_logs_rpc_url(
+    primary: str, fallback: str | None, *, dedicated: str | None = None
+) -> str:
     """Return the HTTP URL that should serve funding Transfer ``eth_getLogs``.
 
-    When primary is Alchemy and a distinct non-Alchemy fallback exists, use the
-    fallback. Otherwise keep primary (single-provider or already non-Alchemy).
+    A dedicated log provider wins. Otherwise, when primary is Alchemy and a
+    distinct non-Alchemy fallback exists, use the fallback. Otherwise keep
+    primary (single-provider or already non-Alchemy).
     """
+    if dedicated:
+        return dedicated
     if not fallback or fallback == primary:
         return primary
     if is_alchemy_rpc_url(primary) and not is_alchemy_rpc_url(fallback):

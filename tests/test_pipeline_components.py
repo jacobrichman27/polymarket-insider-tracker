@@ -1,11 +1,15 @@
 """``build_components`` wiring: the scorer and alert history get their configured settings."""
 
 from collections.abc import AsyncIterator, Awaitable
+from dataclasses import replace
+from decimal import Decimal
 
 import pytest
+from pydantic import SecretStr
 
 from polymarket_insider_tracker import pipeline_components
-from polymarket_insider_tracker.config import PolygonSettings, Settings
+from polymarket_insider_tracker.config import ArchiveSettings, PolygonSettings, Settings
+from polymarket_insider_tracker.detector.fresh_wallet import FreshWalletDetector
 from polymarket_insider_tracker.detector.models import SizeAnomalySignal
 from polymarket_insider_tracker.detector.scorer import SignalBundle
 from polymarket_insider_tracker.ingestor.models import MarketMetadata, TradeEvent
@@ -14,6 +18,7 @@ from polymarket_insider_tracker.pipeline_components import (
     PipelineComponents,
     build_components,
     build_funding_tracer,
+    monitor_detection_filter,
     ping_redis,
 )
 from polymarket_insider_tracker.profiler.chain import PolygonClient
@@ -208,3 +213,40 @@ def test_funding_tracer_keeps_logs_on_the_primary_client() -> None:
     tracer = build_funding_tracer(settings, client)
 
     assert tracer.log_provider_label == "funding"
+
+
+def test_collect_priority_filters_trades_below_the_detector_floor(
+    components: PipelineComponents, sample_trade: TradeEvent
+) -> None:
+    detector = components.fresh_wallet_detector
+    assert isinstance(detector, FreshWalletDetector)
+    settings = make_test_settings()
+    off = settings.model_copy(
+        update={"archive": ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_COLLECT_PRIORITY=False)}
+    )
+    on = settings.model_copy(
+        update={"archive": ArchiveSettings(ARCHIVE_ENABLED=True, ARCHIVE_COLLECT_PRIORITY=True)}
+    )
+    assert monitor_detection_filter(off, detector) is None
+    below_floor = monitor_detection_filter(on, detector)
+    assert below_floor is not None
+    small = replace(sample_trade, price=Decimal("0.5"), size=Decimal("10"))
+    large = replace(sample_trade, price=Decimal("0.5"), size=Decimal("2000"))
+    assert below_floor(small) is True
+    assert below_floor(large) is False
+
+
+def test_funding_tracer_prefers_the_dedicated_log_provider() -> None:
+    settings = make_test_settings()
+    dedicated = settings.model_copy(
+        update={
+            "archive": ArchiveSettings(
+                ARCHIVE_FUNDING_LOGS_RPC_URL=SecretStr(" https://logs.invalid ")
+            )
+        }
+    )
+    client = PolygonClient(settings.polygon.rpc_url, web3=FakeAsyncWeb3(FakeEth()))
+
+    assert build_funding_tracer(dedicated, client).log_provider_label == "logs.invalid"
+    blank = ArchiveSettings(ARCHIVE_FUNDING_LOGS_RPC_URL=SecretStr(" "))
+    assert blank.dedicated_funding_logs_url is None

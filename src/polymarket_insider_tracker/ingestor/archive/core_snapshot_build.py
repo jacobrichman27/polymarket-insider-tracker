@@ -22,6 +22,7 @@ from polymarket_insider_tracker.ingestor.archive.funding_cluster_query import (
     exact_funder_cohort_async,
     payload_first_funder,
 )
+from polymarket_insider_tracker.ingestor.archive.funding_route import is_routed_funding
 from polymarket_insider_tracker.ingestor.archive.hydrate_funding_snapshot import (
     FULLY_ENRICHED,
     bound_funding_dim,
@@ -207,6 +208,8 @@ async def _funder_wallet_as_of(
 ) -> ArchiveWalletModel | None:
     if funding is None or funding.first_funding_exact is not True:
         return None
+    if is_routed_funding(funding.payload):
+        return None
     funder = payload_first_funder(funding.payload)
     if funder is None:
         return None
@@ -234,6 +237,8 @@ async def _cluster_market_fills(
     funding: ProxyFundingModel | None,
 ) -> tuple[ClusterMarketFill, ...]:
     if funding is None or funding.first_funding_exact is not True:
+        return ()
+    if is_routed_funding(funding.payload):
         return ()
     members = {str(trade.proxy_wallet), *cohort}
     rows = await _load_cluster_fill_rows(session, trade=trade, members=members)
@@ -282,6 +287,8 @@ async def _exact_cohort_for_funding(
     session: AsyncSession, *, trade: TradeModel, funding: ProxyFundingModel | None
 ) -> tuple[str, ...]:
     if funding is None or funding.first_funding_exact is not True:
+        return ()
+    if is_routed_funding(funding.payload):
         return ()
     funder = payload_first_funder(funding.payload)
     if funder is None:
