@@ -185,3 +185,10 @@ This note was written before G-069 landed. G-069 is now on `main`
 with the soak29 repair queue. Soak29 evidence and the current repair
 order are in
 [`soak29-enrichment-repair-queue-20261228.md`](./soak29-enrichment-repair-queue-20261228.md).
+
+## Owner decision follow-up — 2026-12-28
+
+Owner decision 2026-12-28 on G-077: the later-fill lifetime rebuild
+uses resolved positions as of each fill, including still-held
+redeemable rows. This follow-up does not repair the producer or close
+G-071 or G-077.
