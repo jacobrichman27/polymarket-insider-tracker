@@ -65,6 +65,7 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | Trade hydrate stamp vs covering wallet | Newly enriched rows must stamp the covering wallet status. Stored soak28 stamps can still disagree; owner decision 2026-12-27: those rows are testing-only | Trade `wallet_hydrate_status` vs covering `wallets` | *Any covering-hit disagreement on fills enriched after the G-051 repair* |
 | Covering wallet with null `event_horizon_at` | Newly enriched completed walks write the walked fill horizon. Stored null-horizon dims stay until rewrite and must not cover. A covering row whose horizon is after the fill is still a leak | Covering `wallets.event_horizon_at` vs fill `trade_ts` | *Any newly enriched completed wallet with a null horizon; any covering row whose horizon is after the fill* |
 | Covering funding with missing deposit clocks | Miss, pending, truncated empty partial, and many older hits store no clocks. Missing clocks currently cover every fill | Covering `proxy_funding` `last_deposit_at` / `last_funded_block` vs fill | *Any covering row whose deposit clocks and last funded block are missing* |
+| Monitor `funding_transfers` used as funding evidence | Stored monitor rows use collection-time clocks, raw amounts, a single `USDC` label, no pUSD scan, 80k lookback, and no traced-wallet key (G-078) | `funding_transfers.timestamp` vs `created_at`; amount scale; token; recipient vs `proxy_funding` | *Any research or investigation claim that reads `funding_transfers` as first-funder, last-deposit, token, amount, clock, or cluster evidence* |
 | Combo fill with no as-of market | Combo warm lands after admit | Combo `trades` vs `markets.known_at <= trade_ts` | *Primary market-context studies exclude those rows* |
 
 **Not yet scraped (add when cheap):** new-`condition_id`/day rate; same-`transaction_hash` observation fan-out histogram (multi-maker vs runaway); open `ingest_gap_events` gauge by class; `data_complete` busy-window rate; weak-FP collision rate (A-003); funding `miss`∧Transfer fail after Dune lag window.
@@ -92,6 +93,7 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | Repeated wallet hydrate walks | Reuse or upgrade dedup regresses (G-074) | `wallets` rows per `proxy_wallet` since the soak mark | Investigate more than two walks for one wallet in a soak |
 | Starved enrichment group | Claim order or share regresses (G-075) | Oldest pending `enrichment_work_items.enqueued_at` per `trigger` | Investigate a group that keeps aging while others run |
 | Funding scans never complete | Funding log provider outage (G-076) | Share of `proxy_funding` rows that are `hit` or `miss`; `funding head block RPC failed` log lines | Do not treat those rows as funding evidence |
+| Monitor funding store unusable | Tracer POA clocks, raw amounts, USDC-only scan, 80k lookback, hop rows not keyed to the traced wallet (G-078) | `funding_transfers` clock vs insert; token mix; recipient vs `wallet_profiles` / `proxy_funding` | Keep research funding on `proxy_funding`. Do not treat monitor rows as funding evidence |
 
 ### Funding honesty (analysis contract — not “fix fiat”)
 
