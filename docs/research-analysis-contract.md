@@ -198,6 +198,18 @@ Soak28 combo fills often have no as-of market: 496 / 1,688 had a market at
 Keep those rows out of primary market-context studies until an as-of market
 exists. G-068 owns that lag. Combo warm leaves regime `unknown`.
 
+A current ordinary `unknown` market is not the same stratum as combo
+`unknown`. On `featuring_audit_scratch` as of 2026-12-28 17:18 UTC, 4,510
+markets first landed `unknown` under `knowability.v5`, and none later
+received a classified version. A later series-cache or question-cache hit
+is not the as-of regime for earlier fills. Join the markets version with
+`known_at <= trade_ts`. After a real upgrade, earlier fills keep that old
+as-of join. Do not treat a later classified cache as if it had been known
+at the fill. Frozen ordinary `unknown` markets with large unfeatured fills
+stay labeled until G-079 reclassifies them. A first-pass model `unknown`
+with stored confidence is a different row from an `unknown` that never
+received a model answer.
+
 `trades.neg_risk` is a preferred durable copy, but the archive writer stores
 null. Until G-067 copies as-of Gamma `negRisk`, research reads Gamma, not
 the trade column. On soak28 eligible as-of markets Gamma `negRisk` was
@@ -427,6 +439,8 @@ Every primary featured study reports, and does not silently pool:
 | Covering funding deposit clocks | Miss, pending, truncated empty partial, and many older hits store no clocks. Missing clocks are not proof that deposits stop at the fill |
 | `trades.neg_risk` | Writer stores null; join as-of Gamma `negRisk` until G-067 |
 | Combo as-of market presence | Most soak combo fills have no market at `known_at <= trade_ts` |
+| Frozen ordinary `unknown` markets | Current-policy reuse never reclassifies an early `unknown` write (G-079). Combo `unknown` stays G-068 |
+| Model-returned vs never-asked `unknown` | Stored confidence means the model was asked. Null confidence can mean the first pass never got a model answer |
 | Funding exactness / owner fill | Exact first-funding and owner stay empty until the deferred Dune populate |
 | Extreme prices (`<=0.02` / `>=0.98`, and `<=0.05` / `>=0.95`) | Harvest prints are common |
 | `side` BUY vs SELL | SELL `bet_outcome_prob` stays null with `buy_side_exposure_proxy` |
@@ -480,7 +494,7 @@ Fill facts on `trades` remain usable immediately.
 
 - It does not repair producers, rematerialize scratch, or catch up live
   `polymarket_tracker`.
-- It does not close G-047–G-052, G-065, G-067, G-068, G-069, G-070, G-071–G-076, G-077, or G-078. G-058
+- It does not close G-047–G-052, G-065, G-067, G-068, G-069, G-070, G-071–G-076, G-077, G-078, G-079, or G-080. G-058
   decisions are recorded above and in the 2026-12-24 evidence note.
 - Owner review 2026-12-27 accepted soak28 and the join dive as a
   development quality check with labeled joins. That review does not
