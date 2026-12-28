@@ -7,12 +7,12 @@
 
 On first featured sight of a `proxy_wallet` without a current wallets version:
 
-- Budgeted Data API walk (`/v2/user-stats`, capped trades/activity with `taker_only=false` and `end` at `trade_ts`, closed positions as applicable).
+- Budgeted Data API walk (`/v2/user-stats`, capped trades/activity with `taker_only=false` and `end` at `trade_ts`, resolved positions as of `trade_ts`). Resolved positions are exited `CLOSED` rows plus still-held `REDEEMABLE` / `REDEEMABLE_LOST` rows. User-stats is stored on the payload and is not fill-time lifetime profit. Current stored rows still use the closed-only producer until G-077 repair.
 - Persist pre-`trade_ts` facts; cache a `wallets` version.
 - Cap pages/time → `wallet_hydrate_status=partial`; budget skip → `skipped_budget` / `pending`; failure → `failed`.
 - `lifetime_is_first_trade` is `true` only on a **complete empty** walk; else `null`.
 - Later fills reuse a covering truncated partial.
-- At most one `hydrate_upgrade` per wallet and budget version, queued only when the full walk is estimated to fit the heavy page cap. The estimate uses `all_time_pnl.trade_count`, 1,000 trades per page, and 100 closed positions per page.
+- At most one `hydrate_upgrade` per wallet and budget version, queued only when the full walk is estimated to fit the heavy page cap. The estimate uses `all_time_pnl.trade_count`, 1,000 trades per page, and the resolved-position pages needed for `CLOSED`, `REDEEMABLE`, and `REDEEMABLE_LOST`. Current stored estimates still count closed positions only until G-077 repair.
 - The upgrade resumes from where the first walk stopped. A failed upgrade keeps the earlier partial.
 - A successful upgrade queues a `retry` refresh for later partial fills of that wallet with a fully-enriched snapshot at the current pin.
 

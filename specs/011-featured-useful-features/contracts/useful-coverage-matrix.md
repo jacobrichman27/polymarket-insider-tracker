@@ -73,8 +73,8 @@ G-053 close: every row `readiness` ∈ CLOSE set (no `not_ready`).
 | `lifetime_is_first_trade` | 4 | trade_features | useful_lifetime | true only on hydrate hit empty walk | gated_hydrate | tests/ingestor/test_useful_lifetime_gates.py |
 | `lifetime_volume_usdc` | 4 | trade_features | useful_lifetime | hydrate dualism | gated_hydrate | tests/ingestor/test_useful_lifetime_gates.py |
 | `share_of_lifetime_volume` | 4 | trade_features | useful_lifetime | hydrate hit required for primary | gated_hydrate | tests/ingestor/test_useful_lifetime_gates.py |
-| `lifetime_skill_pvalue` | 4 | trade_features | useful_lifetime | `useful.skill.v1` from hydrate closed tallies | gated_hydrate | tests/ingestor/test_useful_lifetime_gates.py |
-| `lifetime_realized_pnl`, `lifetime_roi` | 4 | trade_features | useful_lifetime | hydrate closed `realized_pnl_sum` / `cost_basis_sum` | gated_hydrate | tests/ingestor/test_useful_lifetime_gates.py |
+| `lifetime_skill_pvalue` | 4 | trade_features | useful_lifetime | `useful.skill.v1` from hydrate resolved tallies, including still-held redeemable rows; current stored rows remain closed-only, G-077 | gated_hydrate | tests/ingestor/test_useful_lifetime_gates.py |
+| `lifetime_realized_pnl`, `lifetime_roi` | 4 | trade_features | useful_lifetime | fill-time resolved profit and cost, including still-held resolved `total_pnl`; not published wallet profit; current stored rows remain closed-only, G-077 | gated_hydrate | tests/ingestor/test_useful_lifetime_gates.py |
 | `lifetime_dormancy_days` | 4 | trade_features | useful_lifetime | days since hydrate `last_trade_ts` | gated_hydrate | tests/ingestor/test_useful_lifetime_gates.py |
 | `prior_category_win_rate` | 4 | trade_features | useful_lifetime | Partial without archive resolution (parked) | gated_hydrate | tests/ingestor/test_useful_lifetime_gates.py |
 | `prior_dormancy_after_win` | 4 | trade_features | useful_lifetime | Partial without archive resolution (parked) | gated_hydrate | tests/ingestor/test_useful_lifetime_gates.py |

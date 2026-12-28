@@ -210,3 +210,11 @@ This note was written before G-069 landed. G-069 is now on `main`
 with the soak29 repair queue. Soak29 evidence and the current repair
 order are in
 [`soak29-enrichment-repair-queue-20261228.md`](./soak29-enrichment-repair-queue-20261228.md).
+
+## Owner decision follow-up — 2026-12-28
+
+This note recorded a closed-position rebuild. Owner decision 2026-12-28
+on G-077: persist and rebuild resolved positions as of each fill,
+including still-held `REDEEMABLE` / `REDEEMABLE_LOST` rows. A closed-only
+rebuild would keep that hole. Repair G-071 and G-077 together. This
+follow-up does not repair the producer or close G-071 or G-077.

@@ -111,6 +111,7 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | --- | --- | --- |
 | Core coverage matrix row missing | Silent catalog hole | G-052 acceptance; ledger in `010` |
 | Fake-complete hydrate/funding feeding Core snapshots | Overclaim | G-052 + arm honesty metrics above |
+| Closed-only lifetime profit, wins, resolved counts, skill, or ROI | Current producer omits still-held resolved positions (G-077) | Do not treat current stored closed-only fields as the fill-time resolved set or as wallet profit |
 
 ### Labels (C — future)
 

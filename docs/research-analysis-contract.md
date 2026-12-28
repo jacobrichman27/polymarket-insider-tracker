@@ -104,6 +104,17 @@ covering hit (G-072). A reused earlier funding hit is not this fill's last
 deposit (G-073). Funding rows written since 2026-12-25 are outage-truncated
 partials and are not funding evidence (G-076). Evidence [`specs/audit/soak29-enrichment-repair-queue-20261228.md`](../specs/audit/soak29-enrichment-repair-queue-20261228.md).
 
+**2026-12-28 soak30 closed-position profit dive:** `lifetime_realized_pnl`,
+`lifetime_roi`, `lifetime_wins`, `lifetime_resolved_bets`, and
+`lifetime_skill_pvalue` currently use exited `CLOSED` positions only.
+Still-held resolved positions are omitted, and the closed-bet sum is not
+published wallet profit (G-077). Owner decision 2026-12-28: those fields
+mean resolved positions as of the fill, including still-held redeemable
+rows. Until that repair lands, do not treat the current closed-only
+fields as the resolved set or as wallet profit. Do not copy undated
+`/v2/user-stats` realized profit onto fill-time lifetime fields. Evidence
+[`specs/audit/hydrate-closed-position-profit-20261228.md`](../specs/audit/hydrate-closed-position-profit-20261228.md).
+
 **2026-12-27 funding covering dive:** missing deposit clocks make
 `funding_covers_fill` cover every fill. A covering funding row with no
 `last_deposit_at`, `first_funded_at`, or `last_funded_block` is not proof
@@ -350,7 +361,11 @@ not treat the current covering-funding lookup as honest coverage. Do not
 rematerialize scratch from the stored covering join. Until G-073 is
 repaired, a reused funding hit keeps the last deposit from its earlier
 scan. Until G-076 is repaired, funding rows written during the outage that
-began 2026-12-25 are not funding evidence.
+began 2026-12-25 are not funding evidence. Until G-077 is repaired,
+current `lifetime_realized_pnl`, `lifetime_roi`, `lifetime_wins`,
+`lifetime_resolved_bets`, `lifetime_expected_wins`, and
+`lifetime_skill_pvalue` remain the closed-only producer and are not the
+fill-time resolved set.
 
 Fully-enriched identity is separate from that funding-payload bind. Attach
 `owner_address`, `wallet_type`, and `wallet_created_at` from the latest
@@ -365,7 +380,9 @@ Useful must not rewrite `trades.wallet_hydrate_status`. Current scratch
 
 Lifetime (`lifetime_*`) and archive-path concentration stay separate families.
 Primary `lifetime_*` use requires `wallet_hydrate_status=hit` on the chosen
-snapshot. `partial` is a labeled sensitivity stratum.
+snapshot. `partial` is a labeled sensitivity stratum. Until G-077 is
+repaired, a hydrate `hit` still publishes the closed-only lifetime
+profit, win, resolved-count, skill, and ROI fields.
 
 Strong owner / first-funder clusters require `owner_address` or
 `first_funding_exact=true`. Transfer-log window hits with
@@ -399,6 +416,7 @@ Every primary featured study reports, and does not silently pool:
 | Hydrate status on the chosen snapshot | Live and fully-enriched snapshots disagree; stored soak stamps can still disagree with a covering hit wallet on development test tape |
 | Covering wallet `event_horizon_at` | Newly enriched completed walks store the walked fill horizon. Stored null-horizon rows are not proof that history stops at the fill |
 | Reused earlier hydrate summary | A covering hit from an earlier horizon omits later fills (G-071 / G-072) |
+| Closed-only lifetime profit | Current stored lifetime profit, wins, resolved counts, skill, and ROI still omit still-held resolved positions. Owner chose the fill-time resolved set, including those rows (G-077) |
 | Funding scan outage | Funding rows since 2026-12-25 are truncated partials from a failed provider (G-076) |
 | Covering funding deposit clocks | Miss, pending, truncated empty partial, and many older hits store no clocks. Missing clocks are not proof that deposits stop at the fill |
 | `trades.neg_risk` | Writer stores null; join as-of Gamma `negRisk` until G-067 |
@@ -456,7 +474,7 @@ Fill facts on `trades` remain usable immediately.
 
 - It does not repair producers, rematerialize scratch, or catch up live
   `polymarket_tracker`.
-- It does not close G-047–G-052, G-065, G-067, G-068, G-069, G-070, or G-071–G-076. G-058
+- It does not close G-047–G-052, G-065, G-067, G-068, G-069, G-070, G-071–G-076, or G-077. G-058
   decisions are recorded above and in the 2026-12-24 evidence note.
 - Owner review 2026-12-27 accepted soak28 and the join dive as a
   development quality check with labeled joins. That review does not
