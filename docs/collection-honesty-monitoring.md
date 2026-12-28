@@ -67,6 +67,8 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | Covering funding with missing deposit clocks | Miss, pending, truncated empty partial, and many older hits store no clocks. Missing clocks currently cover every fill | Covering `proxy_funding` `last_deposit_at` / `last_funded_block` vs fill | *Any covering row whose deposit clocks and last funded block are missing* |
 | Monitor `funding_transfers` used as funding evidence | Stored monitor rows use collection-time clocks, raw amounts, a single `USDC` label, no pUSD scan, 80k lookback, and no traced-wallet key (G-078) | `funding_transfers.timestamp` vs `created_at`; amount scale; token; recipient vs `proxy_funding` | *Any research or investigation claim that reads `funding_transfers` as first-funder, last-deposit, token, amount, clock, or cluster evidence* |
 | Combo fill with no as-of market | Combo warm lands after admit | Combo `trades` vs `markets.known_at <= trade_ts` | *Primary market-context studies exclude those rows* |
+| Ordinary `unknown` market reused after a classified series cache | Current-policy reuse never rereads the cache (G-079) | Latest ordinary `unknown` `markets` vs later classified `knowability_series_cache` | *Any ordinary unknown market whose series cache is already classified* |
+| Monitor Gamma `/markets` crawl truncated | Offset pagination now 422s past about 2,100 (G-080) | `gamma volume refresh: truncated` plus `/markets` 422s | *Any soak crawl that cannot page past the provider offset cap* |
 
 **Not yet scraped (add when cheap):** new-`condition_id`/day rate; same-`transaction_hash` observation fan-out histogram (multi-maker vs runaway); open `ingest_gap_events` gauge by class; `data_complete` busy-window rate; weak-FP collision rate (A-003); funding `miss`∧Transfer fail after Dune lag window.
 
@@ -90,10 +92,12 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | Signed-flow KPI unpublished | Cohort not audited | `signed_flow_kpi_published`; disagreement counters | λ / imbalance Useful only (`lambda_core_allowed`) |
 | Weak fingerprint collision rate high | Multi-maker / fee aliases | Deferred A-003 export | Rematerialize / stratum; bump FP version if needed |
 | Regime-upgrade backfill silent miss | Left-hot / worker stop | Featuring enqueue trigger labels | A-012 audit |
+| Frozen ordinary `unknown` never upgrades | Current-policy reuse skips later cache or model sources (G-079) | Latest ordinary `unknown` markets with later classified series cache, or with large `regime_unknown` fills | Investigate before treating those fills as featuring-ineligible forever |
 | Repeated wallet hydrate walks | Reuse or upgrade dedup regresses (G-074) | `wallets` rows per `proxy_wallet` since the soak mark | Investigate more than two walks for one wallet in a soak |
 | Starved enrichment group | Claim order or share regresses (G-075) | Oldest pending `enrichment_work_items.enqueued_at` per `trigger` | Investigate a group that keeps aging while others run |
 | Funding scans never complete | Funding log provider outage (G-076) | Share of `proxy_funding` rows that are `hit` or `miss`; `funding head block RPC failed` log lines | Do not treat those rows as funding evidence |
 | Monitor funding store unusable | Tracer POA clocks, raw amounts, USDC-only scan, 80k lookback, hop rows not keyed to the traced wallet (G-078) | `funding_transfers` clock vs insert; token mix; recipient vs `wallet_profiles` / `proxy_funding` | Keep research funding on `proxy_funding`. Do not treat monitor rows as funding evidence |
+| Monitor 24h volume crawl truncated | Gamma offset cap (G-080) | Soak `gamma volume refresh: truncated` counts | Size-anomaly ratios below the crawled top markets stay on the niche path |
 
 ### Funding honesty (analysis contract — not “fix fiat”)
 
