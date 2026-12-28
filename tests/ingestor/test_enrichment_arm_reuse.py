@@ -314,8 +314,8 @@ async def test_hit_missing_first_trade_blocks_covering_hydrate_reuse() -> None:
 
 
 @pytest.mark.asyncio
-async def test_partial_truncated_blocks_covering_hydrate_reuse() -> None:
-    """Truncated partial dims must re-walk when a later fill is enriched."""
+async def test_partial_truncated_is_reused_by_later_fill() -> None:
+    """A covering truncated partial is reused when a later fill is enriched."""
     engine, factory, _ = await memory_factory()
     ts = stamp()
     later = ts + timedelta(minutes=1)
@@ -350,7 +350,7 @@ async def test_partial_truncated_blocks_covering_hydrate_reuse() -> None:
                     "closed_sort": "timestamp_asc",
                     "truncated": truncated,
                 },
-                event_horizon_at=arm.trade.trade_ts if not truncated else None,
+                event_horizon_at=arm.trade.trade_ts,
             )
         )
         await arm.session.flush()
@@ -385,8 +385,8 @@ async def test_partial_truncated_blocks_covering_hydrate_reuse() -> None:
             session.add(work)
             await session.flush()
             result = await enrich_work_item(session, work, archive=archive, runners=runners)
-            assert result.statuses["hydrate"] in ("partial", "hit")
-        assert calls["hydrate"] == 2
+            assert result.statuses["hydrate"] == "partial"
+        assert calls["hydrate"] == 1
     await engine.dispose()
 
 

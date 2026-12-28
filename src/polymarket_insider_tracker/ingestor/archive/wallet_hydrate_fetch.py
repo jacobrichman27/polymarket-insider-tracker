@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
+import base64
+import json
+import math
 import time
-from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
+import zlib
+from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
+from contextlib import asynccontextmanager
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
@@ -12,15 +18,26 @@ import httpx
 
 from polymarket_insider_tracker.endpoints import OFFICIAL_V2_TRADES_URL
 from polymarket_insider_tracker.ingestor.archive.json_payload import json_object
-from polymarket_insider_tracker.ingestor.v2_page import V2Page, V2PageRequest, parse_v2_page
+from polymarket_insider_tracker.ingestor.v2_page import (
+    V2_PAGE_LIMIT,
+    V2AcquisitionError,
+    V2Page,
+    V2PageRequest,
+    parse_v2_page,
+)
 
 __all__ = [
     "DATA_API_V2_BASE",
     "HYDRATE_PAGE_LIMIT",
     "HydrateWalkResult",
     "HydrateJsonFetcher",
+    "HydrateResumeState",
     "build_http_hydrate_fetcher",
+    "decode_resume_state",
+    "encode_resume_state",
+    "estimated_walk_pages",
     "page_budget_for_stats",
+    "shared_http_hydrate_fetcher",
     "stats_trades_hint",
     "walk_lifetime_hydrate",
 ]
@@ -33,12 +50,78 @@ HydrateJsonFetcher = Callable[[str, Mapping[str, str]], Awaitable[object]]
 
 
 @dataclass(frozen=True)
+class HydrateResumeState:
+    """Where a truncated walk stopped, so an upgrade can continue it."""
+
+    end_epoch: int
+    pages_used: int
+    trades: dict[str, Any]
+    trades_cursor: str | None
+    trades_done: bool
+    closed: dict[str, Any]
+    closed_cursor: str | None
+
+
+@dataclass(frozen=True)
 class HydrateWalkResult:
     status: str
     lifetime_is_first_trade: bool | None
     payload: dict[str, Any]
     event_horizon_at: datetime | None
     pages_used: int
+    resume: HydrateResumeState | None = None
+
+
+_PAGE_RETRY_DELAYS = (0.25, 1.0)
+_WALK_ERRORS = (httpx.HTTPError, V2AcquisitionError, ValueError, TypeError, KeyError)
+
+
+def _never_expired() -> bool:
+    return False
+
+
+@dataclass
+class _WalkLimits:
+    page_budget: int
+    fetch_json: HydrateJsonFetcher
+    expired: Callable[[], bool] = _never_expired
+    pages: int = 0
+
+    def open(self) -> bool:
+        return self.pages < self.page_budget and not self.expired()
+
+    async def fetch(self, path: str, params: Mapping[str, str]) -> object:
+        body = await _fetch_page_with_retry(self.fetch_json, path, params, expired=self.expired)
+        self.pages += 1
+        return body
+
+
+async def _fetch_page_with_retry(
+    fetch_json: HydrateJsonFetcher,
+    path: str,
+    params: Mapping[str, str],
+    *,
+    expired: Callable[[], bool],
+) -> object:
+    for delay in _PAGE_RETRY_DELAYS:
+        try:
+            return await fetch_json(path, params)
+        except httpx.HTTPError as exc:
+            await _back_off(exc, delay, expired)
+    return await fetch_json(path, params)
+
+
+async def _back_off(exc: httpx.HTTPError, delay: float, expired: Callable[[], bool]) -> None:
+    if not _retryable(exc) or expired():
+        raise exc
+    await asyncio.sleep(delay)
+
+
+def _retryable(exc: httpx.HTTPError) -> bool:
+    if not isinstance(exc, httpx.HTTPStatusError):
+        return True
+    code = exc.response.status_code
+    return code == 429 or code >= 500
 
 
 async def walk_lifetime_hydrate(
@@ -48,95 +131,100 @@ async def walk_lifetime_hydrate(
     page_budget: int,
     fetch_json: HydrateJsonFetcher,
     page_budget_heavy: int | None = None,
+    expired: Callable[[], bool] | None = None,
+    resume: HydrateResumeState | None = None,
+    resume_stats: dict[str, Any] | None = None,
 ) -> HydrateWalkResult:
     """Walk user-stats + user trades with ``end`` at trade_ts under a page budget.
 
-    When ``page_budget_heavy`` is set and user-stats ``trades`` exceeds what the
-    standard budget can finish, escalate to the heavy page cap (T047 selective).
+    ``expired`` stops the walk between pages. ``resume`` continues a truncated
+    walk of the same fill; ``page_budget`` is then the number of new pages.
     """
-    if page_budget < 1 and not (page_budget_heavy and page_budget_heavy > 0):
+    if max(page_budget, page_budget_heavy or 0) < 1:
         return _result("skipped_budget", None, {"source": "data_api_v2", "truncated": True}, 0)
-    return await _walk_with_transport_retry(
+    limits = _WalkLimits(max(0, page_budget), fetch_json, expired or _never_expired)
+    walk = _walk_body(
         proxy_wallet=proxy_wallet,
         trade_ts=trade_ts,
-        page_budget=max(0, page_budget),
+        limits=limits,
         page_budget_heavy=page_budget_heavy,
-        fetch_json=fetch_json,
+        resume=resume,
+        resume_stats=resume_stats,
     )
+    return await _failed_on_error(walk, trade_ts)
+
+
+async def _failed_on_error(
+    walk: Awaitable[HydrateWalkResult], trade_ts: datetime
+) -> HydrateWalkResult:
+    try:
+        return await walk
+    except _WALK_ERRORS as exc:
+        return _failed_walk(exc, trade_ts)
 
 
 def stats_trades_hint(stats: Mapping[str, Any] | None) -> int | None:
-    """Best-effort lifetime trade count from Data API user-stats."""
+    """Lifetime fill count from Data API user-stats ``all_time_pnl.trade_count``."""
     if stats is None:
         return None
-    raw = stats.get("trades")
+    all_time = json_object(stats.get("all_time_pnl"))
+    if all_time is None:
+        return None
+    raw = all_time.get("trade_count")
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         return None
     return int(raw)
 
 
+def estimated_walk_pages(payload: Mapping[str, Any]) -> int:
+    """Pages a full walk needs: stats, trade pages, and closed-position pages."""
+    walked = _count(payload.get("trade_count"))
+    hint = stats_trades_hint(json_object(payload.get("user_stats"))) or 0
+    fills = max(hint, walked)
+    markets = _count(payload.get("market_count"))
+    projected = math.ceil(markets * fills / walked) if walked > 0 else markets
+    closed = max(_count(payload.get("resolved_bets")), projected)
+    return 1 + max(1, math.ceil(fills / V2_PAGE_LIMIT)) + max(1, math.ceil(closed / _PAGE_LIMIT))
+
+
+def _count(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return 0
+    return max(0, int(value))
+
+
 def page_budget_for_stats(
     *, page_budget: int, page_budget_heavy: int | None, stats: Mapping[str, Any]
 ) -> int:
-    """Escalate to heavy pages when user-stats trades cannot fit the standard cap."""
+    """Escalate to heavy pages when the fill count needs more than the standard cap."""
     if page_budget_heavy is None or page_budget_heavy <= page_budget:
         return page_budget
     hint = stats_trades_hint(stats)
     if hint is None:
         return page_budget
-    # One page is spent on user-stats before the trades walk.
-    standard_trade_capacity = max(0, page_budget - 1) * _PAGE_LIMIT
-    if hint > standard_trade_capacity:
+    # One page is spent on user-stats and one on closed positions.
+    standard_trade_capacity = max(0, page_budget - 2) * V2_PAGE_LIMIT
+    heavy_trade_capacity = max(0, page_budget_heavy - 2) * V2_PAGE_LIMIT
+    if standard_trade_capacity < hint <= heavy_trade_capacity:
         return page_budget_heavy
     return page_budget
 
 
-async def _walk_with_transport_retry(
-    *,
-    proxy_wallet: str,
-    trade_ts: datetime,
-    page_budget: int,
-    page_budget_heavy: int | None,
-    fetch_json: HydrateJsonFetcher,
-) -> HydrateWalkResult:
-    try:
-        return await _walk_body(
-            proxy_wallet=proxy_wallet,
-            trade_ts=trade_ts,
-            page_budget=page_budget,
-            page_budget_heavy=page_budget_heavy,
-            fetch_json=fetch_json,
-        )
-    except httpx.HTTPError:
-        return await _retry_walk_once(
-            proxy_wallet=proxy_wallet,
-            trade_ts=trade_ts,
-            page_budget=page_budget,
-            page_budget_heavy=page_budget_heavy,
-            fetch_json=fetch_json,
-        )
-    except (ValueError, TypeError, KeyError) as exc:
-        return _failed_walk(exc, trade_ts)
+def encode_resume_state(state: HydrateResumeState) -> str:
+    raw = json.dumps(asdict(state), separators=(",", ":")).encode()
+    return base64.b64encode(zlib.compress(raw)).decode("ascii")
 
 
-async def _retry_walk_once(
-    *,
-    proxy_wallet: str,
-    trade_ts: datetime,
-    page_budget: int,
-    page_budget_heavy: int | None,
-    fetch_json: HydrateJsonFetcher,
-) -> HydrateWalkResult:
+def decode_resume_state(value: object) -> HydrateResumeState | None:
+    if not isinstance(value, str):
+        return None
     try:
-        return await _walk_body(
-            proxy_wallet=proxy_wallet,
-            trade_ts=trade_ts,
-            page_budget=page_budget,
-            page_budget_heavy=page_budget_heavy,
-            fetch_json=fetch_json,
+        body: dict[str, Any] | None = json_object(
+            json.loads(zlib.decompress(base64.b64decode(value)))
         )
-    except (httpx.HTTPError, ValueError, TypeError, KeyError) as exc:
-        return _failed_walk(exc, trade_ts)
+        return HydrateResumeState(**body) if body is not None else None
+    except (ValueError, TypeError, zlib.error):
+        return None
 
 
 def _first_trade_clock(
@@ -162,42 +250,61 @@ async def _walk_body(
     *,
     proxy_wallet: str,
     trade_ts: datetime,
-    page_budget: int,
+    limits: _WalkLimits,
     page_budget_heavy: int | None,
-    fetch_json: HydrateJsonFetcher,
+    resume: HydrateResumeState | None,
+    resume_stats: dict[str, Any] | None,
 ) -> HydrateWalkResult:
-    end_epoch = int(trade_ts.timestamp())
-    stats_body = await fetch_json(f"{DATA_API_V2_BASE}/user-stats", {"user": proxy_wallet})
-    pages = 1
+    if resume is not None and resume_stats is not None:
+        return await _resume_walk(proxy_wallet, trade_ts, limits, resume, resume_stats)
+    stats_body = await limits.fetch(f"{DATA_API_V2_BASE}/user-stats", {"user": proxy_wallet})
     stats = _user_stats_payload(stats_body)
     if stats is None:
         return _result(
             "miss",
             None,
             {"source": "data_api_v2", "user_stats": None, "trade_count": 0},
-            pages,
+            limits.pages,
             horizon=trade_ts,
         )
-    budget = page_budget_for_stats(
-        page_budget=page_budget, page_budget_heavy=page_budget_heavy, stats=stats
+    limits.page_budget = page_budget_for_stats(
+        page_budget=limits.page_budget, page_budget_heavy=page_budget_heavy, stats=stats
     )
-    if budget < 1:
+    if limits.page_budget < 1:
         return _result("skipped_budget", None, {"source": "data_api_v2", "truncated": True}, 0)
-    walk = await _walk_trades(
-        proxy_wallet=proxy_wallet,
-        end_epoch=end_epoch,
-        page_budget=budget,
-        pages_used=pages,
-        fetch_json=fetch_json,
-    )
-    closed = await _walk_closed_positions(
-        proxy_wallet=proxy_wallet,
-        end_epoch=end_epoch,
-        page_budget=budget,
-        pages_used=walk.pages,
-        fetch_json=fetch_json,
-    )
-    return _completed_walk(stats, walk, closed, trade_ts)
+    return await _walk_pages(proxy_wallet, trade_ts, limits, stats, _WalkProgress())
+
+
+async def _resume_walk(
+    proxy_wallet: str,
+    trade_ts: datetime,
+    limits: _WalkLimits,
+    resume: HydrateResumeState,
+    stats: dict[str, Any],
+) -> HydrateWalkResult:
+    progress = _WalkProgress.from_resume(resume)
+    result = await _walk_pages(proxy_wallet, trade_ts, limits, stats, progress)
+    if result.resume is None:
+        return result
+    total = resume.pages_used + result.resume.pages_used
+    return replace(result, resume=replace(result.resume, pages_used=total))
+
+
+async def _walk_pages(
+    proxy_wallet: str,
+    trade_ts: datetime,
+    limits: _WalkLimits,
+    stats: dict[str, Any],
+    progress: _WalkProgress,
+) -> HydrateWalkResult:
+    end_epoch = int(trade_ts.timestamp())
+    await _walk_trades(proxy_wallet, end_epoch, limits, progress)
+    walk = progress.trades.to_stats(truncated=not progress.trades_done, pages=limits.pages)
+    closed = await _walk_closed_positions(proxy_wallet, end_epoch, limits, progress)
+    result = _completed_walk(stats, walk, closed, trade_ts)
+    if result.status != "partial":
+        return result
+    return replace(result, resume=progress.to_resume(end_epoch, limits.pages))
 
 
 @dataclass(frozen=True)
@@ -258,61 +365,42 @@ def _completed_walk(
 
 
 async def _walk_trades(
-    *,
-    proxy_wallet: str,
-    end_epoch: int,
-    page_budget: int,
-    pages_used: int,
-    fetch_json: HydrateJsonFetcher,
-) -> _TradeWalkStats:
-    cursor: str | None = None
-    acc = _TradeWalkAccumulator()
-    pages = pages_used
+    proxy_wallet: str, end_epoch: int, limits: _WalkLimits, progress: _WalkProgress
+) -> None:
     prior_end = max(1, end_epoch - 1)
-    while pages < page_budget:
+    while not progress.trades_done and limits.open():
         request = V2PageRequest(
             taker_only=False,
             start=1,
             end=prior_end,
-            cursor=cursor,
+            cursor=progress.trades_cursor,
         )
         params = {"user": proxy_wallet, **request.params()}
-        body = await fetch_json(f"{DATA_API_V2_BASE}/trades", params)
-        pages += 1
+        body = await limits.fetch(f"{DATA_API_V2_BASE}/trades", params)
         page = parse_v2_page(request, body, received_at=time.time())
-        acc.add_rows(page.rows)
-        if not page.pagination.has_more:
-            return acc.to_stats(truncated=False, pages=pages)
-        cursor = page.pagination.next_cursor
-    return acc.to_stats(truncated=True, pages=pages)
+        progress.trades.add_rows(page.rows)
+        progress.trades_done = not page.pagination.has_more
+        progress.trades_cursor = page.pagination.next_cursor
 
 
 async def _walk_closed_positions(
-    *,
-    proxy_wallet: str,
-    end_epoch: int,
-    page_budget: int,
-    pages_used: int,
-    fetch_json: HydrateJsonFetcher,
+    proxy_wallet: str, end_epoch: int, limits: _WalkLimits, progress: _WalkProgress
 ) -> _ClosedWalkStats:
-    if pages_used >= page_budget:
-        return _ClosedWalkStats(0, 0, None, None, None, True, pages_used)
-    tally = _ClosedTally()
-    cursor: str | None = None
-    pages = pages_used
-    while pages < page_budget:
-        page, pages = await _fetch_closed_page(
+    if not progress.closed_started and not limits.open():
+        return _ClosedWalkStats(0, 0, None, None, None, True, limits.pages)
+    while limits.open():
+        page = await _fetch_closed_page(
             proxy_wallet=proxy_wallet,
             end_epoch=end_epoch,
-            cursor=cursor,
-            pages=pages,
-            fetch_json=fetch_json,
+            cursor=progress.closed_cursor,
+            limits=limits,
         )
-        tally.add_rows(page.rows, end_epoch=end_epoch)
+        progress.closed_started = True
+        progress.closed.add_rows(page.rows, end_epoch=end_epoch)
         if not page.pagination.has_more:
-            return tally.to_stats(truncated=False, pages=pages)
-        cursor = page.pagination.next_cursor
-    return tally.to_stats(truncated=True, pages=pages)
+            return progress.closed.to_stats(truncated=False, pages=limits.pages)
+        progress.closed_cursor = page.pagination.next_cursor
+    return progress.closed.to_stats(truncated=True, pages=limits.pages)
 
 
 async def _fetch_closed_page(
@@ -320,14 +408,12 @@ async def _fetch_closed_page(
     proxy_wallet: str,
     end_epoch: int,
     cursor: str | None,
-    pages: int,
-    fetch_json: HydrateJsonFetcher,
-) -> tuple[V2Page, int]:
+    limits: _WalkLimits,
+) -> V2Page:
     params = _closed_params(proxy_wallet, end_epoch=end_epoch, cursor=cursor)
-    body = await fetch_json(f"{DATA_API_V2_BASE}/positions", params)
+    body = await limits.fetch(f"{DATA_API_V2_BASE}/positions", params)
     request = V2PageRequest(taker_only=False, start=1, end=end_epoch, cursor=cursor)
-    page = parse_v2_page(request, body, received_at=time.time())
-    return page, pages + 1
+    return parse_v2_page(request, body, received_at=time.time())
 
 
 @dataclass
@@ -429,6 +515,48 @@ class _TradeWalkAccumulator:
             volume,
             truncated,
             pages,
+        )
+
+
+@dataclass
+class _WalkProgress:
+    trades: _TradeWalkAccumulator = field(default_factory=_TradeWalkAccumulator)
+    trades_cursor: str | None = None
+    trades_done: bool = False
+    closed: _ClosedTally = field(default_factory=_ClosedTally)
+    closed_cursor: str | None = None
+    closed_started: bool = False
+
+    def to_resume(self, end_epoch: int, pages: int) -> HydrateResumeState:
+        trades = asdict(self.trades)
+        markets = self.trades.markets or set()
+        # Market ids are only needed while the trade walk is unfinished.
+        trades["markets"] = [] if self.trades_done else sorted(markets)
+        trades["market_count"] = len(markets)
+        return HydrateResumeState(
+            end_epoch=end_epoch,
+            pages_used=pages,
+            trades=trades,
+            trades_cursor=self.trades_cursor,
+            trades_done=self.trades_done,
+            closed=asdict(self.closed),
+            closed_cursor=self.closed_cursor,
+        )
+
+    @classmethod
+    def from_resume(cls, state: HydrateResumeState) -> _WalkProgress:
+        trades = dict(state.trades)
+        market_count = int(trades.pop("market_count"))
+        stored = {str(market) for market in trades.pop("markets")}
+        if state.trades_done:
+            stored = {f"#{index}" for index in range(market_count)}
+        return cls(
+            trades=_TradeWalkAccumulator(markets=stored, **trades),
+            trades_cursor=state.trades_cursor,
+            trades_done=state.trades_done,
+            closed=_ClosedTally(**state.closed),
+            closed_cursor=state.closed_cursor,
+            closed_started=state.closed_cursor is not None,
         )
 
 
@@ -571,6 +699,13 @@ def build_http_hydrate_fetcher(
             return response.json()
 
     return _fetch
+
+
+@asynccontextmanager
+async def shared_http_hydrate_fetcher() -> AsyncGenerator[HydrateJsonFetcher]:
+    """One HTTP client reused for every hydrate page of a worker."""
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        yield build_http_hydrate_fetcher(client)
 
 
 def _user_stats_payload(body: object) -> dict[str, Any] | None:

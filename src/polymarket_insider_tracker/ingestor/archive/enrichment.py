@@ -182,7 +182,9 @@ async def enrich_work_item(
         fetch_funding=fetch_funding,
         work_trigger=work.trigger,
     )
-    reuse = await load_shared_arm_reuse(session, trade)
+    reuse = await load_shared_arm_reuse(
+        session, trade, hydrate_upgrade=work.trigger == HYDRATE_UPGRADE_TRIGGER
+    )
     statuses = await _execute_arms(context, runners, reuse=reuse)
     await apply_tape_pair_assist(session, trade)
     await _persist_statuses(session, work, statuses)

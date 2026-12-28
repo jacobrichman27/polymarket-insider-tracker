@@ -11,6 +11,10 @@ On first featured sight of a `proxy_wallet` without a current wallets version:
 - Persist pre-`trade_ts` facts; cache a `wallets` version.
 - Cap pages/time → `wallet_hydrate_status=partial`; budget skip → `skipped_budget` / `pending`; failure → `failed`.
 - `lifetime_is_first_trade` is `true` only on a **complete empty** walk; else `null`.
+- Later fills reuse a covering truncated partial.
+- At most one `hydrate_upgrade` per wallet and budget version, queued only when the full walk is estimated to fit the heavy page cap. The estimate uses `all_time_pnl.trade_count`, 1,000 trades per page, and 100 closed positions per page.
+- The upgrade resumes from where the first walk stopped. A failed upgrade keeps the earlier partial.
+- A successful upgrade queues a `retry` refresh for later partial fills of that wallet with a fully-enriched snapshot at the current pin.
 
 ## Story B — Archive-path wallet features
 
