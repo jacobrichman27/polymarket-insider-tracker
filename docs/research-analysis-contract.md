@@ -210,6 +210,18 @@ stay labeled until G-079 reclassifies them. A first-pass model `unknown`
 with stored confidence is a different row from an `unknown` that never
 received a model answer.
 
+Truncated ordinary tape ids are a different family from combo ids. Join the
+as-of `markets` row for the stored truncated `condition_id`. Do not silently
+replace that join with the canonical full-id market. On
+`featuring_audit_scratch` as of 2026-12-28 17:38 UTC, 2,982 / 2,983 latest
+truncated ordinary markets have missing `series_slug`, and 125 / 158
+still-unknown truncated markets have a classified full-id twin. Until G-081
+looks up that stored full condition, keep the truncated-id regime labeled.
+Use the stored canonical id even when it is not a zero-padded prefix of
+the tape id. Do not treat a series-level twin `private_edge_possible` as
+the truncated-id regime when the truncated title is a title-rule total,
+exact score, or in-event market.
+
 `trades.neg_risk` is a preferred durable copy, but the archive writer stores
 null. Until G-067 copies as-of Gamma `negRisk`, research reads Gamma, not
 the trade column. On soak28 eligible as-of markets Gamma `negRisk` was
@@ -441,6 +453,7 @@ Every primary featured study reports, and does not silently pool:
 | Combo as-of market presence | Most soak combo fills have no market at `known_at <= trade_ts` |
 | Frozen ordinary `unknown` markets | Current-policy reuse never reclassifies an early `unknown` write (G-079). Combo `unknown` stays G-068 |
 | Model-returned vs never-asked `unknown` | Stored confidence means the model was asked. Null confidence can mean the first pass never got a model answer |
+| Truncated ordinary tape ids | Join the stored truncated `condition_id`. The canonical full-id twin is not the as-of regime until G-081 looks it up. Title-rule totals can honestly disagree with a series-level twin |
 | Funding exactness / owner fill | Exact first-funding and owner stay empty until the deferred Dune populate |
 | Extreme prices (`<=0.02` / `>=0.98`, and `<=0.05` / `>=0.95`) | Harvest prints are common |
 | `side` BUY vs SELL | SELL `bet_outcome_prob` stays null with `buy_side_exposure_proxy` |
@@ -494,7 +507,7 @@ Fill facts on `trades` remain usable immediately.
 
 - It does not repair producers, rematerialize scratch, or catch up live
   `polymarket_tracker`.
-- It does not close G-047–G-052, G-065, G-067, G-068, G-069, G-070, G-071–G-076, G-077, G-078, G-079, or G-080. G-058
+- It does not close G-047–G-052, G-065, G-067, G-068, G-069, G-070, G-071–G-076, G-077, G-078, G-079, G-080, or G-081. G-058
   decisions are recorded above and in the 2026-12-24 evidence note.
 - Owner review 2026-12-27 accepted soak28 and the join dive as a
   development quality check with labeled joins. That review does not
