@@ -125,12 +125,14 @@ def test_page_budget_escalates_when_stats_trades_exceed_standard() -> None:
         page_budget_for_stats,
     )
 
-    assert page_budget_for_stats(page_budget=5, page_budget_heavy=20, stats={"trades": 100}) == 5
-    # 4 trade pages * 100 = 400 capacity after user-stats
-    assert page_budget_for_stats(page_budget=5, page_budget_heavy=20, stats={"trades": 401}) == 20
-    assert (
-        page_budget_for_stats(page_budget=5, page_budget_heavy=None, stats={"trades": 10_000}) == 5
-    )
+    def stats(fills: int) -> dict[str, object]:
+        return {"all_time_pnl": {"trade_count": fills}}
+
+    assert page_budget_for_stats(page_budget=5, page_budget_heavy=20, stats=stats(100)) == 5
+    # 3 trade pages * 1,000 = 3,000 capacity after user-stats and closed positions
+    assert page_budget_for_stats(page_budget=5, page_budget_heavy=20, stats=stats(3_001)) == 20
+    assert page_budget_for_stats(page_budget=5, page_budget_heavy=20, stats=stats(90_000)) == 5
+    assert page_budget_for_stats(page_budget=5, page_budget_heavy=None, stats=stats(10_000)) == 5
 
 
 @pytest.mark.asyncio
@@ -152,7 +154,7 @@ async def test_walk_escalates_to_heavy_budget_from_user_stats() -> None:
 def _heavy_budget_fetch(calls: dict[str, int]) -> HydrateJsonFetcher:
     async def fetch(path: str, _params: Mapping[str, str]) -> object:
         if path.endswith("/user-stats"):
-            return {"data": {"trades": 10_000}}
+            return {"data": {"all_time_pnl": {"trade_count": 8_000}}}
         if path.endswith("/positions"):
             return _empty_closed()
         return _next_heavy_trade_page(calls)

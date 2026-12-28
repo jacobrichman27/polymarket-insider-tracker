@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import os
 import signal
+import subprocess
 import sys
 import time
 from datetime import UTC, datetime, timedelta
@@ -38,6 +39,7 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--log-file", type=Path, required=True)
     p.add_argument("--poll-seconds", type=float, default=5.0)
     p.add_argument("--signal", default="SIGTERM", choices=("SIGTERM", "SIGINT"))
+    p.add_argument("--acceptance-report", action="store_true")
     return p.parse_args()
 
 
@@ -48,7 +50,38 @@ def main() -> int:
     pid = _resolve_pid(args)
     _log(args.log_file, f"armed mark={mark.isoformat()} end={end.isoformat()} pid={pid}")
     _wait_until(end, args.poll_seconds, args.log_file)
-    return _signal_pid(pid, args.signal, args.log_file)
+    code = _signal_pid(pid, args.signal, args.log_file)
+    if args.acceptance_report:
+        _wait_for_exit(pid)
+        _log(args.log_file, _acceptance_report(mark))
+    return code
+
+
+def _wait_for_exit(pid: int, timeout_seconds: float = 60.0) -> None:
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return
+        time.sleep(1.0)
+
+
+def _acceptance_report(mark: datetime) -> str:
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "polymarket_insider_tracker.ingestor.archive.soak_acceptance",
+            "after",
+            "--mark",
+            mark.isoformat(),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.stdout.strip() or '{"soak_acceptance": "after", "error": "no output"}'
 
 
 def _read_mark(path: Path) -> datetime:

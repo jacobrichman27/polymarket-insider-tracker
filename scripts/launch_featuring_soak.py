@@ -30,9 +30,10 @@ def main() -> int:
     args = _parse_args()
     root = args.repo_root.resolve()
     env = _load_env(root / args.env_file if not args.env_file.is_absolute() else args.env_file)
+    python = str(root / ".venv" / "bin" / "python")
+    _report_before_start(python, root=root, env=env, log_path=args.stopper_log)
     mark = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     args.mark_file.write_text(f"{mark}\n", encoding="utf-8")
-    python = str(root / ".venv" / "bin" / "python")
     tracker = _spawn(
         [
             python,
@@ -61,6 +62,7 @@ def main() -> int:
             str(args.tracker_pid_file),
             "--log-file",
             str(args.stopper_log),
+            "--acceptance-report",
         ],
         cwd=root,
         env=env,
@@ -77,6 +79,23 @@ def main() -> int:
         }
     )
     return 0
+
+
+def _report_before_start(python: str, *, root: Path, env: dict[str, str], log_path: Path) -> None:
+    """Record funding-provider reachability and leftover queued jobs."""
+    result = subprocess.run(
+        [python, "-m", "polymarket_insider_tracker.ingestor.archive.soak_acceptance", "before"],
+        cwd=str(root),
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    line = result.stdout.strip() or '{"soak_acceptance": "before", "error": "no output"}'
+    print(line)
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_path.open("a", encoding="utf-8") as handle:
+        handle.write(f"{line}\n")
 
 
 def _end_iso(mark: str, wall_seconds: int) -> str:

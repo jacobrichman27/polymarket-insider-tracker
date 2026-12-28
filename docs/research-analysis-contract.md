@@ -89,6 +89,21 @@ scratch from this landing. G-069 stays Open until newly enriched covering
 rows prove that write. This follow-up does not close G-051. Evidence
 [`specs/audit/hydrate-covering-horizon-repair-20261227.md`](../specs/audit/hydrate-covering-horizon-repair-20261227.md).
 
+**2026-12-28 once-per-wallet hydrate repair:** under `b.v29`, later fills
+reuse a covering truncated partial wallet row. A wallet gets at most one
+heavy upgrade, and only when its full walk fits the heavy cap. Wallets
+too large for that cap stay `partial`. A successful upgrade queues a
+refresh of later partial fills of that wallet that already have a
+`b.v29` fully-enriched snapshot. Do not rematerialize scratch from this
+change. G-074 stays Open until newly enriched fills prove it. Evidence
+[`specs/audit/wallet-hydrate-once-claim-order-repair-20261228.md`](../specs/audit/wallet-hydrate-once-claim-order-repair-20261228.md).
+
+**2026-12-28 soak29 dive:** a reused earlier hydrate summary is not this
+fill's lifetime (G-071), and the latest wallet write can hide a closer
+covering hit (G-072). A reused earlier funding hit is not this fill's last
+deposit (G-073). Funding rows written since 2026-12-25 are outage-truncated
+partials and are not funding evidence (G-076). Evidence [`specs/audit/soak29-enrichment-repair-queue-20261228.md`](../specs/audit/soak29-enrichment-repair-queue-20261228.md).
+
 **2026-12-27 funding covering dive:** missing deposit clocks make
 `funding_covers_fill` cover every fill. A covering funding row with no
 `last_deposit_at`, `first_funded_at`, or `last_funded_block` is not proof
@@ -110,9 +125,10 @@ Name the warehouse, pin, cohort, and sampling rule on every study.
 Do not treat a live query as scratch evidence, or the reverse.
 
 A primary study pins **one** `feature_version` and **one**
-`order_as_of_contract`. Mixed pins are unreproducible. As of 2026-12-27,
-scratch `trade_features` still stores mixed `b.v1`–`b.v26` while featured code
-is `b.v28`. Soak28 finished snapshots are `b.v26`. Rematerialize is G-059,
+`order_as_of_contract`. Mixed pins are unreproducible. As of 2026-12-28,
+scratch `trade_features` still stores mixed `b.v1`–`b.v28` while featured code
+is `b.v29`. Soak28 finished snapshots are `b.v26`; soak29 snapshots are
+`b.v28`. Rematerialize is G-059,
 after the deferred Dune populate. G-058 is decided.
 
 Do not sort `feature_version` as text. Lexicographic order ranks `b.v9` after
@@ -320,12 +336,21 @@ keep null horizons, so the stored covering join is not proof of the
 repair. Do not rematerialize scratch from that stored join. G-069 stays
 Open until newly enriched covering rows prove the write.
 
+Until G-071 and G-072 are repaired, a covering hit whose horizon is before
+the fill describes that earlier horizon, and a closer covering hit may be
+hidden by a later write. Under `b.v29`, wallets too large for the heavy
+hydrate cap stay `partial`, so the `hit` stratum leans toward smaller
+wallets.
+
 A covering funding row proves that deposits stop at this fill only when
 the last deposit clock or `last_funded_block` is present and stops at the
 fill. Missing clocks, a truncated inbound-0 partial, or a stub pending
 payload is not that proof. Until G-070 repairs the producer and join, do
 not treat the current covering-funding lookup as honest coverage. Do not
-rematerialize scratch from the stored covering join.
+rematerialize scratch from the stored covering join. Until G-073 is
+repaired, a reused funding hit keeps the last deposit from its earlier
+scan. Until G-076 is repaired, funding rows written during the outage that
+began 2026-12-25 are not funding evidence.
 
 Fully-enriched identity is separate from that funding-payload bind. Attach
 `owner_address`, `wallet_type`, and `wallet_created_at` from the latest
@@ -373,6 +398,8 @@ Every primary featured study reports, and does not silently pool:
 | Stored `fee_usdc` | Same-token taker fees still follow the pre-repair maker-order log until receipts are re-decoded |
 | Hydrate status on the chosen snapshot | Live and fully-enriched snapshots disagree; stored soak stamps can still disagree with a covering hit wallet on development test tape |
 | Covering wallet `event_horizon_at` | Newly enriched completed walks store the walked fill horizon. Stored null-horizon rows are not proof that history stops at the fill |
+| Reused earlier hydrate summary | A covering hit from an earlier horizon omits later fills (G-071 / G-072) |
+| Funding scan outage | Funding rows since 2026-12-25 are truncated partials from a failed provider (G-076) |
 | Covering funding deposit clocks | Miss, pending, truncated empty partial, and many older hits store no clocks. Missing clocks are not proof that deposits stop at the fill |
 | `trades.neg_risk` | Writer stores null; join as-of Gamma `negRisk` until G-067 |
 | Combo as-of market presence | Most soak combo fills have no market at `known_at <= trade_ts` |
@@ -417,6 +444,8 @@ The soak-tape note is recorded in
 [`specs/audit/scratch-tape-completeness-20261223.md`](../specs/audit/scratch-tape-completeness-20261223.md).
 The soak28 join dive is recorded in
 [`specs/audit/soak28-full-field-join-dive-20261227.md`](../specs/audit/soak28-full-field-join-dive-20261227.md).
+The soak29 dive is recorded in
+[`specs/audit/soak29-enrichment-repair-queue-20261228.md`](../specs/audit/soak29-enrichment-repair-queue-20261228.md).
 G-066 is Closed: development soak holes are expected.
 
 Windowed Core features (24h/7d denominators, λ, burst, ranks) stay
@@ -427,7 +456,7 @@ Fill facts on `trades` remain usable immediately.
 
 - It does not repair producers, rematerialize scratch, or catch up live
   `polymarket_tracker`.
-- It does not close G-047–G-052, G-065, G-067, G-068, G-069, or G-070. G-058
+- It does not close G-047–G-052, G-065, G-067, G-068, G-069, G-070, or G-071–G-076. G-058
   decisions are recorded above and in the 2026-12-24 evidence note.
 - Owner review 2026-12-27 accepted soak28 and the join dive as a
   development quality check with labeled joins. That review does not

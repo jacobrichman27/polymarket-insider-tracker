@@ -296,7 +296,7 @@ async def test_walk_stays_partial_when_heavy_still_insufficient() -> None:
 
     async def fetch(path: str, _params: Mapping[str, str]) -> object:
         if path.endswith("/user-stats"):
-            return {"data": {"trades": 50_000}}
+            return {"data": {"all_time_pnl": {"trade_count": 2_500}}}
         if path.endswith("/positions"):
             return {"data": [], "pagination": {"next_cursor": None, "has_more": False}}
         calls["trades"] += 1

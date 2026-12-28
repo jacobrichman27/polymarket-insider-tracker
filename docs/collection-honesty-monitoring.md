@@ -89,6 +89,9 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | Signed-flow KPI unpublished | Cohort not audited | `signed_flow_kpi_published`; disagreement counters | λ / imbalance Useful only (`lambda_core_allowed`) |
 | Weak fingerprint collision rate high | Multi-maker / fee aliases | Deferred A-003 export | Rematerialize / stratum; bump FP version if needed |
 | Regime-upgrade backfill silent miss | Left-hot / worker stop | Featuring enqueue trigger labels | A-012 audit |
+| Repeated wallet hydrate walks | Reuse or upgrade dedup regresses (G-074) | `wallets` rows per `proxy_wallet` since the soak mark | Investigate more than two walks for one wallet in a soak |
+| Starved enrichment group | Claim order or share regresses (G-075) | Oldest pending `enrichment_work_items.enqueued_at` per `trigger` | Investigate a group that keeps aging while others run |
+| Funding scans never complete | Funding log provider outage (G-076) | Share of `proxy_funding` rows that are `hit` or `miss`; `funding head block RPC failed` log lines | Do not treat those rows as funding evidence |
 
 ### Funding honesty (analysis contract — not “fix fiat”)
 
@@ -97,6 +100,10 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | Clustering on bridge/`deposit` funders | Shared weak link | Fail closed: require `first_funding_exact` + uncommon funder in analysis; optional later known-bridge denylist metric |
 | Claiming fiat vs crypto origin | Not on-chain | **Do not monitor as a product KPI** — out of scope |
 | Dune lag miss on fresh featured wallets | Expected ~1h | `funding_lookup_status=miss` rate — expected spike, alarm only if Transfer also fails |
+
+### Soak acceptance checks
+
+`scripts/launch_featuring_soak.py` writes a before-start report to the stopper log: whether the funding log provider answers and the leftover queued jobs. `scripts/soak_wall_stopper.py --acceptance-report` writes an after-stop report: the oldest waiting job per group, the completed funding scan share, and hydrate walks per wallet. `scripts/monitor_soak_rpc.py` counts funding head-block failures. These reports do not block a soak.
 
 ### Core / Useful field delivery (B.1 / B.2 — when specified)
 
@@ -130,7 +137,7 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | --- | --- | --- |
 | Ingest + tape | Metrics + `trade_archive` | Alertmanager rules; disk scrape |
 | Outcome repair | Metrics + diagnostic component | Live burn-in cutover claim |
-| Featured enrichment | Metrics + `featured_enrichment` diagnostic (2026-11-26); reason + unexpected counters | Cohort audits A-001–A-017; queue-depth SQL gauge; Alertmanager |
+| Featured enrichment | Metrics + `featured_enrichment` diagnostic (2026-11-26); reason + unexpected counters; soak acceptance reports (2026-12-28) | Cohort audits A-001–A-017; queue-depth SQL gauge; Alertmanager |
 | Tape shape / lag | `tape_anomaly_*`, lag/notional/price histograms (2026-11-26) | Market/tx fan-out gauges; Alertmanager baselining |
 | Gap ledger rates | Durable rows; ingest loss + `archive_gap_events_total` | Postgres open-gap gauges / `data_complete` export |
 | Fingerprint / signed-flow publish | Helpers + disagreement counters when observed | Disposable-cohort KPI publish gate |

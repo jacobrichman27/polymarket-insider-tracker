@@ -108,7 +108,8 @@ def test_hydrate_dim_blocks_reuse_partial_truncated() -> None:
             "truncated": True,
         },
     )
-    assert hydrate_dim_blocks_reuse(row, can_upgrade=True) is True
+    assert hydrate_dim_blocks_reuse(row, can_upgrade=True) is False
+    assert hydrate_dim_blocks_reuse(row, can_upgrade=True, upgrade=True) is True
     row.wallet_hydrate_status = "hit"
     row.lifetime_is_first_trade = False
     assert hydrate_dim_blocks_reuse(row, can_upgrade=True) is False

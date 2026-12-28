@@ -24,6 +24,8 @@ Reuse external results when a prior version already satisfies the arm; still rec
 | Polygon RPC calls | ~8 per featured trade attempt |
 | Hydrate Data API | ~10 pages or ~15s, whichever first |
 
+The hydrate walk checks the hydrate and wall time caps between pages and stops as `partial` when either is spent.
+
 Record `enrichment_budget_version` whenever caps change. Cheap local work is not charged to RPC cap.
 
 ## Degrade order (over budget)
@@ -37,9 +39,17 @@ Record `enrichment_budget_version` whenever caps change. Cheap local work is not
 
 Null enriched fields are allowed only when status explains them (`not_attempted`, `pending`, `ok`, `partial`, `failed`, `skipped_budget`, `miss`, …).
 
+## Claim order
+
+Pending work is claimed in one fixed order: `insert_time` (eligible first), `regime_upgrade`, `retry`, `classifier_control`, `hydrate_upgrade`. Oldest-first applies within each group.
+
+- At most one `hydrate_upgrade` runs at a time.
+- The reserved worker and the overdue share go to the least recently served lower group.
+- Pending jobs that no longer qualify are abandoned with a `retired_*` reason.
+
 ## FR-017 hybrid reuse
 
 - Featuring eligibility: per observation.
 - Receipt arm: **RPC once per `transaction_hash`** (cached); **decode per observation** (wallet/token → `onchain_direction` / locators). Do **not** status-stamp sibling `ok`/`partial` onto other legs without per-leg fields (live cohort finding 2026-11-27; fix + forensics 2026-11-28).
-- Funding / hydrate: once per proxy/wallet grain. Hydrate reuse stamps the covering wallet status for this fill, not an unordered sibling trade stamp. Do not copy a sibling `partial` or `skipped_budget` over a covering `hit`. Truncated partial dims and hit rows missing `lifetime_is_first_trade` still block reuse.
+- Funding / hydrate: once per proxy/wallet grain. Hydrate reuse stamps the covering wallet status for this fill, not an unordered sibling trade stamp. Do not copy a sibling `partial` or `skipped_budget` over a covering `hit`. A covering truncated partial is reused by later fills; only the `hydrate_upgrade` trigger walks it again. Hit rows missing `lifetime_is_first_trade` still block reuse.
 - Unfeatured opposite/small legs: counterparties via tape pair-assist without requiring featuring. Keep decoded opposite wallets when receipt is `ok`/`partial`. Tape assist may add same-tx opposite-side or complementary-token legs, and must not replace that list with every other same-tx wallet. Never store a V2 exchange as a counterparty.

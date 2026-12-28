@@ -210,7 +210,7 @@ async def test_claim_next_pending_uses_skip_locked_on_postgresql(
         real_execute = session.execute
 
         async def execute(statement: Executable, *args: Any, **kwargs: Any) -> object:
-            if "pg_advisory_xact_lock" in str(statement):
+            if "pg_advisory_xact_lock" in str(statement) or "jit = off" in str(statement):
                 return await real_execute(text("SELECT 1"))
             return await real_execute(statement, *args, **kwargs)
 

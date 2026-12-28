@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -978,12 +978,16 @@ async def featuring_catchup_loop(
     interval_seconds: float = 30.0,
     coordinator: MarketWarmCoordinator | None = None,
 ) -> None:
+    from polymarket_insider_tracker.ingestor.archive.enrichment_retirement import (
+        retire_unqualified_enrichment,
+    )
     from polymarket_insider_tracker.ingestor.archive.featuring import catch_up_featuring_gaps
 
     while not stop_event.is_set():
         try:
             await catch_up_unwarmed_markets(db_manager, archive=archive, coordinator=coordinator)
             await catch_up_featuring_gaps(db_manager, archive=archive)
+            await retire_unqualified_enrichment(db_manager, archive=archive)
         except Exception as exc:
             logger.warning("featuring catch-up failed: %s", redact_exception_message(exc))
         try:
@@ -1119,6 +1123,9 @@ def _unique_condition_rows(rows: Any, limit: int) -> list[tuple[str, str]]:
     return unique
 
 
+_HydrateFetcher = Callable[[str, Mapping[str, str]], Awaitable[object]]
+
+
 async def enrichment_loop(
     db_manager: SessionFactory,
     *,
@@ -1141,16 +1148,22 @@ async def enrichment_loop(
         polygon_fallback_rpc_url=polygon_fallback_rpc_url,
         closers=closers,
     )
-    while not stop_event.is_set():
-        worked = await _enrichment_loop_pass(
-            db_manager,
-            archive=archive,
-            runners=runners,
-            receipt_fetcher=receipt_fetcher,
-            fetch_funding=funding,
-            health=health,
-        )
-        await _wait_enrichment_interval(stop_event, interval_seconds, worked=worked)
+    from polymarket_insider_tracker.ingestor.archive.wallet_hydrate_fetch import (
+        shared_http_hydrate_fetcher,
+    )
+
+    async with shared_http_hydrate_fetcher() as hydrate_json:
+        while not stop_event.is_set():
+            worked = await _enrichment_loop_pass(
+                db_manager,
+                archive=archive,
+                runners=runners,
+                receipt_fetcher=receipt_fetcher,
+                fetch_funding=funding,
+                health=health,
+                fetch_hydrate_json=hydrate_json,
+            )
+            await _wait_enrichment_interval(stop_event, interval_seconds, worked=worked)
 
 
 def _loop_funding_runner(
@@ -1185,6 +1198,7 @@ async def _enrichment_loop_pass(
     receipt_fetcher: Callable[[str], Awaitable[Any]] | None,
     fetch_funding: Callable[..., Awaitable[Any]] | None,
     health: Any,
+    fetch_hydrate_json: _HydrateFetcher | None = None,
 ) -> bool:
     try:
         return await enrichment_pass(
@@ -1193,6 +1207,7 @@ async def _enrichment_loop_pass(
             runners=runners,
             receipt_fetcher=receipt_fetcher,
             fetch_funding=fetch_funding,
+            fetch_hydrate_json=fetch_hydrate_json,
         )
     except Exception as exc:
         health.record_loop_error()
@@ -1219,6 +1234,7 @@ async def enrichment_pass(
     runners: dict[str, Any],
     receipt_fetcher: Callable[[str], Awaitable[Any]] | None = None,
     fetch_funding: Callable[..., Awaitable[Any]] | None = None,
+    fetch_hydrate_json: _HydrateFetcher | None = None,
 ) -> bool:
     claimed = await _claim_committed_work(db_manager, archive=archive)
     if claimed is None:
@@ -1231,6 +1247,7 @@ async def enrichment_pass(
             runners=runners,
             receipt_fetcher=receipt_fetcher,
             fetch_funding=fetch_funding,
+            fetch_hydrate_json=fetch_hydrate_json,
         )
     except Exception as exc:
         if is_deadlock(exc):
@@ -1242,6 +1259,7 @@ async def enrichment_pass(
                 receipt_fetcher=receipt_fetcher,
                 fetch_funding=fetch_funding,
                 first_error=exc,
+                fetch_hydrate_json=fetch_hydrate_json,
             )
         await _release_claimed_work(db_manager, claimed.work_id)
         raise
@@ -1256,6 +1274,7 @@ async def _retry_claimed_work(
     receipt_fetcher: Callable[[str], Awaitable[Any]] | None,
     fetch_funding: Callable[..., Awaitable[Any]] | None,
     first_error: Exception,
+    fetch_hydrate_json: _HydrateFetcher | None = None,
 ) -> bool:
     logger.warning("enrichment deadlock; retrying once: %s", redact_exception_message(first_error))
     try:
@@ -1266,6 +1285,7 @@ async def _retry_claimed_work(
             runners=runners,
             receipt_fetcher=receipt_fetcher,
             fetch_funding=fetch_funding,
+            fetch_hydrate_json=fetch_hydrate_json,
         )
     except Exception:
         await _release_claimed_work(db_manager, claimed.work_id)
@@ -1312,6 +1332,7 @@ async def _finish_claimed_work(
     runners: dict[str, Any],
     receipt_fetcher: Callable[[str], Awaitable[Any]] | None,
     fetch_funding: Callable[..., Awaitable[Any]] | None,
+    fetch_hydrate_json: _HydrateFetcher | None = None,
 ) -> bool:
     from polymarket_insider_tracker.ingestor.archive.enrichment import ArmRunner, enrich_work_item
     from polymarket_insider_tracker.ingestor.archive.enrichment_health import enrichment_health
@@ -1322,7 +1343,7 @@ async def _finish_claimed_work(
     from polymarket_insider_tracker.storage.repos import FeaturingEnrichmentRepository
 
     typed_runners = cast(dict[str, ArmRunner], runners)
-    hydrate_json = build_http_hydrate_fetcher()
+    hydrate_json = fetch_hydrate_json or build_http_hydrate_fetcher()
     async with db_manager.get_async_session() as session:
         repo = FeaturingEnrichmentRepository(session)
         work = await session.get(EnrichmentWorkItemModel, claimed.work_id)

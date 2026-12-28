@@ -23,10 +23,10 @@
 | `work_id` | Surrogate |
 | `observation_id`, `trade_ts` | Target fill |
 | `enrichment_budget_version` | Caps version |
-| `trigger` | `insert_time` / `regime_upgrade` / `retry` / `classifier_control`. Rematerialize uses `retry` via `FeaturingEnrichmentRepository.enqueue_rematerialize` (unique with budget version, so insert_time completion does not block rematerialize). |
+| `trigger` | `insert_time` / `regime_upgrade` / `retry` / `classifier_control` / `hydrate_upgrade`. Rematerialize uses `retry` via `FeaturingEnrichmentRepository.enqueue_rematerialize` (unique with budget version, so insert_time completion does not block rematerialize). |
 | `status` | `pending` / `running` / `completed` / `abandoned` |
 | `enqueued_at`, `started_at`, `finished_at` | UTC |
-| `last_error` | nullable, non-secret |
+| `last_error` | nullable, non-secret. Retired jobs record `retired_below_notional`, `retired_duplicate_upgrade`, `retired_upgrade_already_hit`, `retired_upgrade_already_attempted`, or `retired_upgrade_exceeds_cap`. |
 
 ### Trades row extensions (hot/warm as Data.md Retain)
 
@@ -58,7 +58,7 @@ Null enriched fields allowed only when status explains them.
 
 ### Wallets (versioned)
 
-Append-on-change or event-cached wallet hydrate summary: identity, hydrate status, lifetime aggregates keyed for rematerialize by event time before `trade_ts`.
+Append-on-change or event-cached wallet hydrate summary: identity, hydrate status, lifetime aggregates keyed for rematerialize by event time before `trade_ts`. A truncated partial with a queued upgrade may hold temporary compressed `hydrate_resume` state in its payload. `hydrate_upgrade_budget` marks a partial whose upgrade for that budget version was already attempted.
 
 ### ProxyFunding (versioned)
 

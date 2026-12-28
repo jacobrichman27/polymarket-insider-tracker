@@ -32,7 +32,9 @@ _HYDRATE_REUSE = frozenset({"ok", "partial", "miss", "hit", "failed"})
 _RECEIPT_KEEPS_COUNTERPARTIES = frozenset({"ok", "partial"})
 
 
-async def load_shared_arm_reuse(session: AsyncSession, trade: TradeModel) -> dict[str, str]:
+async def load_shared_arm_reuse(
+    session: AsyncSession, trade: TradeModel, *, hydrate_upgrade: bool = False
+) -> dict[str, str]:
     """Reuse funding/hydrate by proxy. Receipt is not status-reused across legs.
 
     FR-017 still spends receipt RPC once per tx via ``CachingReceiptFetcher``; each
@@ -43,7 +45,7 @@ async def load_shared_arm_reuse(session: AsyncSession, trade: TradeModel) -> dic
     """
     reuse: dict[str, str] = {}
     await _maybe_reuse_funding_from_dim(session, trade, reuse)
-    await _maybe_reuse_hydrate_from_dim(session, trade, reuse)
+    await _maybe_reuse_hydrate_from_dim(session, trade, reuse, upgrade=hydrate_upgrade)
     return reuse
 
 
@@ -61,13 +63,13 @@ async def _maybe_reuse_funding_from_dim(
 
 
 async def _maybe_reuse_hydrate_from_dim(
-    session: AsyncSession, trade: TradeModel, reuse: dict[str, str]
+    session: AsyncSession, trade: TradeModel, reuse: dict[str, str], *, upgrade: bool
 ) -> None:
     """Stamp hydrate from the covering wallet row, not a sibling trade stamp."""
     row = await wallet_as_of_trade(session, trade)
     if row is None or not hydrate_payload_current(row.payload):
         return
-    if hydrate_dim_blocks_reuse(row, can_upgrade=True):
+    if hydrate_dim_blocks_reuse(row, can_upgrade=True, upgrade=upgrade):
         return
     if row.wallet_hydrate_status in _HYDRATE_REUSE:
         reuse["hydrate"] = row.wallet_hydrate_status
