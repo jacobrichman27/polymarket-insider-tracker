@@ -53,6 +53,8 @@ New markets version on classification/upgrade. **Do not** rewrite historical tra
 
 Reclassify a current ordinary `unknown` market when it is seen again and a later lookup now has a source the first pass lacked: classified series cache, classified question cache, human override, newly available Gamma text or series, or a model call when the first pass never received a model answer. If that lookup still returns `unknown`, leave it. Append a new `markets` version. Earlier fills keep the old as-of join. Do not reclassify combo markets this way (G-068). A first-pass model `unknown` with stored confidence may stay `unknown` unless a cache, override, or Gamma change now names a regime. Reusing the current-policy row without that later lookup is G-079.
 
+Ordinary tape ids that are 64 characters and not combo ids keep that stored tape id. Warm them from public token metadata, store the canonical full condition id, and look that stored full condition up before classification so series cache can apply. Use the stored canonical id even when it is not a zero-padded prefix of the tape id. Do not rewrite the tape id to the full condition. Do not copy a series `private_edge_possible` regime onto a title-rule `no_private_edge` total, exact-score, or in-event title. Featuring and research join the stored tape id (G-081).
+
 ## Policy versioning
 
 `knowability_policy` version stamps (`knowability.v5` current) apply forward. Do not mix versions silently in one analysis slice. Historical `v1`/`v2`/`v3`/`v4` rows with legacy regime names remain as stored history.

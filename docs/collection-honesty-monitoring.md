@@ -69,6 +69,7 @@ These catch **weird tape** before analysis trusts windows. Prefer rate/ratio ale
 | Combo fill with no as-of market | Combo warm lands after admit | Combo `trades` vs `markets.known_at <= trade_ts` | *Primary market-context studies exclude those rows* |
 | Ordinary `unknown` market reused after a classified series cache | Current-policy reuse never rereads the cache (G-079) | Latest ordinary `unknown` `markets` vs later classified `knowability_series_cache` | *Any ordinary unknown market whose series cache is already classified* |
 | Monitor Gamma `/markets` crawl truncated | Offset pagination now 422s past about 2,100 (G-080) | `gamma volume refresh: truncated` plus `/markets` 422s | *Any soak crawl that cannot page past the provider offset cap* |
+| Truncated ordinary id missing series while the full-id twin is classified | Token warm stores the canonical full id and never looks it up (G-081) | Latest 64-character non-combo `markets` vs the stored canonical full-id market | Investigate before treating the truncated-id regime as the full market classification |
 
 **Not yet scraped (add when cheap):** new-`condition_id`/day rate; same-`transaction_hash` observation fan-out histogram (multi-maker vs runaway); open `ingest_gap_events` gauge by class; `data_complete` busy-window rate; weak-FP collision rate (A-003); funding `miss`∧Transfer fail after Dune lag window.
 
