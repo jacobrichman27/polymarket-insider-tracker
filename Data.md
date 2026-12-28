@@ -58,7 +58,7 @@ Rule 6’s sort key is well-defined, but **without** `block_number` / `log_index
 
 ### Current repo behavior (gap)
 
-Slice 001's `TradePoller` already acquires all-participant public trades and proves a Redis complete-through boundary, but the live monitor path does **not** persist a durable Postgres fill tape. Most observations are handed downstream as in-memory `TradeEvent` values; Postgres typically receives only signal-bearing (or detector-skip) `risk_assessments`, plus opportunistic wallet/funding rows. Quiet fills leave no durable row.
+Slice 001's `TradePoller` already acquires all-participant public trades and proves a Redis complete-through boundary, but the live monitor path does **not** persist a durable Postgres fill tape. Most observations are handed downstream as in-memory `TradeEvent` values; Postgres typically receives only signal-bearing (or detector-skip) `risk_assessments`, plus opportunistic wallet/funding rows. Those monitor `funding_transfers` rows are not the research `proxy_funding` store (G-078). Quiet fills leave no durable row.
 
 That blocks this collection contract: market windows, denominators, burst/leader structure, and `data_complete` analysis cannot be rebuilt from storage. It also blocks any later decision or trading consumer that needs honest trade-time market context. Ingest without a tape is monitoring, not the archive this document specifies.
 
@@ -683,7 +683,7 @@ Keep API `side` and `onchain_direction` as separate fields. Market-tape signed a
 
 ### Proxy, owner, and funding
 
-Store funding in one versioned table: `proxy_funding` (see Versioned dimensions). Never call Dune per fill. Two writers insert new versions when facts change:
+Store funding in one versioned table: `proxy_funding` (see Versioned dimensions). Never call Dune per fill. Monitor `funding_transfers` is a separate opportunistic store and is not research funding evidence (G-078). Two writers insert new versions when facts change:
 
 1. Dune sync (scheduled): `polymarket_polygon.users_address_lookup_v2` supplies owner, wallet type, creation, and curated first funding. The v1 table is deprecated. About 1h curated lag; brand-new proxies often miss until the next sync.
 2. Live Transfer logs (on first sight, Dune miss, or featured top-up refresh): bounded `eth_getLogs` for USDC.e / native USDC / pUSD `Transfer` to the proxy (`transfer_logs_v3+`). Split inbounds into **external** vs **Polymarket protocol/settlement** contracts. Persist external window-earliest as `first_funder` (hit only when external ≥1) plus protocol sidecar (`funding_capital_kind`, protocol counts/funders) so payout-only wallets are not confused with empty lookbacks. `first_funding_exact=true` only when genesis-backed (Dune curated first fund, or logs that reach creation / a proven empty prefix); else `false`.

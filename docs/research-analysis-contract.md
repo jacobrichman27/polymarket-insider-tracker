@@ -114,6 +114,10 @@ rows. Until that repair lands, do not treat the current closed-only
 fields as the resolved set or as wallet profit. Do not copy undated
 `/v2/user-stats` realized profit onto fill-time lifetime fields. Evidence
 [`specs/audit/hydrate-closed-position-profit-20261228.md`](../specs/audit/hydrate-closed-position-profit-20261228.md).
+**2026-12-28 soak30 monitor-funding dive:** monitor `funding_transfers`
+rows are not research funding evidence (G-078). Use `proxy_funding` for
+first-funder, last-deposit, token, amount, clock, and cluster claims.
+Evidence [`specs/audit/monitor-funding-store-honesty-20261228.md`](../specs/audit/monitor-funding-store-honesty-20261228.md).
 
 **2026-12-27 funding covering dive:** missing deposit clocks make
 `funding_covers_fill` cover every fill. A covering funding row with no
@@ -365,7 +369,8 @@ began 2026-12-25 are not funding evidence. Until G-077 is repaired,
 current `lifetime_realized_pnl`, `lifetime_roi`, `lifetime_wins`,
 `lifetime_resolved_bets`, `lifetime_expected_wins`, and
 `lifetime_skill_pvalue` remain the closed-only producer and are not the
-fill-time resolved set.
+fill-time resolved set. Monitor `funding_transfers` rows are not funding
+evidence (G-078).
 
 Fully-enriched identity is separate from that funding-payload bind. Attach
 `owner_address`, `wallet_type`, and `wallet_created_at` from the latest
@@ -418,6 +423,7 @@ Every primary featured study reports, and does not silently pool:
 | Reused earlier hydrate summary | A covering hit from an earlier horizon omits later fills (G-071 / G-072) |
 | Closed-only lifetime profit | Current stored lifetime profit, wins, resolved counts, skill, and ROI still omit still-held resolved positions. Owner chose the fill-time resolved set, including those rows (G-077) |
 | Funding scan outage | Funding rows since 2026-12-25 are truncated partials from a failed provider (G-076) |
+| Monitor `funding_transfers` | Collection-time clocks, raw amounts, `USDC`-only labels, no pUSD, 80k lookback, and no traced-wallet key (G-078) |
 | Covering funding deposit clocks | Miss, pending, truncated empty partial, and many older hits store no clocks. Missing clocks are not proof that deposits stop at the fill |
 | `trades.neg_risk` | Writer stores null; join as-of Gamma `negRisk` until G-067 |
 | Combo as-of market presence | Most soak combo fills have no market at `known_at <= trade_ts` |
@@ -474,7 +480,7 @@ Fill facts on `trades` remain usable immediately.
 
 - It does not repair producers, rematerialize scratch, or catch up live
   `polymarket_tracker`.
-- It does not close G-047–G-052, G-065, G-067, G-068, G-069, G-070, G-071–G-076, or G-077. G-058
+- It does not close G-047–G-052, G-065, G-067, G-068, G-069, G-070, G-071–G-076, G-077, or G-078. G-058
   decisions are recorded above and in the 2026-12-24 evidence note.
 - Owner review 2026-12-27 accepted soak28 and the join dive as a
   development quality check with labeled joins. That review does not
