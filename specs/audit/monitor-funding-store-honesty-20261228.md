@@ -19,9 +19,7 @@ stores the raw Transfer integer, and writes `from` / `to` rows keyed only
 by unique `tx_hash`. Research funding stays on `proxy_funding`. CodeGraph
 was unavailable; source search used `rg`.
 
-G-077 is reserved on a separate uncommitted docs branch for closed-position
-profit honesty. This finding is G-078 so the two registrations do not
-collide.
+G-077 already owns closed-position profit honesty. This finding is G-078.
 
 ## Four checks
 
