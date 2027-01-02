@@ -40,13 +40,21 @@ rg -n --glob '*.py' \
 Use the checked-in lock and supported Python. On this repo the official
 commands are:
 
+Use uv 0.11.x (`>=0.11,<0.12`). uv 0.12+ fails the project pin.
+
 ```bash
 uv sync --locked --all-extras --python 3.13
-uv run python scripts/verify.py --profile static
-uv run python scripts/verify.py --profile compatibility
-uv run --env-file .env python scripts/verify.py --profile services
+uv run python scripts/verify.py --profile static --json
+uv run python scripts/verify.py --profile compatibility --json
+uv run --env-file .env python scripts/verify.py --profile services --json
 uv run --locked --group dev python -m quality.verify
 ```
+
+`--json` already exists and prints one summary object. If a gate fails, rerun that
+gate alone for details. Do not Read a full verification terminal file; tail it.
+Pytest defaults to `-q`. While editing, run targeted tests with `-qq`; run the full
+required gates once before landing. Put uv 0.11.x and `mise` on `PATH` before
+`quality.verify`.
 
 - [ ] Run the gates the change can affect. Product, schema, runtime, and
       tooling changes need the required profiles in [`AGENTS.md`](../AGENTS.md).

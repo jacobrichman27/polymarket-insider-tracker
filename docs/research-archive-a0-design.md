@@ -20,7 +20,7 @@ This document does not own sequencing. If it disagrees with the roadmap on what 
 
 ## What the repo was versus what Data.md needed
 
-The wording below is the pre-A0 gap. It is kept as the design record. The normative write-up lives in [`Data.md`](../Data.md) under **Repository foundation gap and required fix**.
+The wording below is the pre-A0 gap. It is kept as the design record. The normative write-up lives in [`data-foundation-gap.md`](data-foundation-gap.md).
 
 ```mermaid
 flowchart LR

@@ -174,3 +174,13 @@ research run. 008 specify does not wait on that paid sync. Fully-enriched
 identity bind was later repaired locally under `b.v26`. The current
 queue lives on [`docs/research-archive-roadmap.md`](../../docs/research-archive-roadmap.md).
 This note does not close G-047 or G-065.
+
+## Follow-up — 2027-01-02
+
+Pair-assist repair landed on `main` `c9fb029`. Current
+`apply_tape_pair_assist` keeps fill counterparties. On
+`featuring_audit_scratch` as of 2027-01-02, hashed featured-like rows
+with counterparties cover fill legs and do not list same-side sibling
+makers. 4,736 unfeatured opposite/complement legs that share a featured
+transaction still have no counterparties. This follow-up does not close
+G-047 or G-065. A-011 stored-row proof is still required.

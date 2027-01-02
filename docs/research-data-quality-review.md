@@ -5,7 +5,7 @@ analysis results. Sequence and next steps remain on
 [`research-archive-roadmap.md`](research-archive-roadmap.md). Normative field
 rules remain in [`Data.md`](../Data.md). Honest flags and collection KPIs remain
 in [`collection-honesty-monitoring.md`](collection-honesty-monitoring.md). Owned
-dispositions remain in [`specs/audit/gap-register.md`](../specs/audit/gap-register.md).
+dispositions remain in [`specs/audit/gap-register.md`](../specs/audit/gap-register.md). Dated receipts live in [`specs/audit/gap-register-open-receipts.md`](../specs/audit/gap-register-open-receipts.md). Duplicate checks use [`specs/audit/open-gap-index.md`](../specs/audit/open-gap-index.md). Search `Data.md` for the fields involved. Enrichment decisions live in [`data-enrichment-decisions.md`](data-enrichment-decisions.md).
 
 A green test, a finished Spec Kit task, or a sampled story is not by itself
 research-ready evidence.
