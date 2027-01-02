@@ -266,6 +266,8 @@ owned gaps, and hand off for review.
   Evidence (2026-09-10): PR #121 opened only after local convergence; all required push and pull
   checks passed at the exact final head. The implementation PR remains unmerged pending Patrick's
   separate approval.
+  Correction (2027-01-02): PR #121 merged to `main` as `0d5033c` on 2026-09-10. The 2026-09-10
+  unmerged sentence is the historical pre-merge receipt.
 
 ---
 

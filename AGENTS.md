@@ -7,6 +7,57 @@ spec, plan, and tasks when that slice is in scope. Open only the owned
 [`gap-register`](specs/audit/gap-register.md) entries for the current item; do
 not load the full register, `Data.md`, or the roadmap unless the task needs them.
 
+## Context and token use
+
+Use one session per queue item. Start implementation work in a fresh session.
+Do not open a continuation prompt that says to read `Data.md`, the full gap
+register, and the full roadmap first.
+
+Name the exact context in the prompt. Example: work on G-071; read only its gap
+row, its roadmap row, and the active slice's spec, plan, and tasks; search
+`Data.md` for the fields involved; do not open evidence folders unless a claim
+needs checking.
+
+Always-applied Cursor rules and this file are already in context. Do not re-read
+them unless the file changed. Read
+[`docs/research-data-quality-review.md`](docs/research-data-quality-review.md)
+when judging data or writing a packet. Read the canvas skill once in a session
+before the first canvas.
+
+Look up one gap row with `grep '^| G-071 ' specs/audit/gap-register.md`. If the
+live file has no match, search [`specs/audit/gap-register-closed.md`](specs/audit/gap-register-closed.md).
+Dated receipts for open rows live in
+[`specs/audit/gap-register-open-receipts.md`](specs/audit/gap-register-open-receipts.md).
+Open that file only when a dated claim needs checking. Slice map, deferrals, and
+the 2026-09-06 audit notes live in
+[`specs/audit/gap-register-history.md`](specs/audit/gap-register-history.md).
+The 2026-09-06 audit baseline lives in
+[`specs/audit/gap-register-audit-baseline.md`](specs/audit/gap-register-audit-baseline.md).
+For duplicate or contradiction checks, read
+[`specs/audit/open-gap-index.md`](specs/audit/open-gap-index.md) instead of the
+full register. Look up one roadmap queue ID with
+`grep '^| hydrate-later-fill-lifetime ' docs/research-archive-roadmap.md`, then
+read the matching suggested next step. Finished queue rows, unfinished queue
+receipts, and landed Spec Kit sequencing live in
+[`docs/research-archive-roadmap-archive.md`](docs/research-archive-roadmap-archive.md).
+
+Search `Data.md` for field tables. Foundation-gap contracts live in
+[`docs/data-foundation-gap.md`](docs/data-foundation-gap.md). Storage,
+knowability, featuring, and retention live in
+[`docs/data-storage-architecture.md`](docs/data-storage-architecture.md).
+Enrichment decisions and open collection checks live in
+[`docs/data-enrichment-decisions.md`](docs/data-enrichment-decisions.md).
+Relentless CI enrollment history lives in
+[`docs/relentless-ci-adoption-log.md`](docs/relentless-ci-adoption-log.md).
+Dated analysis-contract follow-ups live in
+[`docs/research-analysis-contract-archive.md`](docs/research-analysis-contract-archive.md).
+Open a dated `specs/audit/` evidence note only when a current claim depends on
+it.
+
+When a gap closes, move the unchanged row to the closed archive and update the
+open-gap index. When a queue row finishes, move the unchanged row to the roadmap
+archive and keep the live status paragraph to a few lines.
+
 ## Scope and safe effects
 
 - This is read-only research and monitoring, not trading execution or advice.
@@ -72,10 +123,10 @@ remediation belong together. Preserve user changes and use one writer per worktr
 
 ## Navigation and maintainable code
 
-Use CodeGraph before broad source searches when available: check status, initialize
-or sync as needed, explore relevant symbols/callers/tests, and inspect affected code
-after changes. Keep `.codegraph/` in local Git `info/exclude`, not tracked state.
-If unavailable, state that briefly and use `rg`.
+Use CodeGraph before broad source searches only when `.codegraph/` already exists
+or the `codegraph` command is on `PATH`. This checkout does not initialize
+CodeGraph by default. If it is unavailable, state that briefly and use `rg`.
+Keep `.codegraph/` in local Git `info/exclude`, not tracked state.
 
 Prefer cohesive small functions, explicit typed boundaries, early returns, and
 named domain operations. Use tables or polymorphism when they clarify real variants;
@@ -116,16 +167,29 @@ already meets them; consult the active slice's tasks and evidence.
 
 ## Required verification
 
-Use the checked-in lock and supported Python 3.11–3.13. Black is the formatter
-(100 columns); Ruff owns lint/import rules. The independent strict type gates are
-mypy (`src`, `scripts`) and Pyright (`src/polymarket_insider_tracker`). Preserve
-their configured scope and strictness; do not substitute another checker silently.
+Use the checked-in lock and supported Python 3.11–3.13. This repo requires uv
+`>=0.11,<0.12` (`mise.toml` pins 0.11.26). uv 0.12+ fails the project pin. If
+`uv --version` is 0.12 or newer, run the pinned 0.11.x tool (`mise exec -- uv …`
+when mise is installed, or another 0.11.x install) instead of the Homebrew 0.12
+binary. Put uv 0.11.x and `mise` on `PATH` before `quality.verify`; the security
+scanners call `mise`. Black is the formatter (100 columns); Ruff owns lint/import rules. The
+independent strict type gates are mypy (`src`, `scripts`) and Pyright
+(`src/polymarket_insider_tracker`). Preserve their configured scope and
+strictness; do not substitute another checker silently.
+
+`scripts/verify.py` already accepts `--json`, which prints one summary object
+and omits passing-gate logs. Use `--json` for agent runs. If a gate fails, rerun
+only that gate for details (`verify.py --help` lists the underlying commands).
+Do not Read a full verification terminal file; tail the last lines, or rerun the
+failed gate. Pytest defaults to `-q`. Use `-v` only when a failure needs
+per-test names. While editing, run targeted tests with `-qq`. Run the full
+required gates once before landing.
 
 ```bash
 uv sync --locked --all-extras --python 3.13
-uv run python scripts/verify.py --profile static
-uv run python scripts/verify.py --profile compatibility
-uv run --env-file .env python scripts/verify.py --profile services
+uv run python scripts/verify.py --profile static --json
+uv run python scripts/verify.py --profile compatibility --json
+uv run --env-file .env python scripts/verify.py --profile services --json
 ```
 
 Follow the [quickstart](specs/002-reproducible-runtime/quickstart.md) for local
@@ -170,12 +234,13 @@ or reorder an enrolled control to hide a failure.
 
 ## Review and delivery
 
-When the requested multi-tool workflow is used, the sequence is Agy first pass →
-Claude Code Fable correction → independent Codex adversarial review. This is not a
-mandate to run three agents for every change. Preserve immutable first-pass and
-corrective commits. Record unavailable tools/models honestly. Inspect
-the actual diff and independently rerun verification before accepting a worker's
-report; a launch, idle signal, test count, or green summary is not proof.
+Save the Agy first pass → Claude Code Fable correction → independent Codex
+adversarial review sequence for risky work, such as schemas, producers, labels,
+and funding logic. This is not a mandate to run three agents for every change.
+Preserve immutable first-pass and corrective commits. Record unavailable
+tools/models honestly. Inspect the actual diff and independently rerun
+verification before accepting a worker's report; a launch, idle signal, test
+count, or green summary is not proof.
 
 Start new work on a new branch from current `origin/main`; do not implement,
 edit, or commit on `main`. When an authorized item is ready to commit, push, or

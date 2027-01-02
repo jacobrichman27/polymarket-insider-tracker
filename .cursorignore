@@ -1,0 +1,9 @@
+# Keep bulky generated and evidence dumps out of agent indexing.
+# Named evidence files can still be opened when a claim needs checking.
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.pyre/
+.venv/
+.codegraph/
+specs/**/evidence/**/*.json

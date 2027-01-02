@@ -24,7 +24,7 @@
 
 **Decision:** Attempt order: markets/Gamma → receipt → Transfer-log funding (miss/top-up) → lifetime hydrate (miss). Degrade bottom-up under budget. Do not skip markets/Gamma for featured rows—record failure and continue. Every arm gets an explicit status.
 
-**Rationale:** Data.md Enrichment decisions. Provisional caps: ~60s wall, ~8 Polygon RPCs, ~10 hydrate pages or ~15s — **revise after ops measurement**.
+**Rationale:** Enrichment decisions in `docs/data-enrichment-decisions.md`. Provisional caps: ~60s wall, ~8 Polygon RPCs, ~10 hydrate pages or ~15s — **revise after ops measurement**.
 
 **Alternatives considered:** Receipt before Gamma (rejected — markets context first); silent nulls (rejected).
 
